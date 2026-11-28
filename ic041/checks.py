@@ -40,5 +40,5 @@ def c3_counts(manifest_train: Sequence[dict], manifest_val: Sequence[dict], drop
         return {"scenes": len(rs), "logs": len({r["log_name"] for r in rs}), "map_locations": sorted({r["map_location"] for r in rs}),
                 "timestamp_min": min((int(r["timestamp"]) for r in rs), default=None),
                 "timestamp_max": max((int(r["timestamp"]) for r in rs), default=None)}
-    return {"train": c(manifest_train), "val": c(manifest_val), "dropped_scenes_per_pair": dropped,
+    return {"train": c(manifest_train), "val": c(manifest_val), "dropped_scenes": dropped,
             "train_val_log_overlap": len({r["log_name"] for r in manifest_train} & {r["log_name"] for r in manifest_val})}

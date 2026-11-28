@@ -11,9 +11,16 @@ Criteria are fixed here, before any real token has been seen.
   S5  per-scene token means of each side view are not constant across scenes: the median over channels of the SD across
       scenes of the scene-mean exceeds 1e-3 times the median per-channel token SD of the same view.
 
-[VERIFY] pairing passes iff for the pair processed, with L = logs seen in current_n, H = logs seen in history_n,
-  P1  |L & H| / |L| >= 0.90, and
-  P2  the number of complete scenes (all six frames found) >= 0.5 * (number of navtrain-filter scenes in the logs of L & H).
+[VERIFY] frame matching (job 1 v3; the archives are not log-aligned, so the criteria apply to the logs of the windows and to
+frames matched ACROSS archives).  Evaluated once every candidate archive of the windows has been streamed and verified.
+  P1  at least 0.90 of the window logs are matched: seen in some current archive AND (seen in some history archive OR the
+      log needs no history-only frame -- metadata: every previous frame of its scenes is also a current frame of the log);
+  P2  the number of complete scenes (all six frames found, wherever they were stored) >= 0.5 * (number of navtrain-filter
+      scenes in the window logs).
+Thresholds 0.90 and 0.50 are those of the earlier per-pair form.  Reinterpretation: the earlier P1 compared the logs of one
+current archive with the logs of the history archive of the same index (|L & H| / |L|); with unaligned archives the unit is
+the window log and "both" means any current archive and any history archive that can hold it.  The earlier P2 denominator
+(scenes of logs seen in both archives of a pair) is now the scenes of the window logs.
 """
 from __future__ import annotations
 
@@ -87,3 +94,25 @@ def pairing_report(logs_current: Sequence[str], logs_history: Sequence[str], n_c
     return {"logs_current": len(L), "logs_history": len(H), "logs_both": len(both), "log_overlap_fraction": overlap,
             "n_complete_scenes": int(n_complete), "n_filter_scenes_in_common_logs": int(n_filter_scenes_in_common),
             "complete_fraction": complete_frac, "criteria": crit, "pass": bool(all(crit.values()))}
+
+
+def window_matching_report(window_logs: Sequence[str], logs_in_current: Sequence[str], logs_in_history: Sequence[str],
+                           history_needed: Dict[str, bool], n_complete: int, n_candidate_scenes: int,
+                           complete_per_log: Optional[Dict[str, Tuple[int, int]]] = None) -> Dict:
+    """P1 / P2 for the window logs (see module docstring). ``logs_in_*``: every log seen in any streamed archive of that type.
+    ``complete_per_log``: {log: (complete scenes, candidate scenes)} for diagnostics only."""
+    W, C, H = list(window_logs), set(logs_in_current), set(logs_in_history)
+    matched = [l for l in W if l in C and (l in H or not history_needed.get(l, True))]
+    p1 = len(matched) / max(len(W), 1)
+    p2 = n_complete / max(n_candidate_scenes, 1)
+    crit = {"P1_window_logs_matched_ge_0.90": bool(p1 >= PAIR_LOG_OVERLAP_MIN),
+            "P2_complete_scenes_ge_0.5_of_candidates": bool(p2 >= PAIR_COMPLETE_MIN)}
+    rep = {"window_logs": len(W), "window_logs_seen_in_current": sum(l in C for l in W), "window_logs_seen_in_history": sum(l in H for l in W),
+           "window_logs_history_not_needed": sum(not history_needed.get(l, True) for l in W), "window_logs_matched": len(matched),
+           "log_overlap_fraction": p1, "n_complete_scenes": int(n_complete), "n_candidate_scenes_in_window_logs": int(n_candidate_scenes),
+           "complete_fraction": p2, "unmatched_logs_first_20": [l for l in W if l not in set(matched)][:20],
+           "criteria": crit, "pass": bool(all(crit.values()))}
+    if complete_per_log:
+        fr = sorted(c / max(n, 1) for c, n in complete_per_log.values())
+        rep["per_log_complete_fraction"] = {"min": fr[0], "median": fr[len(fr) // 2], "logs_with_zero_complete": sum(1 for c, _ in complete_per_log.values() if c == 0)}
+    return rep

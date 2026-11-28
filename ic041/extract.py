@@ -1,11 +1,11 @@
-"""Pair-wise streaming feature extraction (CPU-testable logic; the encoder is injected as a function).
+"""Cross-archive streaming feature extraction (CPU-testable logic; the encoder is injected as a function).
 
-For one (history, current) archive pair:
- 1. stream the history archive once, keeping only the t-1 frames (F0/L0/R0) of candidate scenes as 256x512x3 uint8
-    in a raw on-disk store (temporary, deleted by the caller);
- 2. stream the current archive once; every needed t frame is encoded immediately together with its stored t-1 frame
-    (the two frames form the 2-frame clip), so no current frames are stored;
- 3. scenes with all three views encoded are returned; scenes with a missing frame are counted, not guessed.
+Frames of a scene's two time steps (t-1, t) can lie in different archives (HF ``current_n`` / ``history_n`` are not
+log-aligned), so extraction is organised around a frame store, not around archive pairs:
+ 1. every archive that can hold a log of the windows is streamed exactly once; each needed member (F0/L0/R0 at t and t-1 of
+    a window scene) is decoded, cropped and resized to 256x512x3 uint8 and kept in an on-disk store (scratch);
+ 2. after an archive is verified, every (scene, view) whose two frames are both in the store is encoded (2-frame clip);
+ 3. scenes with all three views encoded are complete; scenes with a missing frame are counted, not guessed.
 Tokens per view are the 128 x 256 pooled tokens after ``image_fc`` (fp16).
 """
 from __future__ import annotations
@@ -15,35 +15,74 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .archive import scan
 from .preprocess import crop_resize, decode_rgb, to_model_input
 
 VIEWS = ("F0", "L0", "R0")
 
 
 class FrameStore:
-    """Append-only raw uint8 store of 256x512x3 frames keyed by metadata path."""
+    """Append-only raw uint8 store of 256x512x3 frames keyed by metadata path.
+
+    Frames written since the last ``commit()`` are *staged*: invisible to ``get`` / ``has`` and removed by ``rollback()``
+    (used for an archive stream that fails verification). ``save_index`` / ``resume`` persist the committed part so a run
+    that is restarted in the same session continues from the last committed archive."""
 
     SHAPE = (256, 512, 3)
 
-    def __init__(self, path: str):
+    def __init__(self, path: str, resume: bool = False):
         self.path = path
         self.index: Dict[str, int] = {}
-        self._f = open(path, "wb+")
+        self._staged: Dict[str, int] = {}
         self._n = self.SHAPE[0] * self.SHAPE[1] * self.SHAPE[2]
+        if resume and os.path.exists(path) and os.path.exists(path + ".idx.json"):
+            import json
+            self.index = {k: int(v) for k, v in json.load(open(path + ".idx.json")).items()}
+            self._f = open(path, "rb+")
+            self._f.truncate(len(self.index) * self._n)
+        else:
+            self._f = open(path, "wb+")
 
-    def put(self, key: str, arr: np.ndarray) -> None:
-        if key in self.index:
-            return
+    def _committed_len(self) -> int:
+        return len(self.index) * self._n
+
+    def put(self, key: str, arr: np.ndarray) -> bool:
+        """Stage a frame; returns False if the key is already stored (or staged)."""
+        if key in self.index or key in self._staged:
+            return False
         assert arr.shape == self.SHAPE and arr.dtype == np.uint8
         self._f.seek(0, os.SEEK_END)
-        self.index[key] = self._f.tell() // self._n
+        self._staged[key] = self._f.tell() // self._n
         self._f.write(arr.tobytes())
+        return True
+
+    def has(self, key: str) -> bool:
+        return key in self.index
+
+    def commit(self) -> List[str]:
+        """Make the staged frames visible; returns their keys."""
+        keys = list(self._staged)
+        self.index.update(self._staged)
+        self._staged.clear()
+        return keys
+
+    def rollback(self) -> int:
+        n = len(self._staged)
+        self._staged.clear()
+        self._f.flush()
+        self._f.truncate(self._committed_len())
+        return n
 
     def get(self, key: str) -> np.ndarray:
         self._f.flush()
         self._f.seek(self.index[key] * self._n)
         return np.frombuffer(self._f.read(self._n), dtype=np.uint8).reshape(self.SHAPE)
+
+    def save_index(self) -> None:
+        import json
+        self._f.flush()
+        tmp = self.path + ".idx.json.tmp"
+        json.dump(self.index, open(tmp, "w"))
+        os.replace(tmp, self.path + ".idx.json")
 
     def __len__(self):
         return len(self.index)
@@ -52,61 +91,62 @@ class FrameStore:
         self._f.close()
 
 
-def _prev_paths(records: Sequence[dict]) -> set:
-    return {r[f"path_{v}_prev"] for r in records for v in VIEWS}
 
+class WindowEngine:
+    """Cross-archive frame matching for one set of scenes (the logs of the windows).
 
-def store_history(fileobj, records: Sequence[dict], store: FrameStore, max_bytes: Optional[int] = None) -> Dict:
-    need = _prev_paths(records)
+    ``needed`` = every metadata image path some scene uses (F0/L0/R0 at t and t-1). While an archive streams, ``handler``
+    decodes, crops and resizes each needed member and stages it in the store. After the archive is verified and committed,
+    ``encode_ready`` encodes every (scene, view) whose current and previous frames are now both in the store -- wherever
+    in the dataset (current or history archive, earlier or later in the stream) the two frames came from.
+    ``tokens`` ([S,3,128,256] fp16, may be a memmap) and ``done`` ([S,3] bool) hold the result."""
 
-    def handler(rp: str, data: bytes):
-        store.put(rp, crop_resize(decode_rgb(data)))
+    def __init__(self, records: Sequence[dict], store: FrameStore, encode_fn: Callable[[np.ndarray], np.ndarray],
+                 tokens: np.ndarray, done: np.ndarray, batch: int = 16,
+                 clip_hook: Optional[Callable[[int, int, np.ndarray], None]] = None):
+        self.records, self.store, self.encode_fn = records, store, encode_fn
+        self.tokens, self.done, self.batch, self.clip_hook = tokens, done, batch, clip_hook
+        self.needed = {r[f"path_{v}{sfx}"] for r in records for v in VIEWS for sfx in ("", "_prev")}
+        self.waiting = {(i, v) for i in range(len(records)) for v in range(3) if not done[i, v]}
 
-    inv = scan(fileobj, need, handler)
-    inv["n_prev_needed"], inv["n_prev_stored"] = len(need), len(store)
-    return inv
+    def handler(self, rp: str, data: bytes) -> None:
+        if not self.store.has(rp):
+            self.store.put(rp, crop_resize(decode_rgb(data)))
 
+    def ready(self) -> List[Tuple[int, int]]:
+        out = []
+        for (i, v) in sorted(self.waiting):
+            r = self.records[i]
+            if self.store.has(r[f"path_{VIEWS[v]}"]) and self.store.has(r[f"path_{VIEWS[v]}_prev"]):
+                out.append((i, v))
+        return out
 
-def encode_current(fileobj, records: Sequence[dict], store: FrameStore,
-                   encode_fn: Callable[[np.ndarray], np.ndarray], batch: int = 16,
-                   clip_hook: Optional[Callable[[int, int, np.ndarray], None]] = None) -> Tuple[Dict[Tuple[int, int], np.ndarray], Dict]:
-    """Stream the current archive; returns ({(scene_idx, view_idx): tokens[128,256] fp16}, inventory)."""
-    by_path: Dict[str, List[Tuple[int, int]]] = {}
-    for i, r in enumerate(records):
-        for v, name in enumerate(VIEWS):
-            if r[f"path_{name}_prev"] in store.index:
-                by_path.setdefault(r[f"path_{name}"], []).append((i, v))
-    out: Dict[Tuple[int, int], np.ndarray] = {}
-    pend_keys: List[Tuple[int, int]] = []
-    pend_clips: List[np.ndarray] = []
+    def encode_ready(self) -> int:
+        todo = self.ready()
+        for s in range(0, len(todo), self.batch):
+            chunk = todo[s:s + self.batch]
+            clips = []
+            for (i, v) in chunk:
+                r = self.records[i]
+                clips.append(to_model_input(self.store.get(r[f"path_{VIEWS[v]}_prev"]), self.store.get(r[f"path_{VIEWS[v]}"])))
+            toks = self.encode_fn(np.stack(clips))
+            for (i, v), t, clip in zip(chunk, toks, clips):
+                self.tokens[i, v] = np.asarray(t, dtype=np.float16)
+                self.done[i, v] = True
+                self.waiting.discard((i, v))
+                if self.clip_hook is not None:
+                    self.clip_hook(i, v, clip)
+        return len(todo)
 
-    def flush():
-        if not pend_clips:
-            return
-        toks = encode_fn(np.stack(pend_clips))  # (B, 128, 256)
-        for k, t in zip(pend_keys, toks):
-            out[k] = np.asarray(t, dtype=np.float16)
-        pend_keys.clear(); pend_clips.clear()
+    def complete_mask(self) -> np.ndarray:
+        return self.done.all(axis=1)
 
-    def handler(rp: str, data: bytes):
-        cur = crop_resize(decode_rgb(data))
-        for (i, v) in by_path[rp]:
-            prev = store.get(records[i][f"path_{VIEWS[v]}_prev"])
-            clip = to_model_input(prev, cur)
-            if clip_hook is not None:
-                clip_hook(i, v, clip)
-            pend_keys.append((i, v)); pend_clips.append(clip)
-            if len(pend_clips) >= batch:
-                flush()
-
-    inv = scan(fileobj, set(by_path), handler)
-    flush()
-    inv["n_cur_needed"] = len(by_path)
-    return out, inv
-
-
-def assemble(records: Sequence[dict], tokens: Dict[Tuple[int, int], np.ndarray]):
-    """Scenes with all three views -> (indices, tokens [N,3,128,256] fp16)."""
-    idx = [i for i in range(len(records)) if all((i, v) in tokens for v in range(3))]
-    arr = np.stack([np.stack([tokens[(i, v)] for v in range(3)]) for i in idx]) if idx else np.zeros((0, 3, 128, 256), np.float16)
-    return idx, arr
+    def missing_summary(self) -> Dict:
+        """Per frame role: how many (scene, view) frames were never found (not guessed)."""
+        miss_cur = miss_prev = 0
+        for r in self.records:
+            for v in VIEWS:
+                miss_cur += not self.store.has(r[f"path_{v}"])
+                miss_prev += not self.store.has(r[f"path_{v}_prev"])
+        return {"missing_current_frames": miss_cur, "missing_previous_frames": miss_prev, "frames_stored": len(self.store),
+                "frames_needed": len(self.needed)}

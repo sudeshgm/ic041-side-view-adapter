@@ -19,6 +19,7 @@ def scan(fileobj, needed: Optional[Set[str]] = None, handler: Optional[Callable[
     (all files if None) call ``handler(relpath, data)``. Returns an inventory: logs seen, camera counts, hits.
     A truncated stream (``max_bytes`` reached or partial download) ends the scan without error."""
     logs: Dict[str, int] = {}
+    log_order: list = []
     cams: Dict[str, int] = {}
     hits = 0
     n_members = 0
@@ -32,6 +33,8 @@ def scan(fileobj, needed: Optional[Set[str]] = None, handler: Optional[Callable[
             rp = relpath(m.name)
             p = rp.split("/")
             if len(p) >= 3:
+                if p[0] not in logs:
+                    log_order.append(p[0])
                 logs[p[0]] = logs.get(p[0], 0) + 1
                 cams[p[1]] = cams.get(p[1], 0) + 1
             if needed is None or rp in needed:
@@ -41,5 +44,5 @@ def scan(fileobj, needed: Optional[Set[str]] = None, handler: Optional[Callable[
                 hits += 1
     except (tarfile.ReadError, EOFError, OSError, zlib.error):
         truncated = True
-    return {"n_members": n_members, "logs": sorted(logs), "files_per_log": logs, "camera_counts": cams, "hits": hits,
+    return {"n_members": n_members, "logs": sorted(logs), "log_order": log_order, "files_per_log": logs, "camera_counts": cams, "hits": hits,
             "truncated": truncated}

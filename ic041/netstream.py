@@ -5,7 +5,7 @@ the tar reader. Nothing may be scored from an archive whose byte count and (if p
 
 Note on ``--retry-all-errors``: when curl writes to a pipe and retries after part of the body was already written, it
 restarts the transfer at byte 0 and writes the prefix again, with exit code 0. The byte count therefore exceeds the
-server's size, which the verification detects; the pair is then retried from the start.
+server's size, which the verification detects; the archive is then retried from the start.
 """
 from __future__ import annotations
 

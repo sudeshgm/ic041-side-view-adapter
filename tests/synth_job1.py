@@ -1,5 +1,5 @@
 """Synthetic stand-ins for the job-1 tests: tiny released checkpoint, per-log metadata pickles, camera archives."""
-import io, os, pickle, sys, tarfile
+import hashlib, io, os, pickle, sys, tarfile
 from pathlib import Path
 import numpy as np
 import torch
@@ -42,39 +42,80 @@ def jpg(seed):
     b = io.BytesIO(); Image.fromarray(a).save(b, format="JPEG", quality=90); return b.getvalue()
 
 
-def make_world(root: Path, n_logs=12, n_frames=20, shuffle_archive_order=False):
-    """Metadata pickles + filter yaml + history_1/current_1 tgz in ``root``. Returns dict of paths and expected scene count."""
+def _h(log, c, i):
+    import zlib
+    return format(zlib.crc32(f"{log}|{c}|{i}".encode()), "08x") + format(zlib.crc32(f"{i}|{c}|{log}".encode()), "08x")
+
+
+# Unaligned layout (mirrors the real dataset's structure at small scale): 12 sorted logs, per type 2 runs x 2 archives.
+#   current: cur_1 = logs 0-2 (+ log 3 frames idx <= 6: a log split across two archives), cur_2 = rest of log 3 and logs 4-5,
+#            cur_3 = logs 6-8, cur_4 = logs 9-11            (run 1 = cur_1, cur_2; run 2 = cur_3, cur_4)
+#   history: hist_1 = logs 0-2, hist_2 = logs 6-8, hist_3 = logs 3-5, hist_4 = logs 9-11   (run 1 = hist_1, hist_2; run 2 = hist_3, hist_4)
+# so current_n and history_n are NOT log-aligned (cur_2 pairs with hist_3, cur_3 with hist_2). Scenes are frames 3..9 of each log;
+# the current archive holds frame i of every scene (3..9), the history archive only frame 2, so the previous frame of scenes 4..9 is
+# a current-archive frame (earlier or later in the member order, which is hash-scrambled), that of scene 3 is in a history archive.
+PER_RUN = 2
+
+
+def cur_archive(L, i):
+    return 1 if L <= 2 else (1 if (L == 3 and i <= 6) else 2) if L <= 5 else 3 if L <= 8 else 4
+
+
+def hist_archive(L):
+    return 1 if L <= 2 else 3 if L <= 5 else 2 if L <= 8 else 4
+
+
+def make_world(root: Path, n_logs=12, n_frames=20, drop_history_logs=(), windows=((1, 3), (3, 8))):
+    """Metadata pickles + filter yaml + 4 current and 4 history tgz in ``root``, layout/plan JSON for them.
+    Returns dict of paths and expected counts."""
+    import json
+    from ic041.windows import load_layout
     meta = root / "meta_src"; meta.mkdir(parents=True)
-    logs, toks, hist, cur = [], [], {}, {}
+    logs, toks = [], []
+    cur = {n: {} for n in range(1, 5)}; hist = {n: {} for n in range(1, 5)}
     for L in range(n_logs):
-        log = f"log{L}"; logs.append(log); frames = []
+        log = f"log{L:02d}" + {2: "a", 5: "g", 7: "i"}.get(L, ""); logs.append(log); frames = []   # suffixes make some logs validation logs (sha256 rule)
         for i in range(n_frames):
             f = _frame(i, 2.0 * i, 0.0, 0.0); f["token"] = f"{log}_{i}"; f["log_name"] = log; f["map_location"] = f"map{L % 2}"
-            f["cams"] = {c: {"data_path": f"{log}/{c}/{i}.jpg"} for c in CAMS}
+            f["cams"] = {c: {"data_path": f"{log}/{c}/{_h(log, c, i)}.jpg"} for c in CAMS}
             frames.append(f)
         pickle.dump(frames, open(meta / f"{log}.pkl", "wb"))
         for i in range(3, n_frames - 10):
             toks.append(f"{log}_{i}")
             for c in CAMS:
-                cur[f"{log}/{c}/{i}.jpg"] = hash((log, c, i)) % 10_000
-                hist[f"{log}/{c}/{i - 1}.jpg"] = hash((log, c, i - 1)) % 10_000
+                cur[cur_archive(L, i)][f"{log}/{c}/{_h(log, c, i)}.jpg"] = hash((log, c, i)) % 10_000
+        if L not in drop_history_logs:
+            for c in CAMS:
+                hist[hist_archive(L)][f"{log}/{c}/{_h(log, c, 2)}.jpg"] = hash((log, c, 2)) % 10_000
     flt = root / "navtrain.yaml"; yaml.safe_dump({"log_names": logs, "tokens": toks}, open(flt, "w"))
     def tgz(name, top, files):
         p = root / name
-        items = list(files.items())
-        if shuffle_archive_order:
-            items = items[::-1]
         with tarfile.open(p, "w:gz") as tf:
-            for rp, seed in items:
+            for rp, seed in sorted(files.items()):          # sorted by log, camera, hash: a log's frames come in scrambled time order
                 data = jpg(seed); ti = tarfile.TarInfo(f"{top}/{rp}"); ti.size = len(data); tf.addfile(ti, io.BytesIO(data))
         return p
-    tgz("navtrain_history_1.tgz", "navtrain_history_1", hist); tgz("navtrain_current_1.tgz", "navtrain_current_1", cur)
+    firsts, tree = [], []
+    for kind, d in (("current", cur), ("history", hist)):
+        for n in range(1, 5):
+            name = f"navtrain_{kind}_{n}.tgz"
+            p = tgz(name, f"navtrain_{kind}_{n}", d[n])
+            first = sorted(d[n])[0].split("/")[0] if d[n] else "zzz"
+            firsts.append({"file": name, "first_log": first, "top_dir": f"navtrain_{kind}_{n}", "source": "hf", "range_bytes": 0})
+            tree.append({"type": "file", "path": f"navsim/{name}", "size": p.stat().st_size,
+                         "lfs": {"oid": hashlib.sha256(p.read_bytes()).hexdigest()}})
+    json.dump({"archives": firsts}, open(root / "first_logs.json", "w")); json.dump(tree, open(root / "tree.json", "w"))
+    layout = load_layout(root / "first_logs.json", root / "tree.json", per_run=PER_RUN, n_expected=8)
+    from tools.plan_windows import make_plan
+    plan = make_plan(layout, logs, 0, 0, 0, windows=list(windows))
+    json.dump(plan, open(root / "plan.json", "w"))
+    n_window_scenes = sum(b - a for a, b in windows) * (n_frames - 10 - 3)
     # the metadata tarball that the job streams (pickles under an arbitrary prefix, plus an unwanted one)
     with tarfile.open(root / "meta.tgz", "w:gz") as tf:
         for log in logs + ["not_navtrain"]:
-            p = meta / f"{log}.pkl" if log != "not_navtrain" else meta / "log0.pkl"
+            p = meta / f"{log}.pkl" if log != "not_navtrain" else meta / "log00.pkl"
             ti = tarfile.TarInfo(f"openscene-v1.1/meta_datas/trainval/{log}.pkl"); data = p.read_bytes(); ti.size = len(data); tf.addfile(ti, io.BytesIO(data))
-    return {"root": root, "meta_src": meta, "filter": flt, "n_scenes": len(toks), "base_url": f"file://{root}", "meta_tgz": root / "meta.tgz"}
+    return {"root": root, "meta_src": meta, "filter": flt, "n_scenes": len(toks), "n_window_scenes": n_window_scenes, "base_url": f"file://{root}",
+            "meta_tgz": root / "meta.tgz", "plan": root / "plan.json", "layout": layout, "logs": logs, "windows": list(windows)}
 
 
 # ---- local HTTP server for the streaming tests -------------------------------------------------------------------

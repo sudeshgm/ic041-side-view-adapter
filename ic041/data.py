@@ -85,7 +85,7 @@ def file_sha256(path: str, chunk: int = 1 << 20) -> str:
 def select_by_tokens(data: Dict[str, np.ndarray], tokens: Sequence[str]) -> Dict[str, np.ndarray]:
     """Rows of ``data`` for the given scene tokens, in the order of ``tokens`` (KeyError if a token is missing)."""
     pos = {t: i for i, t in enumerate(data["token"].tolist())}
-    idx = np.array([pos[t] for t in tokens])
+    idx = np.array([pos[t] for t in tokens], dtype=np.int64)
     return {k: v[idx] for k, v in data.items()}
 
 

@@ -2,7 +2,7 @@
 """Job 1, Step 0: runnable checks with explicit pass/fail criteria (see ic041/stepchecks.py).
 
 Items: 1 encoder, 2 archive layout, 3 metadata, 4 side-crop token statistics ([VERIFY] side crops),
-5 preprocessing identity tests, plus the pairing criteria (P1, P2) which are evaluated per pair by tools/extract_features.py.
+5 preprocessing identity tests, plus the matching criteria (P1, P2) which are evaluated on the log windows by tools/extract_features.py (the Step 0 archive heads, current_1 and history_1, are only a sample for the layout and side-crop checks).
 Writes <out>/step0_stats.json and <out>/step0_report.md. Exit code 0 iff every item passes.
 """
 import argparse, json, os, random, re, subprocess, sys, time
@@ -41,7 +41,7 @@ def item1_encoder(rel, arch):
 
 def item2_archives(base_url, pair, head_bytes, opener, head_fn=None):
     """Scan the first ``head_bytes`` of current_n and history_n. Also reads the server's size for each archive (HEAD), which
-    the pair extraction later needs for its verification. Returns (result, frames {archive: {relpath: bytes}})."""
+    the window pass later uses for its verification. Returns (result, frames {archive: {relpath: bytes}})."""
     from ic041.netstream import head_info
     head_fn = head_fn or head_info
     res, jpgs = {"pair": pair, "head_bytes": head_bytes}, {}
