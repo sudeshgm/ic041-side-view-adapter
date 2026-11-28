@@ -1,0 +1,161 @@
+{
+ "thresholds": {
+  "turn_psi_deg": 30.0,
+  "lcm_psi_deg": 5.0,
+  "lcm_y_m": 2.0,
+  "lcm_x_m": 15.0
+ },
+ "n_filter_tokens": 12146,
+ "n_scenes_found": 12146,
+ "n_missing_tokens": 0,
+ "n_logs": 136,
+ "n_map_locations": 4,
+ "map_locations": [
+  "sg-one-north",
+  "us-ma-boston",
+  "us-nv-las-vegas-strip",
+  "us-pa-pittsburgh-hazelwood"
+ ],
+ "TURN": 2418,
+ "LCM": 150,
+ "OTHER": 9578,
+ "primary_subset": 2568,
+ "driving_command_counts_all": {
+  "left": 2501,
+  "straight": 8070,
+  "right": 1575,
+  "unknown": 0
+ },
+ "driving_command_counts_primary": {
+  "left": 1514,
+  "straight": 205,
+  "right": 849,
+  "unknown": 0
+ },
+ "TURN_by_command": {
+  "left": 1500,
+  "straight": 75,
+  "right": 843,
+  "unknown": 0
+ },
+ "LCM_by_command": {
+  "left": 14,
+  "straight": 130,
+  "right": 6,
+  "unknown": 0
+ },
+ "threshold_sweep_counts_only": {
+  "turn>=20;lcm psi<5,y>=2.0,x>=15": {
+   "TURN": 3154,
+   "LCM": 150
+  },
+  "turn>=20;lcm psi<5,y>=1.5,x>=15": {
+   "TURN": 3154,
+   "LCM": 412
+  },
+  "turn>=20;lcm psi<5,y>=2.5,x>=15": {
+   "TURN": 3154,
+   "LCM": 57
+  },
+  "turn>=20;lcm psi<3,y>=2.0,x>=15": {
+   "TURN": 3154,
+   "LCM": 44
+  },
+  "turn>=20;lcm psi<8,y>=2.0,x>=15": {
+   "TURN": 3154,
+   "LCM": 469
+  },
+  "turn>=20;lcm psi<5,y>=2.0,x>=10": {
+   "TURN": 3154,
+   "LCM": 151
+  },
+  "turn>=20;lcm psi<5,y>=2.0,x>=20": {
+   "TURN": 3154,
+   "LCM": 141
+  },
+  "turn>=25;lcm psi<5,y>=2.0,x>=15": {
+   "TURN": 2777,
+   "LCM": 150
+  },
+  "turn>=25;lcm psi<5,y>=1.5,x>=15": {
+   "TURN": 2777,
+   "LCM": 412
+  },
+  "turn>=25;lcm psi<5,y>=2.5,x>=15": {
+   "TURN": 2777,
+   "LCM": 57
+  },
+  "turn>=25;lcm psi<3,y>=2.0,x>=15": {
+   "TURN": 2777,
+   "LCM": 44
+  },
+  "turn>=25;lcm psi<8,y>=2.0,x>=15": {
+   "TURN": 2777,
+   "LCM": 469
+  },
+  "turn>=25;lcm psi<5,y>=2.0,x>=10": {
+   "TURN": 2777,
+   "LCM": 151
+  },
+  "turn>=25;lcm psi<5,y>=2.0,x>=20": {
+   "TURN": 2777,
+   "LCM": 141
+  },
+  "turn>=30;lcm psi<5,y>=2.0,x>=15": {
+   "TURN": 2418,
+   "LCM": 150
+  },
+  "turn>=30;lcm psi<5,y>=1.5,x>=15": {
+   "TURN": 2418,
+   "LCM": 412
+  },
+  "turn>=30;lcm psi<5,y>=2.5,x>=15": {
+   "TURN": 2418,
+   "LCM": 57
+  },
+  "turn>=30;lcm psi<3,y>=2.0,x>=15": {
+   "TURN": 2418,
+   "LCM": 44
+  },
+  "turn>=30;lcm psi<8,y>=2.0,x>=15": {
+   "TURN": 2418,
+   "LCM": 469
+  },
+  "turn>=30;lcm psi<5,y>=2.0,x>=10": {
+   "TURN": 2418,
+   "LCM": 151
+  },
+  "turn>=30;lcm psi<5,y>=2.0,x>=20": {
+   "TURN": 2418,
+   "LCM": 141
+  },
+  "turn>=45;lcm psi<5,y>=2.0,x>=15": {
+   "TURN": 1517,
+   "LCM": 150
+  },
+  "turn>=45;lcm psi<5,y>=1.5,x>=15": {
+   "TURN": 1517,
+   "LCM": 412
+  },
+  "turn>=45;lcm psi<5,y>=2.5,x>=15": {
+   "TURN": 1517,
+   "LCM": 57
+  },
+  "turn>=45;lcm psi<3,y>=2.0,x>=15": {
+   "TURN": 1517,
+   "LCM": 44
+  },
+  "turn>=45;lcm psi<8,y>=2.0,x>=15": {
+   "TURN": 1517,
+   "LCM": 469
+  },
+  "turn>=45;lcm psi<5,y>=2.0,x>=10": {
+   "TURN": 1517,
+   "LCM": 151
+  },
+  "turn>=45;lcm psi<5,y>=2.0,x>=20": {
+   "TURN": 1517,
+   "LCM": 141
+  }
+ }
+}
