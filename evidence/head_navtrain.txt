@@ -1,0 +1,8 @@
+https://s3.eu-central-1.amazonaws.com/avg-projects-2/navsim/navtrain_current_1.tgz Last-Modified: Mon, 22 Apr 2024 14:27:45 GMT Accept-Ranges: bytes Content-Length: 54527213142 
+https://s3.eu-central-1.amazonaws.com/avg-projects-2/navsim/navtrain_history_1.tgz Last-Modified: Mon, 22 Apr 2024 14:27:45 GMT Accept-Ranges: bytes Content-Length: 29526178270 
+https://s3.eu-central-1.amazonaws.com/avg-projects-2/navsim/navtrain_current_2.tgz Last-Modified: Mon, 22 Apr 2024 14:27:45 GMT Accept-Ranges: bytes Content-Length: 64298495070 
+https://s3.eu-central-1.amazonaws.com/avg-projects-2/navsim/navtrain_history_2.tgz Last-Modified: Mon, 22 Apr 2024 14:57:13 GMT Accept-Ranges: bytes Content-Length: 33344454053 
+https://s3.eu-central-1.amazonaws.com/avg-projects-2/navsim/navtrain_current_3.tgz Last-Modified: Mon, 22 Apr 2024 14:27:45 GMT Accept-Ranges: bytes Content-Length: 96394637848 
+https://s3.eu-central-1.amazonaws.com/avg-projects-2/navsim/navtrain_history_3.tgz Last-Modified: Mon, 22 Apr 2024 15:12:24 GMT Accept-Ranges: bytes Content-Length: 40412538134 
+https://s3.eu-central-1.amazonaws.com/avg-projects-2/navsim/navtrain_current_4.tgz Last-Modified: Mon, 22 Apr 2024 14:27:45 GMT Accept-Ranges: bytes Content-Length: 89353128355 
+https://s3.eu-central-1.amazonaws.com/avg-projects-2/navsim/navtrain_history_4.tgz Last-Modified: Mon, 22 Apr 2024 15:15:25 GMT Accept-Ranges: bytes Content-Length: 41189668821 

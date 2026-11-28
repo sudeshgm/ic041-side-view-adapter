@@ -1,0 +1,176 @@
+
+## O side camera adapter frozen planner 20
+   tBOcZg7zJ5 |  | 
+   7f0Wx7HnJh |  | Review for Driving on Memory
+   htFHczEHCY |  | 
+   XQSucH9s42 |  | 
+   LdWKTVcT1j |  | 
+   JrBgnRXq0m |  | Timely SAM3 adaptation study for cardiac MRI with useful preliminary PEFT evidence
+   LX9cuskSMH |  | Q4.4) Position of Side-tuning / READ compared to RAPA
+   NFYfuXCeC5 |  | 
+   lnJGbNCNlz |  | 
+   OOhzbjYJVG |  | 
+   qLzZNFOg7Q |  | 
+   8D5lzyS1Bs | Multi-Camera Networks 2009 | Toward Pervasive Smart Camera Networks
+   VFJbYDDDgV |  | 
+   7LORy0DWyR |  | 
+   3MWibFjbm0 |  | 
+   i8L8shCDLc | ICLR 2027 Conference Submission | Bridging the Gap to Unseen Graphs: Target-Side Adaptation for Frozen Graph Foundation Models
+   91ShhvHQuM |  | 
+   Zyui8qSFmU | ACAI 2024 | CLIP-ViT Detector: Side Adapter with Prompt for Vision Transformer Object Detection
+   e2tS43acdD |  | 
+   8BTJ1b7YAV | Multi-Camera Networks 2009 | Multi-View Geometry for Camera Networks
+
+## O frozen planner multi-camera 20
+   8BTJ1b7YAV | Multi-Camera Networks 2009 | Multi-View Geometry for Camera Networks
+   V7MUhmvNoo | Multi-Camera Networks 2009 | Distributed Compression in Multi-Camera Systems
+   8D5lzyS1Bs | Multi-Camera Networks 2009 | Toward Pervasive Smart Camera Networks
+   tBOcZg7zJ5 |  | 
+   7f0Wx7HnJh |  | Review for Driving on Memory
+   nJGNw6BZZb |  | 
+   Y9CLbz98Zf |  | 
+   XQSucH9s42 |  | 
+   ZSQbAzniA4 |  | 
+   uWdzcyTnni |  | 
+   JhD5zyTeeu |  | 
+   OOhzbjYJVG |  | 
+   r3XvZjwtkV | Multi-Camera Networks 2009 | Video Compression for Camera Networks: A Distributed Approach
+   2QCkoX3GLy |  | 
+   hOuy77S4uB |  | 
+   qSCo5eW4my |  | 
+   fLUWRwCdFH | Multi-Camera Networks | Cluster-Based Object Tracking by Wireless Camera Networks
+   vsTCJ6ruCz |  | 
+   OsarKry1F2 |  | 
+   7LORy0DWyR |  | 
+
+## O NAVSIM adapter camera 20
+   7f0Wx7HnJh |  | Review for Driving on Memory
+   CBB7mfDRuH |  | This paper introduces MemoryDrivoR, a diagnostic framework that replaces current camera observations with retrieved hist
+   KM3FWmXG7H |  | 
+   lnJGbNCNlz |  | 
+   8D5lzyS1Bs | Multi-Camera Networks 2009 | Toward Pervasive Smart Camera Networks
+   7LORy0DWyR |  | 
+   3MWibFjbm0 |  | 
+   8BTJ1b7YAV | Multi-Camera Networks 2009 | Multi-View Geometry for Camera Networks
+   pHZs9drmfd |  | 
+   gmpzGmvaks |  | 
+   tchCQwosWD |  | 
+   JrBgnRXq0m |  | Timely SAM3 adaptation study for cardiac MRI with useful preliminary PEFT evidence
+   NInxLC6Gwp |  | 
+   TrYsodUMJk |  | 
+   snTyyyxoqA | Crossref | RAW-Adapter: Adapting Pre-trained Visual Model to Camera RAW Images
+   IIONvi8iuP | CoRR 2024 | RAW-Adapter: Adapting Pre-trained Visual Model to Camera RAW Images
+   Zk6TOrIdjH | ECCV (4) 2024 | RAW-Adapter: Adapting Pre-trained Visual Model to Camera RAW Images
+   ZxjzamsryM | Management Science | Centralization vs. Decentralization: First Evidence from the Laboratory
+   aOozaJ0EXb | Journal of Economic Behavior & Organizat | The dictatorial public goods game
+   EUoy1l7ls9 | SEBD 1997 | Knowledge Discovery su Schemi per l'Integrazione di Basi di Dati
+
+## O surround view end-to-end driving adapter 20
+   1jA5gAsMu2 |  | 
+   UGXZphuiIK |  | 
+   lCra4aaov7 |  | 
+   Rjdmn0xOQu |  | 
+   sIdlzgEY61 |  | 
+   1W9hbodgOY |  | 
+   8zndByTArX | ICLR 2027 Conference Withdrawn Submissio | SV-WAM: An Efficient Surround-View World-Action Model for End-to-End Autonomous Driving
+   2UIuEHL5iI |  | 
+   ZZeBisurN1 |  | 
+   nrM1zTpiQM |  | 
+   OKAELxyatB | CoRR 2022 | LiDAR-as-Camera for End-to-End Driving
+   sBCMjUihnb | Sensors 2023 | LiDAR-as-Camera for End-to-End Driving
+   aHi6ZMa3B1 |  | 
+   6PkGSnLE0s |  | 
+   OdcJJjhQiB |  | 
+   ftsPireZCH | CoRR 2025 | VGD: Visual Geometry Gaussian Splatting for Feed-Forward Surround-view Driving Reconstruction
+   TiLs0W8OSw |  | 
+   dE9tbLm5RL | ACL ARR 2026 May Submission | Can MLLMs Reason over Surround-View Driving Videos? A Multi-View Autonomous Driving QA Benchmark
+   XKSURd7JQk |  | Review
+   bqXyS2gKba | CoRL 2026 Poster | Mechanistic Interpretability for End-to-End Self-Driving
+
+## O zero-initialized gate driving 20
+   2GlUHHXu9j |  | 
+   auc4Ng6h4R | ICML 2025 poster | On Zero-Initialized Attention: Optimal Prompt and Gating Factor Estimation
+   m9qwHE90An |  | 
+   UG4aWCHZRH |  | 
+   66avDlApIR |  | Review of DriveStreamBench: Evaluating User-Conditioned Watch-and-Notify in Streaming Driving Video
+   zJsOtD3cnG |  | The evaluation benchmark for autonomous driving tasks and insights from the benchmark are useful but additional comparis
+   h1l9MdiWGw |  | 
+   eu2SMfivk5 |  | 
+   NYGsvyoOOR |  | 
+   8QFkjuqaS0 |  | 
+   9JLWeDaqZf |  | 
+   kCtztNbV8W |  | 
+   6PkGSnLE0s |  | 
+   d4UiXAHN2W | ICLR 2024 poster | LLaMA-Adapter: Efficient Fine-tuning of Large Language Models with Zero-initialized Attention
+   gmpzGmvaks |  | 
+   TLPksz8qSB |  | 
+   0Ag8QDWeaz |  | 
+   HUwZBTY9nT |  | 
+   y3aFjP1w17 |  | 
+   C7CgdFkDE0 |  | Q4. How sensitive are the results to latent dimension, tilt, horizon, and the progress gate?
+
+## O front camera planner side views 20
+   tjoTGfbn4L |  | 
+   Y9CLbz98Zf |  | 
+   OJuCbKgHlt |  | 
+   qynbgqj0Ex |  | 
+   VDNoAEVyhA |  | 
+   htFHczEHCY |  | 
+   gzoznm09p7 |  | 
+   UKotsXVqy1 |  | 
+   SvU7Rxy9t9 |  | 
+   g9maw9V22n |  | 
+   65Hh2rU2Xv |  | 
+   7TQLZsAMyw |  | 
+   Y1rDVSAkEi |  | 
+   fXCwMJvMUQ |  | 
+   pasBVU9w6z |  | W3&Q3: Cross-View Complementarity under Controlled Camera Inputs and Feature Dimensions
+   7f0Wx7HnJh |  | Review for Driving on Memory
+   SboGCFabUv | VIEWS 1996 | Answering Queries Using OQL View Expressions
+   kbnn3cVinl |  | 
+   7l7zXW7cVk |  | 
+   m9EWVnNzgS |  | 
+
+## O retrofit camera driving policy 20
+   84XY6nHYsD | POLICY 2012 | Automated Policy Analysis
+   5VvNAdrzHY | POLICY 2009 | Strong and Weak Policy Relations
+   0mwNHQXrqJ | POLICY 2002 | Requirements for Policy Languages for Trust Negotiation
+   82vBpvHEgR | POLICY 2008 | EXAM: An Environment for Access Control Policy Analysis and Management
+   NNd0U7WSdU | POLICY 2008 | Model-Driven Engineering of a General Policy Modeling Language
+   CxKVak5XkO | POLICY 2012 | Multi-organization Policy-Based Monitoring
+   tcz7UWKrTT | POLICY 2008 | Policy Management across Multiple Platforms and Application Domains
+   frRBrI3Z3o |  | 
+   9TdKnW3cqR | POLICY 2011 | A Load Time Policy Checker for Open Multi-application Smart Cards
+   pN3ppDGEfS | POLICY 2007 | On Automated Policy Generation for Mobile Ad Hoc Networks
+   cLT1vso6Dw |  | 
+   xeWeMpe2lc | POLICY 2003 | KAoS Policy and Domain Services: Toward a Description-Logic Approach to Policy Representation, Deconfliction, and Enforc
+   KCqTuol5jf | POLICY 2008 | DRAMA: Distributed Policy Management for MANETs
+   aHi6ZMa3B1 |  | 
+   hW941uKiJf |  | 
+   SkXXZO5K0g | POLICY 2004 | Policy-Based Mobile Ad Hoc Network Management
+   y3aFjP1w17 |  | 
+   rcMCkdVz9Y |  | 
+   MVWH3BS5R7 |  | 
+   NrIiipP6eR | ACC 2018 | A Characterization of All Retrofit Controllers
+
+## O Drive-JEPA 20
+   zIeqpNwHYz | CoRR 2026 | Drive-JEPA: Video JEPA Meets Multimodal Trajectory Distillation for End-to-End Driving
+   2qXOYqi39h |  | 
+   Sob7sSCFTH |  | 
+   sFCm1Vneer |  | Response to Reviewer jxJo (Part 3)
+   aLsgTk15rx |  | Response to Reviewer PTMc (Part 4)
+   qzH7umkF8a |  | Response to Reviewer PTMc (Part 2)
+   z7pVbPdpQZ |  | Response to Reviewer jxJo (Part 2)
+   9vTAI2Xy0n |  | Response to Reviewer Aow2 (2/2)
+   56vJQHulFm |  | Response to Reviewer bb5y
+   Z2rqvbzzw8 |  | Response to Reviewer aTwP 3/3
+   BYq9zRBCzT |  | Response to Reviewer PTMc (Part 3)
+   NUcW3q168Q |  | 
+   I6JCdsM1sw |  | Response to Reviewer#hg19
+   zhH69rbJxZ |  | 
+   lSKSMr0J5X |  | 
+   CVzDukNeT2 |  | 
+   G8sBpcimlj |  | Response to Reviewer jxJo (Part 1)
+   5ANIWQkmpE |  | 
+   79TnfGXniI |  | Part 3
+   eYR9jOj7Fz |  | Response to Reviewer Wq13 (2/2)

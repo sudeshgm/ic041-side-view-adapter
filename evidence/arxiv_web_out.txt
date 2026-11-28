@@ -1,0 +1,199 @@
+
+## W frozen planner camera 9 9
+   2611.31952 23 November, 2026 | VLG-Drive: Unifying Vision-Language and Geometric Priors for Autonomous Driving
+   2611.31814 23 November, 2026 | Beyond the Benchmark: Localizing Released Autonomous Driving Models to Real Vehicles
+   2611.27804 20 November, 2026 | Generalist Action Critic: Harnessing Frontier Models in Autonomous Driving
+   2611.24155 18 November, 2026 | BEV-Diffusion:  Camera -Only Traversability Navigation with BEV Memory and Efficient Cross-Robot Adaptation
+   2611.16246 22 November, 2026 | What Can a VLA Learn from the Agent That Calls It? Task-Level Experience Distillation for Embodied Navigation
+   2611.12678 9 November, 2026 | Library of Hands: Fix the Hands, Not the World Model
+   2609.20648 17 September, 2026 | SkipVLA: Skipping VLA Steps with Classical Planning for Fast Robot Manipulation
+   2609.06055 5 September, 2026 | DriveZero: End-to-End Driving Beyond Human Demonstrations
+   2607.06678 16 October, 2026 | NativeMEM: Native Memory Compression for Long-Horizon Robotic Manipulation
+
+## W side camera adapter driving 5 5
+   2601.07518 12 January, 2026 | Mon3tr: Monocular 3D Telepresence with Pre-built Gaussian Avatars as Amortization
+   2511.00745 1 November, 2025 | High-Power Dual-Channel Field Chamber for High-Frequency Magnetic Neuromodulation
+   2408.13379 18 November, 2024 | N-DriverMotion: Driver motion learning and prediction using an event-based  camera  and directly trained spiking neural networks o
+   2310.12997 5 October, 2023 | Parking Spot Classification based on surround view  camera  system
+   2305.01095 5 May, 2023 | LSTM-based Preceding Vehicle Behaviour Prediction during Aggressive Lane Change for ACC Application
+
+## W NAVSIM adapter 50 59
+   2611.32216 24 November, 2026 | NativeDrive: Native Multimodal Foundations for Autonomous Driving
+   2611.27804 20 November, 2026 | Generalist Action Critic: Harnessing Frontier Models in Autonomous Driving
+   2611.27515 20 November, 2026 | Beyond a Single Human Demonstration: Learning from Scored Trajectory Alternatives for End-to-End Driving
+   2611.15238 11 November, 2026 | Towards Robust Vision-Language Reasoning: A Multi-Stage Optimization Pipeline with Masked Diffusion Model
+   2611.08631 13 November, 2026 | BEVCast: Path- Adaptive  BEV for Efficient End-to-End Autonomous Driving
+   2611.00718 31 October, 2026 | STEER: Route-Aware  Adaptive  Reasoning for Autonomous Driving
+   2610.36079 26 October, 2026 | Closed-Loop Aware Planning via Imitation-Free Speed Scoring for End-to-End Autonomous Driving
+   2610.35044 26 October, 2026 | DriveUniTok: A Unified Multimodal Tokenizer for Driving World-Action Models
+   2610.30319 21 October, 2026 | TerraTransfer++: Demonstration-Free End-to-End Planner
+   2610.22041 15 October, 2026 | Plans Are Not Executions:  Adapting  Frozen World-Model Planners to Controller-Induced Execution Shift
+   2610.18373 13 October, 2026 | DR-VLA: Learning Human-Like Quadruped Navigation from Egocentric Web Videos via Domain-Invariant Scene Representations
+   2610.16908 12 October, 2026 | ConDenseDrive: Knowledge-Dense, Token-Sparse Visual Encoder for End-to-End Autonomous Driving
+   2610.14871 10 October, 2026 | MORE: Learning Motion-Oriented Registers for Driving World Models and Planning
+   2610.11161 16 November, 2026 | VGGT-VLA-World: Intent-Conditioned 3D World Evolution for Autonomous Driving
+   2609.36438 28 September, 2026 | World4Scorer: Outcome-Grounded World Modeling for Autonomous Driving
+   2609.34387 28 September, 2026 | CAR-VLA: Complexity-Aware and Risk- Adaptive  Reasoning for Autonomous Driving
+   2609.33854 27 September, 2026 | ReDrive: Shaping Representations with World Modeling for End-to-End Driving
+   2609.33737 30 September, 2026 | MomWorld: Momentum-Aware Latent World Model for Long-Horizon Autonomous Driving
+   2609.30818 25 September, 2026 | Evaluation Is All You Need for Multi-Modal Autonomous Driving
+   2609.29813 24 September, 2026 | S2Planner: Multi-Scale Semantic Planner for End-to-End Autonomous Driving
+   2609.26299 22 September, 2026 | ForeDrive: Foresight-Guided End-to-End Autonomous Driving with a Planning-Relevant Latent World Model
+   2609.15322 22 September, 2026 | Planning in the Backbone: DiffAdapterVLA for Native Continuous Trajectory Generation with Driving VLMs
+   2609.12371 10 September, 2026 | READ: Learning Risk-Informed Fields for End-to-End Autonomous Driving
+   2608.30144 30 August, 2026 | Rethinking Language's Role in Efficient VLA for Autonomous Vehicles: Toward Smarter, Trustworthy Driving
+   2608.30122 30 August, 2026 | Aligning Multi-Trajectory Supervision with Policy Optimization for VLA Driving
+   2608.20430 19 August, 2026 | RISE:  Adaptive  Imagination for World Action Models
+   2608.09591 10 August, 2026 | FactorDrive:  Adaptive  Multi-Step Reasoning Driven by Planning-Critical Factors for End-to-End Autonomous Driving
+   2608.06008 30 October, 2026 | Adaptive -WAM: Quality-Guided Early-Exit Planning from Intermediate Video-Diffusion Features
+   2607.20175 22 July, 2026 | PerceptDrive: Perception Prior World-Action Modeling with  Adaptive  Expert Routing for End-to-End Autonomous Driving
+   2607.19194 21 July, 2026 | Cognitive Dual-Process Planning for Autonomous Driving with Structured Scene Knowledge and Verifiable Reasoning-Action Consistency
+   2607.13926 15 July, 2026 | S-squared-VLA: Decoupling Semantic and Spatial Streams in Vision-Language-Action Models for Autonomous Driving
+   2606.31830 30 June, 2026 | PriorEye: Geospatial Visual Priors for End-to-End Autonomous Driving
+   2606.25509 24 June, 2026 | ASSCG: Just-Right Gating over Chattering for Fast-Slow LLM Planning in Autonomous Driving
+   2606.22913 22 June, 2026 | Intend, Reflect, Refine: An  Adaptive  Multimodal Reflection Framework for Autonomous Driving
+   2606.19641 19 June, 2026 | Scaling Self-Play for End-to-End Driving
+   2605.28544 27 May, 2026 | DriveWAM: Video Generative Priors Enable Scalable World-Action Modeling for Autonomous Driving
+   2605.17284 17 May, 2026 | CLAP: Contrastive Latent-space Prompt Optimization for End-to-end Autonomous Driving
+   2604.12656 29 April, 2026 | FeaXDrive: Feasibility-aware Trajectory-Centric Diffusion Planning for End-to-End Autonomous Driving
+   2603.27287 28 March, 2026 | Uni-World VLA: Interleaved World Modeling and Planning for Autonomous Driving
+   2603.25766 26 March, 2026 | ETA-VLA: Efficient Token  Adaptation  via Temporal Fusion and Intra-LLM Sparsification for Vision-Language-Action Models
+   2603.06049 6 March, 2026 | Devil is in Narrow Policy: Unleashing Exploration in Driving VLA Models
+   2602.20060 26 March, 2026 | MeanFuser: Fast One-Step Multi-Modal Trajectory Generation and  Adaptive  Reconstruction via MeanFlow for End-to-End Autonomous Dr
+   2602.03112 3 February, 2026 | A Unified Candidate Set with Scene- Adaptive  Refinement via Diffusion for End-to-End Autonomous Driving
+   2602.00440 30 January, 2026 | DISK: Dynamic Inference SKipping for World Models
+   2601.22032 2 July, 2026 | Drive-JEPA: Video JEPA Meets Multimodal Trajectory Distillation for End-to-End Driving
+   2601.05640 11 January, 2026 | SGDrive: Scene-to-Goal Hierarchical World Cognition for Autonomous Driving
+   2601.05083 3 February, 2026 | Driving on Registers
+   2512.11872 6 December, 2025 | WAM-Diff: A Masked Diffusion VLA Framework with MoE and Online Reinforcement Learning for Autonomous Driving
+   2512.07745 8 December, 2025 | DiffusionDriveV2: Reinforcement Learning-Constrained Truncated Diffusion Modeling in End-to-End Autonomous Driving
+   2512.06112 11 December, 2025 | WAM-Flow: Parallel Coarse-to-Fine Motion Planning via Discrete Flow Matching for Autonomous Driving
+
+## W NAVSIM side cameras 0 
+
+## W surround view adapter end-to-end driving 9 9
+   2611.14414 10 November, 2026 | SIGMO: Sigmoid Gated Interaction-Aware Motion Planning
+   2608.10682 11 August, 2026 | Visual Geometry Foundation-Aware Gaussians for Single-Frame  Surround - View   Driving  Reconstruction
+   2602.23871 27 February, 2026 | Bandwidth- adaptive  Cloud-Assisted 360-Degree 3D Perception for Autonomous Vehicles
+   2510.11092 13 October, 2025 | Future-Aware  End -to- End   Driving : Bidirectional Modeling of Trajectory Planning and Scene Evolution
+   2412.09043 12 December, 2024 | DrivingRecon: Large 4D Gaussian Reconstruction Model For Autonomous  Driving
+   2311.16589 31 May, 2024 | HD Maps are Lane Detection Generalizers: A Novel Generative Framework for Single-Source Domain Generalization
+   2205.05551 11 May, 2022 | NMR: Neural Manifold Representation for Autonomous  Driving
+   1811.07583 19 November, 2018 | Localisation via Deep Imagination: learn the features not the map
+   1409.4470 15 September, 2014 | Adaptive  Content Control for Communication amongst Cooperative Automated Vehicles
+
+## W Drive-JEPA 50 54
+   2611.31910 23 November, 2026 | ReJEPA: Bounded Predictive Regulation for Latent World Models
+   2611.27638 20 November, 2026 | Seeing Is Not Steering: Where Verifiable Reasoning Can Enter an End-to-End  Driving  Planner
+   2611.27515 20 November, 2026 | Beyond a Single Human Demonstration: Learning from Scored Trajectory Alternatives for End-to-End  Driving
+   2611.20510 15 November, 2026 | WTR- Drive : World-Task Decomposition with Structured Risk Supervision for End-to-End  Driving
+   2611.16579 12 November, 2026 | ActWorld- JEPA : Action-Conditioned  JEPA  World Models Meet Latent Planning for End-to-End Autonomous  Driving
+   2611.14420 10 November, 2026 | OnlyAct: Extracting Action Representations from Foundation Models for World Models
+   2610.35636 26 October, 2026 | Adapt for Planning, Not just Prediction: Optimistic Test-Time World Model Adaptation
+   2610.33310 23 October, 2026 | Exploring Joint-Embedding Predictive Architectures for Self-Supervised Representation Learning of Powder X-ray Diffraction Pattern
+   2610.28458 20 October, 2026 | LocaLeJEPA: Maximum Entropy Representations under Geometric Priors
+   2610.25296 18 October, 2026 | World Model Interpretability: From Decoding Representations to Understanding Latent Worlds
+   2610.23982 14 October, 2026 | Time- JEPA : Grounding Video World Models with Physical Time Series
+   2610.14871 10 October, 2026 | MORE: Learning Motion-Oriented Registers for  Driving  World Models and Planning
+   2610.13912 9 October, 2026 | RSI-Anything: Unlocking Recursive Self-Improvement with World Models
+   2610.09194 6 October, 2026 | Patient, Place, Prior (P$^3$): What Counts as Personalization in Medical World Models?
+   2610.02344 1 October, 2026 | Drive  vs. Decay: On the Training Dynamics of Joint-Embedding Predictive Architectures
+   2609.36438 28 September, 2026 | World4Scorer: Outcome-Grounded World Modeling for Autonomous  Driving
+   2609.34085 27 September, 2026 | AD-E2E- JEPA : A Joint-Embedding Predictive Architecture For End-to-End Autonomous  Driving
+   2609.33000 26 September, 2026 | TriDrive: Joint Driver, Vehicle, and Road Modeling for Forecasting and Driver Monitoring
+   2609.30436 24 September, 2026 | WALT: Learning World-Model-Aligned Latent Trajectories for Autonomous  Driving
+   2609.26299 22 September, 2026 | ForeDrive: Foresight-Guided End-to-End Autonomous  Driving  with a Planning-Relevant Latent World Model
+   2609.24749 21 September, 2026 | D- JEPA : A Decision-Aligned Latent World Model
+   2609.13595 11 September, 2026 | Predictive audio representations for early detection and tracking of hidden dynamic objects
+   2608.25674 26 August, 2026 | Opportunities of Self Supervised Learning for GNSS: Evaluation of a Deep Learning-Enhanced PVT Algorithm
+   2608.20974 5 September, 2026 | WA- JEPA : Rethinking the Video  JEPA  Paradigm for World-Action Modeling in Autonomous  Driving
+   2608.19085 18 October, 2026 | DA-WAM: Decision-Aligned Future Latents for  Driving  World Models
+   2608.17178 17 August, 2026 | Mask What Matters: Saliency-Guided Video Self-Supervised Learning for Autonomous  Driving
+   2608.01336 2 August, 2026 | Asleep at the Wheel:  JEPA's  Limitations in Evaluating Novel  Driving  Data
+   2608.01049 2 August, 2026 | FactorJEPA: Factorizing Monolithic Futures into Layout-Agent-Interaction Channels for Crowded and Chaotic Global South Urban World
+   2607.29180 15 November, 2026 | MoRAE: Flow-Friendly Self-Supervised Latents for Text-to-Motion Generation
+   2607.29031 31 July, 2026 | Auto- JEPA : A Latent World Model of Continuous Intent for End-to-End Autonomous  Driving
+   2607.04500 5 July, 2026 | Geographic Diversity Beats Data Volume for Cross-Domain Generalization in Zero-Label  JEPA   Driving  World Models
+   2606.28383 21 June, 2026 | Zero-Label  Driving  Scenario Complexity Detection via Joint Embedding Predictive Architecture
+   2606.06219 27 September, 2026 | Vault: One-Step Latent Generation with Positive-Anchored Rewards for Autonomous  Driving
+   2606.00091 24 May, 2026 | DLLM- JEPA : Joint Embedding Predictive Architectures for Masked Diffusion Language Models
+   2605.13904 12 May, 2026 | Feature Visualization Recovers Known Cortical Selectivity from TRIBE v2
+   2605.04943 6 May, 2026 | DART: A Vision-Language Foundation Model for Comprehensive Rope Condition Monitoring
+   2605.00412 2 July, 2026 | Physically Native World Models: A Hamiltonian Perspective on Generative World Modeling
+   2604.27743 3 May, 2026 | Why Self-Supervised Encoders Want to Be Normal
+   2604.17651 19 April, 2026 | Infrastructure-Centric World Models: Bridging Temporal Depth and Spatial Breadth for Roadside Perception
+   2604.16086 17 April, 2026 | Stylistic-STORM (ST-STORM) : Perceiving the Semantic Nature of Appearance
+   2604.03266 18 March, 2026 | Emergent Compositional Communication for Latent World Properties
+   2603.24327 1 April, 2026 | Le MuMo  JEPA : Multi-Modal Self-Supervised Representation Learning with Learnable Fusion Tokens
+   2603.11417 20 October, 2026 | Zero-Shot Cross-City Generalization in End-to-End Autonomous  Driving : Self-Supervised versus Supervised Representations
+   2602.12540 12 February, 2026 | Self-Supervised  JEPA -based World Models for LiDAR Occupancy Completion and Forecasting
+   2602.03604 8 April, 2026 | A Lightweight Library for Energy-Based Joint-Embedding Predictive Architectures
+   2601.22032 2 July, 2026 | Drive - JEPA : Video  JEPA  Meets Multimodal Trajectory Distillation for End-to-End  Driving
+   2601.01577 4 January, 2026 | HanoiWorld : A Joint Embedding Predictive Architecture BasedWorld Model for Autonomous Vehicle Controller
+   2512.13684 21 April, 2026 | Recurrent Video Masked Autoencoders
+   2511.09783 23 January, 2026 | Koopman Invariants as Drivers of Emergent Time-Series Clustering in Joint-Embedding Predictive Architectures
+   2509.12249 18 October, 2025 | Why and How Auxiliary Tasks Improve  JEPA  Representations
+
+## W NAVSIM frozen multi-camera 0 
+
+## W add cameras without retraining driving 0 
+
+## W front camera planner surround 1 1
+   1803.10158 6 August, 2018 | End-to-End Learning of Driving Models with  Surround -View  Cameras  and Route  Planners
+
+## W zero-initialized gate driving planner 0 
+
+## W NAVSIM 50 271
+   2611.34658 25 November, 2026 | FeaXDrive2: Body-Scene Spatial Grounding for Feasibility-Aware Generative Driving
+   2611.33878 25 November, 2026 | Off the Driven Path: Transferable Road Understanding in Driving VLAs
+   2611.33794 25 November, 2026 | Keep or Roll Back? Out-of-Loop Judges for Self-Improving VLA and End-to-End Embodied Policies
+   2611.33621 24 November, 2026 | Greedy Decoding Hides Good Plans: Sample-and-Verify Planning for Vision-Language Driving Models
+   2611.32650 24 November, 2026 | LaWanle: Why Can't Leading Driving Models Make a Simple Turn?
+   2611.32510 24 November, 2026 | GeoVLDrive: Geometry-Grounded Vision-Language Reasoning for Autonomous Driving
+   2611.32483 24 November, 2026 | CodeWAM: A Code World Action Model for End-to-End Autonomous Driving
+   2611.32216 24 November, 2026 | NativeDrive: Native Multimodal Foundations for Autonomous Driving
+   2611.31910 23 November, 2026 | ReJEPA: Bounded Predictive Regulation for Latent World Models
+   2611.29125 21 November, 2026 | SilentWAM: Planning in the Masked State of a Diffusion World Model
+   2611.27804 20 November, 2026 | Generalist Action Critic: Harnessing Frontier Models in Autonomous Driving
+   2611.27515 20 November, 2026 | Beyond a Single Human Demonstration: Learning from Scored Trajectory Alternatives for End-to-End Driving
+   2611.27330 20 November, 2026 | GGDriver: Glance at What Is Shared, Gaze at What Differs for Perception-Free Planning
+   2611.27226 20 November, 2026 | Trailblazer-F: Speculative Action-Flow Inference for Autonomous Driving
+   2611.24719 18 November, 2026 | DRIFT: Detachable Reasoning for Runtime-Flexible and Efficient End-to-End Driving
+   2611.24171 19 November, 2026 | Efficient World-Model Planning via Physics-Guided Search Distillation
+   2611.24080 18 November, 2026 | CausalDrive: Causal Decomposition for Data-Efficient End-to-End Autonomous Driving
+   2611.23813 17 November, 2026 | SWIFT: Slow World, Instant Freshness, and Timely Action for Asynchronous Autonomous Driving
+   2611.22297 17 November, 2026 | FIRE-Drive: Feasibility-Informed Risk Evaluation for End-to-End Diffusion Planning
+   2611.21924 16 November, 2026 | GridDriver: On-Board BEV-Based Language Planning and Reasoning
+   2611.21851 16 November, 2026 | AR-WAM: efficient streaming world-action modeling for autonomous driving
+   2611.20510 15 November, 2026 | WTR-Drive: World-Task Decomposition with Structured Risk Supervision for End-to-End Driving
+   2611.20011 17 November, 2026 | ReactBench-AD: Do Driving VLAs and World-Action Models React to Imminent Hazards in Their Path?
+   2611.19138 17 November, 2026 | SuperGlance: Driving at a Glance with a Vision-Language Model
+   2611.16579 12 November, 2026 | ActWorld-JEPA: Action-Conditioned JEPA World Models Meet Latent Planning for End-to-End Autonomous Driving
+   2611.15360 13 November, 2026 | CARE-Drive: Coupled Alternating Refinement for Ego-trajectories
+   2611.15238 11 November, 2026 | Towards Robust Vision-Language Reasoning: A Multi-Stage Optimization Pipeline with Masked Diffusion Model
+   2611.14286 10 November, 2026 | ForeseeDrive: Future-Token Conditioning for Anticipatory Generative Driving
+   2611.13790 10 November, 2026 | RiSE-Drive: Risk-Sensitive Long-Horizon Candidate Evaluation for End-to-End Autonomous Driving
+   2611.12382 9 November, 2026 | AutoVLA-D: Learn a Trajectory-Geometric Condition from Reasoning for Autonomous Driving VLA
+   2611.11516 8 November, 2026 | Breaking survivorship bias in driving world models
+   2611.10632 7 November, 2026 | Latent-WAM++: Shaping World and Action Representations for End-to-End Autonomous Driving
+   2611.10264 6 November, 2026 | Look Only Where You Plan for Real-Time End-to-End Urban Driving
+   2611.08631 13 November, 2026 | BEVCast: Path-Adaptive BEV for Efficient End-to-End Autonomous Driving
+   2611.08111 5 November, 2026 | Reinforcing End-to-End Autonomous Driving Safety via Negative-Aware Planning in a Unified World-Action Model
+   2611.07912 5 November, 2026 | GuidedWAM: Training-Free Energy Guidance for World Action Models in Autonomous Driving
+   2611.05072 3 November, 2026 | Trajectory Evaluation via Rollout-Free World Model for End-to-end Autonomous Driving
+   2611.03067 2 November, 2026 | PlanContext: Benchmarking In-Context Driving Decision-Making
+   2611.02526 1 November, 2026 | INTERACT: Learning Interaction-Aware World Dynamics from Driving Videos for Autonomous Driving
+   2611.01283 31 October, 2026 | DriftingPlanner: Drifting Generative Models for One-Step Trajectory Planning in End-to-End Autonomous Driving
+   2611.00718 31 October, 2026 | STEER: Route-Aware Adaptive Reasoning for Autonomous Driving
+   2611.00044 8 October, 2026 | SparseWAM: Driving World-Action Models are Worth 16 Register Tokens
+   2610.40935 22 November, 2026 | Let LiDAR Decide Where to Look: Geometry-Measured Token Selection for Efficient Sparse Latent World Models
+   2610.36837 27 October, 2026 | ExecDiffuser: Closing the Sample-to-Execution Gap in Diffusion Planning
+   2610.36079 26 October, 2026 | Closed-Loop Aware Planning via Imitation-Free Speed Scoring for End-to-End Autonomous Driving
+   2610.35044 26 October, 2026 | DriveUniTok: A Unified Multimodal Tokenizer for Driving World-Action Models
+   2610.30319 21 October, 2026 | TerraTransfer++: Demonstration-Free End-to-End Planner
+   2610.23886 26 September, 2026 | EvoAD: Self-Evolving Autonomous Driving via Latent World-Model Guided Post-hoc Reflection
+   2610.23885 26 September, 2026 | From Likelihood to Utility: Quality-Axis Diffusion for End-to-End Autonomous Driving
+   2610.22825 15 October, 2026 | World Action Critic (WAC) Model: Joint Foresight and Criticism for Policy Learning
+
+## W camera retrofit autonomous driving 1 1
+   2505.18039 23 May, 2025 | Clip4Retrofit: Enabling Real-Time Image Labeling on Edge Devices via Cross-Architecture CLIP Distillation

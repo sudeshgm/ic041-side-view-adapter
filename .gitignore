@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.ckpt
+*.pt
+*.npz
+*.tgz
+*.tar
+data/
+features/
+outputs/

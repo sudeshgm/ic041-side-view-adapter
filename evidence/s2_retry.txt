@@ -1,0 +1,3 @@
+s|adding camera views to pretrained end-to-end driving model adapter
+s|late camera fusion frozen planner NAVSIM
+n|add a new camera to a frozen end-to-end driving model

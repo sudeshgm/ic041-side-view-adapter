@@ -1,0 +1,16 @@
+# GPU jobs for IC041
+
+Each job is a self-contained specification: inputs, pinned versions, steps, stop conditions and the small outputs that must come back. Jobs are sized for a single T4 GPU. If a job does not fit the limits of the environment it runs in, it stops after writing partial outputs and reports.
+
+| Spec | What | Est. T4 time (estimate) |
+|---|---|---|
+| `extract_features_train.md` | Job 1: dry-run checks, then frozen-encoder token features (front, left, right) for the 20k-scene training subset and the 2k validation subset | ≈ 1–2 T4-h, stream-limited |
+| (to be written) | Job 2: navtest token features and A0 trajectories | ≈ 1.5–2.5 T4-h |
+| (to be written) | Job 3: arm training on cached features (A1–A5, seeds) | ≈ 2–5 T4-h |
+
+Pre-registration: `PREREG_DRAFT.md` (draft; the frozen file and its hash will be named here once committed).
+
+## Rules for all jobs
+- Raw OpenScene images and per-scene features are licence-restricted (non-commercial). Keep them in private storage of the compute environment and **never commit them**. Only manifests, checksums, logs and aggregate scores come back.
+- Record every package version, every checkpoint SHA-256 and the exact commit of each cloned repository in `out/run_meta.json`.
+- Every download uses `--connect-timeout 30 --retry 3`, and the whole driver runs under a wall-clock `timeout`. Write partial outputs and `out/status.txt` incrementally so that a cancelled session keeps finished shards.

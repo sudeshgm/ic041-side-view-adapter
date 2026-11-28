@@ -1,0 +1,334 @@
+
+## S side camera adapter frozen planner end-to-end driving 1 
+   2609.06055 2026 arXiv.org | DriveZero: End-to-End Driving Beyond Human Demonstrations
+
+## S retrofit surround cameras frozen driving policy 9 
+   None 2024 2024 IEEE/CVF Confer | FisheyeBEVSeg: Surround View Fisheye Cameras based Bird’s-Eye View Segmentation for Autonomous Driving
+   2610.09517 2026  | It Is Not Seeing the Hazard: A Frozen Vision-Language Safety Score Measures Its Caption Bank
+   2609.06055 2026 arXiv.org | DriveZero: End-to-End Driving Beyond Human Demonstrations
+   2410.22585 2024 arXiv.org | Pre-Trained Vision Models as Perception Backbones for Safety Filters in Autonomous Driving
+   2611.02648 2026  | ReinSeg: Retrieval-Guided Bounded Multimodal Refinement for 3-D Road Anomaly Segmentation
+   2610.40002 2026  | How Much Should a VLA Trust Its Reasoning? Step-Level Guidance as a Measured Action-Value Function
+   None 2026 Smart Cities | From Retrieval Benchmarks to Positioning-Service Claims for Smart Cities: An Estimator-Aware Audit of Visual Place Recog
+   2611.15280 2026  | Autonomous Trail Racing with a Bicycle Robot
+   2306.09179 2023 arXiv.org | Neural World Models for Computer Vision
+
+## S adding camera views to pretrained end-to-end driving model adapter None HTTP Error 429: 
+
+## S zero-initialized gated adapter multi-camera autonomous driving 12 
+   None 2026 2026 6th Internation | Foreground-Aware Selective Fusion for Multimodal 3D Object Detection in Autonomous Driving
+   2609.29813 2026 arXiv.org | S2Planner: Multi-Scale Semantic Planner for End-to-End Autonomous Driving
+   2307.16121 2023 European Conference  | Uncertainty-Encoded Multi-Modal Fusion for Robust Object Detection in Autonomous Driving
+   2610.16908 2026  | ConDenseDrive: Knowledge-Dense, Token-Sparse Visual Encoder for End-to-End Autonomous Driving
+   None 2026 2026 6th Internation | An Efficient Image Encryption with Feature Extraction and Cross-Sensor Feature Alignment and Fusion for Autonomous Vehic
+   2512.07237 2025 Computer Vision and  | Unified Camera Positional Encoding for Controlled Video Generation
+   None 2026 International Confer | Edge-aware modality gating for robust LiDAR-camera calibration
+   2608.21099 2026 arXiv.org | A2DINOv3: Rethinking Multi-Modal Object Detection via Socialized Collaboration
+   2605.02762 2026 IEEE International C | Unified Map Prior Encoder for Mapping and Planning
+   None 2026 International Confer | FFLA-Lite: Frequency-Guided Lightweight Aggregation for BANet-2D Stereo Matching
+   2608.14724 2026 arXiv.org | Privacy-Preserving Dataset Curation for Kuala Lumpur Urban Traffic: Grounded Vision-Language Detection with Spatial Vehi
+   None 2025 IEEE Access | DynaFusion: Dynamic Feature Fusion for Multimodal 3D Semantic Segmentation
+
+## S late camera fusion frozen planner NAVSIM None HTTP Error 429: 
+
+## S front camera only planner side views NAVSIM 28 
+   None 2025 2025 3rd Internation | Real-Time Biomechanical Posture Analysis and Avatar-Based Visualization Using Dual-Camera Pose Estimation
+   None 2025 2025 3rd Internation | Real-Time Biomechanical Posture Analysis and Avatar-Based Visualization Using Dual-Camera Pose Estimation
+   2608.29005 2026  | When Does Corruption Break the Plan? A Degradation-Tolerance Benchmark for Camera-Only End-to-End Driving
+   None 2025 Applied Informatics | View-Aware Pose Analysis: A Robust Pipeline for Multi-Person Joint Injury Prediction from Single Camera
+   None 2023 GMS Interdisciplinar | Assessment of the reproducibility and accuracy of the Visia® Complexion Analysis Camera System for objective skin analys
+   2608.29194 2026 arXiv.org | RLG-TPV: Radar- and LiDAR-Guided Tri-Perspective View Fusion for Camera-Radar 3D Object Detection
+   None 2024 The Planetary Scienc | Calibration and In-flight Performance of DART’s Didymos Reconnaissance and Asteroid Camera for OpNav (DRACO)
+   None 2025 Other Conferences | Real-time wrong-way nonmotor vehicle detection with an in-vehicle camera view
+   None 2025 International Congre | Development of Wide-Angle Fovea Lens Taking Into Account Rapid Camera Work
+   2610.16906 2026  | Mining Cross-Modal Perception Gaps in Autonomous Driving: When Camera and LiDAR Disagree
+   None 2023 Applied Sciences | Visual Odometry of a Low-Profile Pallet Robot Based on Ortho-Rectified Ground Plane Image from Fisheye Camera
+   None 2023 Jurnal Jartel Jurnal | Object Detection in Online Proctoring Through Two Camera Using Faster-RCNN
+   None 2026 International Confer | Dynamic-Aware Behavior Cloning with an Attention Mechanism for Lane-Keeping Assist on a Personal Mobility Vehicle
+   None 2025 54th International C | Opposed-Flow Flame Propagation on Discrete PMMA Sheets Under Exploration Atmospheres in Microgravity
+   2611.27330 2026  | GGDriver: Glance at What Is Shared, Gaze at What Differs for Perception-Free Planning
+   2608.16442 2026 arXiv.org | Observation-Constrained Joint-Space Viewpoint Optimization for Robotic Inspection of Cylindrical Cavities
+   None 2024 CCF Transactions on  | Gazenum: unlock your phone with gaze tracking viewing numbers for authentication
+   2611.32025 2026  | View Management with Gaussian Placement and Opacity Regularization for Online 3DGS
+   2312.05311 2023 arXiv.org | 360° Volumetric Portrait Avatar
+   2611.10264 2026  | Look Only Where You Plan for Real-Time End-to-End Urban Driving
+
+## S missing camera robustness end-to-end planner adapter 0 
+
+## S parameter-efficient multi-view extension driving model 1704 
+   2511.13684 2025 arXiv.org | Training-Free Multi-View Extension of IC-Light for Textual Position-Aware Scene Relighting
+   None 2026 Scientific Reports | CXRG-SVLM: a parameter-efficient small vision-language model for multi-view chest X-ray report generation in resource-co
+   None 2026 2026 7th Internation | Parameter-Efficient Multi-Source Adaptation for Multimodal Fashion Retrieval
+   2504.19614 2025 IEEE transactions on | DiVE: Efficient Multi-View Driving Scenes Generation Based on Video Diffusion Transformer
+   2605.14110 2026 arXiv.org | SToRe3D: Sparse Token Relevance in ViTs for Efficient Multi-View 3D Object Detection
+   None 2026 IEEE Transactions on | Scalable Graph Discrete Reconstruction for Efficient Multi-View Clustering
+   2608.03851 2026 arXiv.org | LiteMVS: Efficient Multi-View Stereo with Foundation Distillation and Expert Aggregation
+   None 2026 Canadian Conference  | Learning to Focus: Task-Conditioned View Gating for Efficient Multi-View Visual Question Answering
+   2509.18372 2025 2025 IEEE/CVF Intern | TinyBEV: Cross-Modal Knowledge Distillation for Efficient Multi-Task Bird's-Eye-View Perception and Planning
+   2512.00060 2025 AAAI Conference on A | PEFT-DML: Parameter-Efficient Fine-Tuning Deep Metric Learning for Robust Multi-Modal 3D Object Detection in Autonomous 
+   2607.14005 2026 arXiv.org | M4World: A Multi-view Multimodal Driving World Model for Interactive Object Manipulation and Minute-long Streaming
+   2604.13586 2026 IEEE Access | Efficient Multi-View 3D Object Detection by Dynamic Token Selection and Fine-Tuning
+   None 2025 SAE International Jo | Efficient Construction of Multi-Parameter Driving Cycles for
+ Heavy-Duty Vehicles Through Monte Carlo Tree Search Heuris
+   2509.26278 2025 Computer Vision and  | ProfVLM: A Lightweight Video-Language Model for Multi-View Proficiency Estimation
+   None 2026 AAAI Conference on A | Bridging Optimization and Neural Networks for Efficient Multi-view Clustering
+   None 2026 bioRxiv | Lightning Pose 3D: an uncertainty-aware framework for data-efficient multi-view animal pose estimation
+   None 2024 IEEE Transactions on | HAda: Hyper-Adaptive Parameter-Efficient Learning for Multi-View ConvNets
+   None 2026 2026 China Aerospace | Efficient Multi-View 3D Reconstruction for Satellite Imagery Using Adjustable Token Merging in Vision Transformers
+   None 2025 IEEE International C | VegaNet: Conditional Multi-View Medical Image Correction via X-Gaussian Modeling for Efficient Perspective Alignment
+   None 2025 IEEE International S | An Efficient Optimization Criterion for Multi-View Feature Representation Learning
+
+## S Drive-JEPA multi-camera 302 
+   None 2026 International Confer | V-JEPA-Drive: Uncertainty-Aware Self-Supervised Predictive Learning for Multi-Camera Autonomous Driving Perception
+   None 2025 Electronics | Real-Time Multi-Camera Tracking for Vehicles in Congested, Low-Velocity Environments: A Case Study on Drive-Thru Scenari
+   2603.24327 2026 arXiv.org | Le MuMo JEPA: Multi-Modal Self-Supervised Representation Learning with Learnable Fusion Tokens
+   2603.26638 2026  | RigidDriveGS: Object-Centric Vehicle Reconstruction from Fixed Multi-Camera Drive-Through Captures
+   2411.01123 2024 International Confer | X-Drive: Cross-modality consistent multi-sensor data synthesis for driving scenarios
+   None 2024 Computational Visual | Multi-task learning and joint refinement between camera localization and object detection
+   None 2024 Transboundary and Em | Host-, Environment-, or Human-Related Effects Drive Interspecies Interactions in an Animal Tuberculosis Multi-Host Commu
+   None 2024 CSI International Sy | A Multi Model Autonomous Car Drive Recommendation Using Novel Lidar and Radar
+   None 2024 IEEE Advanced Inform | Micro Intelligent Vehicles in Multi-Dimensional Space Drive AI Agricultural Construction
+   None 2023 Machine Vision and A | Wide-baseline multi-camera calibration from a room filled with people
+   2611.15143 2026  | Multi-View 3D Reconstruction Using V-JEPA Features
+   None 2026 Proceedings of the 2 | EBM-JEPA-Drive: Energy-Based World Models for Autonomous Driving via Joint Embedding Predictive Architectures
+   None 2026 IEEE International J | DSMOP-Drive: A Deep Reinforcement Learning Framework for Autonomous Driving with Decoupled Safety and Multi-Objective Op
+   None 2023 Defense + Commercial | Creating a calibrated scene for objective measurements of multi-band camera systems
+   None 2023 Asia Pacific Symposi | Modelling Differential Drive Mobile Robot for High-Resolution Multi-View Image Capturing
+   None 2026 IEEE Access | SegMam: Multi-Scale Deformable Cross-Mamba Attention With Pseudo-LiDAR From Multi-Camera Depth for BEV Segmentation
+   2602.10098 2026 European Conference  | VLA-JEPA: Enhancing Vision-Language-Action Model with Latent World Model
+   2506.16371 2025 Neural Information P | AGC-Drive: A Large-Scale Dataset for Real-World Aerial-Ground Collaboration in Driving Scenarios
+   2604.12918 2026 arXiv.org | Radar-Camera BEV Multi-Task Learning with Cross-Task Attention Bridge for Joint 3D Detection and Segmentation
+   2504.02004 2025 arXiv.org | Beyond Static Scenes: Camera-controllable Background Generation for Human Motion
+
+## S camera-agnostic end-to-end driving add sensors without retraining 0 
+
+## N frozen planner side camera tokens adapter 
+   292012635 | FFVO: A Feedforward Pose Decoder for Long-Horizon Visual Odometry || For each frame t, we introduce M camera tokens   We initialize camera tokens by partitioning the image into a coarse grid of M regions and average-pooling the frozen image tokens within each region, yielding a compact set (M ≪ N ). Writing R i for the set of image-token indices in region i, the init
+   293856593 | CausalAlign: Causal Alignment of Video Generation Models for Consistent Ego-Motion || where λ ∆ controls the strength of token alignment. Gradients pass through the frozen projectors and camera decoder to the LoRA adapters, while all other parameters remain frozen. The teacher is used only to provide training targets, and no external geometric cache is required during generation.
+   288814694 | TALON: Token-Aligned Lightweight Adapters for 6-DoF Spacecraft Pose Estimation || Self-supervised pre-training objectives such as DINO [6], DINOv2 [25], and DINOv3 [37] produce patch tokens with strong spatial and semantic properties. Several works have exploited these properties for downstream tasks without modifying them. Amir et al. [3] show that DINO features naturally cluste
+   286372333 | DynaTokens: Controlling Token Dynamics for Continual Video-Language Understanding || A.1 LLaMA-Adapter Following prior work (Tan et al., 2025;Cai et al., 2024), we adopt LLaMA-Adapter (Zhang et al., 2024b) for parameter-efficient continual adaptation of a frozen multimodal LLM on VideoQA. For each task t, we introduce a small set of adapter tokens at selected transformer layers,   i
+   276421703 | MSE-Adapter: A Lightweight Plugin Endowing LLMs with the Capability to Perform Multimodal  || Adapters were usually utilized for efficiently fine-tuning large pre-trained models (Houlsby et al. 2019;Pfeiffer et al. 2020;He et al. 2022;Hu et al. 2023). By freezing the main body of the pre-trained model and only training the Adapter, the essence is to use gradient backpropagation to let the Ad
+   292895674 | REEL: Learning to Retrieve, Evaluate, and Evolve Visual Memory for Any Long-Horizon Multi- || Cross-backend transfer. The frozen REEL checkpoint transfers through backend adapters to JoyAI-Echo 1.0, Seedance 2.0, Seedance 2.5, and Kling 3.0 (Table 3(c)). These backends contribute no REEL-specific demonstrations or rollouts, and the planner receives no target-backend fine-tuning. With matched
+   286974475 | KazByte: Adapting Qwen models to Kazakh via Byte-level Adapter || Modality adapters for frozen LLMs. LLaVA (Liu et al., 2024) connects a CLIP vision encoder to a frozen LLaMA/Vicuna body via a linear projection, enabling image understanding without retraining the core model. InstructBLIP (Dai et al., 2023) extends this with a Q-Former adapter. ByteKaz applies the 
+   280017565 | PRIX: Learning to Plan From Raw Pixels for End-to-End Autonomous Driving || Planning operates on two learned representations: a Token Memory (derived from global features x C 5 plus an ego-status token) and a Planner Grid (obtained by mixing this memory with local features x L 5 ). The planner grid is not a geometric BEV; it is a learned canonical grid aligned to the ego fr
+   289097160 | CT-VAM: A Cerebello-Thalamic-Inspired Vision-Action Model for Efficient Visuomotor Control || We encode both camera streams using a frozen ViT backbone [20]. For view v ∈ {pri, wri}, observation step t, and visual layer ℓ, the backbone outputs   where c v ℓ,t , R v ℓ,t , and P v ℓ,t denote the class, register, and patch tokens, respectively. Here R is the number of register tokens, N is the 
+   288815086 | NTR: Neural Token Reconstruction for Scene Token Bottleneck in End-to-End Driving || We adopt a DrivoR-style planner [13] as the base architecture, and use it to study how compact scene tokens retain visual information for planning. We describe the method for a single planning frame and omit the frame index throughout this section. At current timestep, the input consists of V synchr
+   291167474 | FIRM: Fine-Grained Intra-Token Representation of Masks for Remote Sensing Reasoning Segmen || Implementation. We build FIRM on Qwen3-VL-4B (Bai et al. 2025). Its vision connector merges each 2 × 2 group of encoder patches into one visual token, with patch side length p = 16. Unless otherwise specified, we set the subdivision granularity to r = 2, the query-grid scale to κ = 4, and the channe
+   288814694 | TALON: Token-Aligned Lightweight Adapters for 6-DoF Spacecraft Pose Estimation || The design is guided by two observations. First, prior temporal adapters operate after self-attention [19] or in parallel to the feed-forward network (FFN) [27,10], meaning that the frozen attention still computes its queries, keys, and values from tokens that carry no inter-frame information. Placi
+   281886273 | Efficient Conditional Generation on Scale-based Visual Autoregressive Models || Prior methods (Li et al., 2024b;a) for controlled generation typically learn a new joint distribution p θ (x|c) by conditioning a pre-trained decoder-only transformer on external control inputs, thereby modifying its original generative behavior. In contrast, our approach preserves the pre-trained d
+   247292180 | Input-Tuning: Adapting Unfamiliar Inputs to Frozen Pretrained Models || Besides the original design described in Section 4 (the token-level input-adapter with soft prompts), we consider another two designs: the sequencewise input-adapter with soft prompts, and the tokenlevel input-adapter without soft prompts. Figure 7 shows the results on four tasks1 .   Sequence-wise 
+   288977192 | KV-Control: Parameter-Efficient K/V Injection for Trajectory-Controlled Text-to-Motion || Motivation.. Given the addressable per-part token layout above, the remaining design question is how the trajectory signal should enter the frozen generator. We supply it as additional attention memory: at each self-attention layer, control-conditioned pseudo-tokens are appended to the key/value set
+
+## N zero-initialized gate inject side view features into pretrained driving policy 
+   289186187 | MaskWAM: Unifying Mask Prompting and Prediction for World-Action Models || We also tried injecting mask information through a separate mask encoder and zero-initialized residual adapters, similar in spirit to ControlNet-style conditioning. This design did not work well in our setting. Although the side branch provides an additional mask condition, the mask signal remains a
+   290213022 | DRIFT: Drift and Aggregation for Motion Planning || Fig. 1 shows the three-stage DRIFT pipeline. A ViT encoder pretrained with V-JEPA extracts scene features from current and past front-view camera frames. The DRIFT Decoder takes Gaussian noise and performs conditional drift in latent feature space by cross-attending to these scene features. It outpu
+   286517358 | PVI: Plug-in Visual Injection for Vision-Language-Action Models || Zero-initial Linear -Encoder-agnostic auxiliary visual feature extraction. A frozen auxiliary visual encoder E extracts features z aux from raw observations. A trainable zero-initialized projection maps these features into the DiT embedding space. PVI imposes no restriction on the choice of E, enabl
+   292894240 | MORE: Learning Motion-Oriented Registers for Driving World Models and Planning || By predicting future states, latent world models provide rich self-supervision for end-to-end driving, but often inherit dense features from pretrained visual encoders as their world-state interface. This creates a mismatch: visual pretraining produces information-rich, spatially dense features, but
+   290148765 | Q-SCM: A Quantum-Sequential Choice Model for Driver Mental State Evolution || At the beginning of the observed driving episode, driver i is assigned an initial latent mental state:   where U init (ζ i ) is the selected initialization operator and ζ i contains its governing parameters. The framework allows different initial state specifications, such as a fully neutral state, 
+   286693414 | Comparative Evaluation of Parameter-Efficient Fine-Tuning Strategies for Continual Image C || ZIL is a PEFT technique where new task-specific layers are added to a pre-trained model. The parameters are initialized to zero at the start of training. The pre-trained model's weights remain frozen. Since the added layers begin at zero, the model initially behaves exactly like the base model. Duri
+   289690945 | PriorEye: Geospatial Visual Priors for End-to-End Autonomous Driving || Moreover, this over-reliance on real-time visual cues renders them highly susceptible to sensor corruption, as they lack the persistent contextual evidence necessary to stabilize perception against temporary disturbances.   Inspired by these observations, we propose a mechanism to augment existing e
+   291051758 | Learnable Residual Local Binary Patterns: A Pretraining-Preserving Architecture for Cotton || Our contribution is therefore not the zero-init gate as such, but its application to LBP-CNN integration: to our knowledge, a zero-initialized learnable-LBP residual placed on a preserved pretrained first convolution has not been previously proposed.   Our residual LBP stem is also related to, but d
+   291683026 | OctWorld: Long-Range World-Consistent Video Generation with Octree-Based 3D Mapping || Noise Augmentation Parameter. The noise level α is sampled from the following 11-level discrete set:   Zero Initialization. All additional conditioning pathways follow a zero-initialization policy. For modified linear and convolutional layers, the newly introduced weights are zeroed out, and for the
+   286365478 | RePer-360: Releasing Perspective Priors for 360$^\circ $ Depth Estimation via Self-modulat || We introduce a Self-Conditioned AdaLN-Zero (SCAdaLN-Zero) module to adapt ERP backbone features using the guidance feature produced by GAG. As shown in Fig. 4, unlike DiT-style AdaLN-Zero that uses external predefined 1D conditions such as timesteps or labels, our module uses an internal geometry-de
+   293004309 | GeoState: Learning View-Decoupled Geometry States for 3D World Modeling || At inference time, a predicted future state can be decoded using either a separately predicted camera trajectory or a user-controlled camera. Our formulation also maintains a consistent scene gauge throughout temporal prediction and geometry decoding, avoiding the need for per-frame scale alignment 
+   284350722 | Spatial-aware Vision Language Model for Autonomous Driving || Because point cloud features are newly introduced and have not been jointly optimized with the image features or learnable tokens, directly incorporating them causes instability during the softmax operation. To this end, we introduce a zero-initialized learnable gate, denoted as g, to adaptively con
+   292064035 | AnyviewMeter: Adapting Robotic Reward Models with Camera Geometry and Multi-View Attention || a) Feature-level adaptation: A ray encoder g ψ maps r i to the visual hidden dimension and adds it to the corresponding merged visual token:   The output projection is initialized to zero, preserving the pretrained visual features at initialization, following the zeroinitialized conditioning princip
+   291832046 | DriveZero: End-to-End Driving Beyond Human Demonstrations || Closed-Loop Reinforcement Learning for Driving. Closed-loop reinforcement learning allows driving policies to learn from states induced by their own actions rather than only from fixed expert trajectories. Urban Driver [65] trains policies in log-initialized urban scenes using policy gradients, whil
+   268962008 | Multi-Task Adaptive Gating Network for Trajectory Distilled Control Prediction || The core logic unfolds within the temporal loop implemented as GRU with a prediction horizon K. For each iteration [0, K − 1], the model ingest a concatenated vector x in ∈ R n+2p , where n and p denote the dimensions of the current control state x and the parameters μ and σ, respectively. The hidde
+
+## N front-view only planner extended with surround cameras without retraining 
+   270062607 | Vista: A Generalizable Driving World Model with High Fidelity and Versatile Controllabilit || Why not expand the Vista framework to surround-view generation?   It is true that supporting surround-view generation would further help driving. Existing works [127,145] have explored the surround-view settings on nuScenes [10]. However, in this paper, we focus on the front-view setting for three m
+   288671146 | AnyScene: Towards Highly Controllable Driving Scene Generation at Anywhere and Beyond || We compare the original GT trajectory against four novel offsets (±2 m and ±4 m lateral shift) and observe that each generated video remains photorealistic, temporally smooth, and geometrically consistent with the perturbed ego path -evidence that the trajectory-editing pipeline is decoupled from an
+   51917225 | End-to-End Learning of Driving Models with Surround-View Cameras and Route Planners || For human drivers, having rear and side-view mirrors is vital for safe driving. They deliver a more complete view of what is happening around the car. Human drivers also heavily exploit their mental map for navigation. Nonetheless, several methods have been published that learn driving models with o
+   289933568 | UNIVERSE: Unified Video Action Models for Autonomous Driving with Flexible Mask-Modulated  || Table 1 reports closed-loop planning results on NAVSIM v1. UNIVERSE achieves a PDMS of 91.0, outperforming prior traditional end-to-end planners and recent world-model-based planners. Compared with DiffusionDrive [3], our method improves PDMS from 88.1 to 91.0. Compared with WoTE [48], which uses bo
+   291678192 | SV-WAM: An Efficient Surround-View World-Action Model for End-to-End Autonomous Driving || World models have recently emerged as a prominent approach for end-to-end autonomous driving (Zhang et al. 2025;Zhao et al. 2025;Xu et al. 2026;Liu et al. 2026;Li et al. 2026b;Zheng et al. 2024a;Hu et al. 2023a;Wang et al. 2024;Gao et al. 2024). By forecasting the evolution of the driving scene, the
+   51917225 | End-to-End Learning of Driving Models with Surround-View Cameras and Route Planners || The route planner is exploited in two ways: 1) by representing planned routes as a stack of GPS coordinates, and 2) by rendering the planned routes on a map and recording the progression as a video.   Our main contributions are twofold: 1) a new driving dataset of 60 hours, featuring videos from eig
+   266999206 | 3D Lane Detection from Front or Surround-View using Joint-Modeling & Matching || Predominantly, lines in a front-view perspective extend forward, however, there are also many horizontal lines perpendicular to the front-view perspective or other complex curves (e.g., closed loops and loops) in the real world. Argoverse2 provides surround-view 3D lane annotation, including diverse
+   291531118 | When Does Corruption Break the Plan? A Degradation-Tolerance Benchmark for Camera-Only End || Fifteen policies run under three protocols, each scored by its own released evaluator. nuScenes, open loop. Six camera-input E2E planners span six architecture types: UniAD (full-stack) [23], VAD (vectorized) [28], SparseDrive (sparse) [67], GenAD (generative) [84], DiffusionDrive (diffusion) [43], 
+   292267911 | AnchorReasoning: A Visual Grounding and Causal Reasoning Dataset in Long-Tail Autonomous D || Our annotations currently cover only the front-left, front, and front-right camera views, leaving side and rear views unannotated. Future work will extend AnchorReasoning to full-surround perception, potentially using trained models to assist annotation. We also lack explicit depth supervision. Sinc
+   289621659 | Look-Before-Move: Narrative-Grounded World Visual Attention in Dynamic 3D Story Worlds || The qualitative comparisons in the main paper show representative final renderings, while the candidate boards in Figures 14-19 expose the intermediate viewpoint alternatives considered before final selection. These boards are useful because many sampled views can satisfy a coarse visibility constra
+   249097958 | Surround-View Fisheye Camera Perception for Automated Driving: Overview, Survey & Challeng || As CNNs have more context information and a learnable transformation can be more flexible, it works better than a pixel-wise IPM [165]. In the case of pinhole cameras, IPM is a linear transform, and it is relatively easy to design the spatial transformer of encoder features. However, for fisheye cam
+   267736042 | Camera calibration for the surround-view system: a benchmark and dataset || As shown in Fig. 5, after the pose of front and rear cameras are, respectively, estimated, the x coordinate of the front and rear cameras in the world coordinate system can be optimized.   As shown in Fig. 6, in order to robustly generate the surround-view images, camera position error and pose erro
+   265466888 | Gradient-based Local Next-best-view Planning for Improved Perception of Targeted Plant Nod || In this experiment, we analysed if the trajectory generated by the viewpoint planners handled occlusions in a desirable way. We placed a single target object in front of the robot, with a variation of ±0.15m in the y and z axes. An ROI of size 0.06m was defined around it. We then partially occluded 
+   291678192 | SV-WAM: An Efficient Surround-View World-Action Model for End-to-End Autonomous Driving || Training Components. and several safety-related submetrics. This trend is consistent with the motivation for surround-view inputs, as side and rear observations provide complementary context that is unavailable from a single front camera.
+   288670092 | X-Foresight: A Joint Vision-Action Causal Forecasting Network via Predictive World Modelin || Comprehensive experiments demonstrate that X-Foresight significantly outperforms the reactive VLA baseline in planning safety, generative fidelity as shown in We built an industry-level dataset with approximately 280,000 hours of in-house driving data, spanning various traffic conditions and environ
+
+## N pooled side-camera tokens residual adapter 
+   276287673 | CineMaster: A 3D-Aware and Controllable Framework for Cinematic Text-to-Video Generation || We then add the camera pose features to each token in the hidden states. These fused hidden states are fed into the self-attention module to inject camera motion information. In addition, the camera pose features are introduced again via the residual connection. With this camera adapter, CineMaster 
+   287023805 | Lightweight Prompt-Guided CLIP Adaptation for Monocular Depth Estimation || Mixture and Residual Injection. Following our deterministic gating mechanism, the outputs of all K experts for a given token x i are combined via a weighted sum using the gate probabilities g i,k from Eq. 2. Importantly, this mixture is then added back to the original token representation using a re
+   293803935 | PRIMA: Pose Refined Inductive Motion Adapter for Zero Shot Social Bodily Behavior Recognit || The adapter sits between the vision encoder output and the vision projector input (Figure 3). It takes in the original vision tokens V  ∈ R  × produced by   and outputs adapted tokens V ′  of the same shape. The dimension   depends on the VLM (  = 1152 for Qwen3 VL,   = 4096 for InternVL3.5 after pi
+   292408793 | RPA: Residual Patch-Token Adapter for Image Retrieval from EEG and MEG || Shared adapter input and output. Every adapter in Table 9 receives the same frozen OpenCLIP ViT-H/14 layer-11 output. Writing   c is the CLS token, t is the batched patch-token sequence denoted by X in Section 3, and g is its grid form. The normalized visual embedding is used in the contrastive loss
+   288655700 | Fre-Res: Frequency-Residual Video Token Compression for Efficient Video MLLMs || 3.4 Fre-Res Token Adapter: Bridging the Semantic Gap Directly feeding frequency-domain P-Tokens to a frozen LLM can create a semantic mismatch, since these tokens do not follow the same distribution as native visual embeddings. To reduce this gap, the Fre-Res Token Adapter aligns temporal-frequency 
+   284311259 | MVID: Feed-Forward Multi-View Intrinsic Image Decomposition || Different intrinsic factors rely on different cues from the shared multi-view representation: albedo benefits from view-stable material appearance, diffuse shading depends on illumination, geometry, and visibility, and non-diffuse residual captures localized viewdependent appearance. Decoding all fa
+   292197822 | ZYT-World: A Real-Time Controllable World Model for Closed-Loop Autonomous-Driving Simulat || Camera geometry and scene layout are both dense, pixel-aligned conditions. We process them through a common interface: render each condition on the target view's pixel grid, fold it onto the latent time axis with the VAE's causal 4× packing, map it to the DiT token grid with a lightweight adapter, a
+   285304404 | Predicting Camera Pose from Perspective Descriptions for Spatial Reasoning || Pl ücker encoder As shown in Fig. 2, each contextual view provides camera extrinsics C i ∈ R 4×4 and intrinsics K i .   Following prior work (Jiang et al., 2025), we transform (C i , K i ) into a pixel-aligned Plücker ray map   which represents the camera pose information as dense rays aligned with 
+   291677955 | AnyGS2Mesh: Feed-Forward Mesh Reconstruction from 3D Gaussian Splatting with Arbitrary-Res || SPGE preserves the aspect ratio and valid image extent of each observation. It consists of a geometry-conditioned visual front end, native-resolution patch packing, and causal view aggregation. No input view is resized to a shared spatial shape. Geometry-conditioned visual tokens. For each view i, w
+   292828702 | BLEND: Balancing Personalization vs. Generalization in Federated Vision-Language Models || We next focus on each client n and detail the model architecture in BLEND depicted in Fig. 1.   Global vision adapters: Let xn,0 ∈ R Mx×dx be the initial token embedding of an image I of client n (corresponding to x0 calculated using (1)), where Mx is the number of visual tokens and d x is the visua
+   290788668 | Video Models as Native 4D Renderers: World-Grounded Conditioning from Animated Mesh || For each pixel  and time , Wan2.2-Control-Camera forms a Plücker ray   where   () is the world-space ray direction and   is the camera center. Wan2.2 temporally packs four neighboring frames to match the video VAE latent grid:   The original control adapter maps  cam to transformer-width features an
+   289022340 | YOWOFormer: Bridging Video Transformers and CNN Detectors for One-Stage Spatio-Temporal Ac || Table 2(a) compares four adapter designs while keeping the fusion module fixed to Simple fusion. The proposed SQA adapter achieves the best performance on both datasets, reaching 91.43% on UCF101-24 and 22.42% on AVA v2.2. This improves upon the Simple Projection baseline by 2.85% on UCF101-24 and 1
+   292486305 | GRC-Pose: Generation-Reconstruction Correspondence for Prior-Free 6D Object Pose Tracking || Its 17-dimensional evidence vector is   where the entries respectively record the fused, canonical-prior, native, and proposal scores; RANSAC inlier ratio; mean DINO similarity; mask F1; normalized depth residual; image-center displacement; LoFTR inlier ratio and residual; and the solver-coupled ene
+   286083355 | UniScale: Unified Scale-Aware 3D Reconstruction for Multi-View Understanding via Prior Inj || We study the contribution of each component in the scale head, which fuses camera tokens, aggregated patch tokens, and the global class token. We perform an ablation by removing each input in turn, with results summarized in Table II. All variants are retrained under the same settings and evaluated 
+   292408793 | RPA: Residual Patch-Token Adapter for Image Retrieval from EEG and MEG || Visual-encoder layer and visual adapter. We define a visual embedding by selecting an intermediate layer ℓ from a frozen visual encoder F and applying a trainable visual adapter G θ to its output. Thus h v,i = G θ (F ℓ (I i )) is the visual embedding used for alignment. Throughout the paper, visual 
+
+## N add a new camera to a frozen end-to-end driving model HTTP Error 429: 
+
+## C arXiv:2601.22032 51 
+   2611.29205 2026-11-22 | DriveTTO: Understanding Search and Selection in Test-Time Trajectory Optimization for End-to-End Driving
+   2611.28779 2026-11-21 | Imagine Smarter, Drive Faster: Efficient World Modeling for Decision-Aware Autonomous Driving
+   2611.27515 2026-11-20 | Beyond a Single Human Demonstration: Learning from Scored Trajectory Alternatives for End-to-End Driving
+   2611.27638 2026-11-20 | Seeing Is Not Steering: Where Verifiable Reasoning Can Enter an End-to-End Driving Planner
+   2611.26294 2026-11-19 | BADAS-3.0: Real-Time Driving Perception and Planning from One Camera
+   2611.20510 2026-11-16 | WTR-Drive: World-Task Decomposition with Structured Risk Supervision for End-to-End Driving
+   2611.16579 2026-11-12 | ActWorld-JEPA: Action-Conditioned JEPA World Models Meet Latent Planning for End-to-End Autonomous Driving
+   2611.10632 2026-11-07 | Latent-WAM++: Shaping World and Action Representations for End-to-End Autonomous Driving
+   2611.08111 2026-11-05 | Reinforcing End-to-End Autonomous Driving Safety via Negative-Aware Planning in a Unified World-Action Model
+   2611.08657 2026-11-05 | JEPAhead: From Inpainting to Causal Forecasting for Urban Driving
+   2611.02526 2026-11-02 | INTERACT: Learning Interaction-Aware World Dynamics from Driving Videos for Autonomous Driving
+   2611.03067 2026-11-02 | PlanContext: Benchmarking In-Context Driving Decision-Making
+   2611.02853 2026-11-02 | Scaling Action-Free Video Latent Prediction for Transferable Representations in End-to-End Autonomous Driving
+   None 2026-11-01 | Latent World Models for Autonomous Driving: A Taxonomy and Survey
+   2611.01677 2026-11-01 | Xiaomi Auto World Model 2.0: Causal World Models for Real-World Driving and Embodied Intelligence
+   2610.22825 2026-10-16 | World Action Critic (WAC) Model: Joint Foresight and Criticism for Policy Learning
+   2610.20604 2026-10-14 | VITAL: From Visual Motion to Precise Action
+   2610.20609 2026-10-14 | SafeDriveVLA: Navigation-Conditioned World Model Dreaming for Conflict-Aware End-to-End Autonomous Driving
+   2610.16908 2026-10-12 | ConDenseDrive: Knowledge-Dense, Token-Sparse Visual Encoder for End-to-End Autonomous Driving
+   2610.14871 2026-10-10 | MORE: Learning Motion-Oriented Registers for Driving World Models and Planning
+   2610.13232 2026-10-09 | FPD-Drive: Future Policy Distillation for End-to-End Autonomous Driving
+   2611.00044 2026-10-08 | SparseWAM: Driving World-Action Models are Worth 16 Register Tokens
+   2609.36438 2026-09-29 | World4Scorer: Outcome-Grounded World Modeling for Autonomous Driving
+   2609.37970 2026-09-29 | PhysWAM: Physically Consistent World Action Model for Autonomous Driving
+   2609.34085 2026-09-28 | AD-E2E-JEPA: A Joint-Embedding Predictive Architecture For End-to-End Autonomous Driving
+   2609.33854 2026-09-27 | ReDrive: Shaping Representations with World Modeling for End-to-End Driving
+   2609.30436 2026-09-24 | WALT: Learning World-Model-Aligned Latent Trajectories for Autonomous Driving
+   2609.26299 2026-09-22 | ForeDrive: Foresight-Guided End-to-End Autonomous Driving with a Planning-Relevant Latent World Model
+   2609.23488 2026-09-20 | FeasibleFlow: One-Step Joint Transport of Configuration Feasibility and Trajectories for End-to-End Driving
+   2609.12371 2026-09-11 | READ: Learning Risk-Informed Fields for End-to-End Autonomous Driving
+   2609.02688 2026-09-02 | From Proxy Learning to Driving Decisions: A Transfer-Based Framework for Evaluating Future-Aware Autonomous Driving Plan
+   2608.30122 2026-08-31 | Aligning Multi-Trajectory Supervision with Policy Optimization for VLA Driving
+   2608.20974 2026-08-21 | WA-JEPA: Rethinking the Video JEPA Paradigm for World-Action Modeling in Autonomous Driving
+   2608.20430 2026-08-20 | RISE: Adaptive Imagination for World Action Models
+   2608.19085 2026-08-19 | DA-WAM: Decision-Aligned Future Latents for Driving World Models
+   2608.03084 2026-08-04 | SUV: Future Scene Understanding as Video Generation for End-to-End Driving
+   2608.02428 2026-08-03 | DF3: World Modeling via Decoder-Free Feature Forecasting in Autonomous Navigation
+   2607.29031 2026-07-31 | Auto-JEPA: A Latent World Model of Continuous Intent for End-to-End Autonomous Driving
+   2607.14507 2026-07-16 | DRIFT: Drift and Aggregation for Motion Planning
+   None 2026-07-01 | V-JEPA-Drive: Uncertainty-Aware Self-Supervised Predictive Learning for Multi-Camera Autonomous Driving Perception
+   2606.28383 2026-06-21 | Zero-Label Driving Scenario Complexity Detection via Joint Embedding Predictive Architecture
+   2606.15869 2026-06-14 | Metis: A Generalizable and Efficient World-Action Model for Autonomous Driving and Urban Navigation
+   2606.05645 2026-06-04 | Discrete-WAM: Unified Discrete Vision-Action Token Editing for World-Policy Learning
+   2606.06219 2026-06-04 | Vault: One-Step Latent Generation with Positive-Anchored Rewards for Autonomous Driving
+   None 2026-06-01 | End-to-End Autonomous Driving Control Method for F1 Racing Games Based on Self-Supervised Pretraining and Imitation Lear
+   None 2026-06-01 | GRADE: Guiding Realistic Autonomous Driving with Adaptive Trajectory Evolution
+   2605.31116 2026-05-29 | NTR: Neural Token Reconstruction for Scene Token Bottleneck in End-to-End Driving
+   2605.11550 2026-05-12 | The DAWN of World-Action Interactive Models
+   2603.24581 2026-03-25 | Latent-WAM: Latent World Action Modeling for End-to-End Autonomous Driving
+   2603.11417 2026-03-12 | Zero-Shot Cross-City Generalization in End-to-End Autonomous Driving: Self-Supervised versus Supervised Representations
+   None None | CLEAR: Cognition and Latent Evaluation for Adaptive Routing in End-to-End Autonomous Driving
+
+## C arXiv:2611.14286 0 
+
+## C arXiv:2601.05083 85 
+   2611.33878 2026-11-25 | Off the Driven Path: Transferable Road Understanding in Driving VLAs
+   2611.32650 2026-11-24 | LaWanle: Why Can't Leading Driving Models Make a Simple Turn?
+   2611.32483 2026-11-24 | CodeWAM: A Code World Action Model for End-to-End Autonomous Driving
+   2611.31814 2026-11-24 | Beyond the Benchmark: Localizing Released Autonomous Driving Models to Real Vehicles
+   2611.30918 2026-11-23 | CoSel: Cooperation as Selection for End-to-End Driving
+   2611.29205 2026-11-22 | DriveTTO: Understanding Search and Selection in Test-Time Trajectory Optimization for End-to-End Driving
+   2611.28779 2026-11-21 | Imagine Smarter, Drive Faster: Efficient World Modeling for Decision-Aware Autonomous Driving
+   2611.27330 2026-11-20 | GGDriver: Glance at What Is Shared, Gaze at What Differs for Perception-Free Planning
+   2611.27804 2026-11-20 | Generalist Action Critic: Harnessing Frontier Models in Autonomous Driving
+   2611.27515 2026-11-20 | Beyond a Single Human Demonstration: Learning from Scored Trajectory Alternatives for End-to-End Driving
+   2611.27638 2026-11-20 | Seeing Is Not Steering: Where Verifiable Reasoning Can Enter an End-to-End Driving Planner
+   2611.28177 2026-11-20 | Don't Test Where You Trained: Geographic Overlap Inflates End-to-End Driving Scores
+   2611.25604 2026-11-19 | PAD: Policy-Aware Data Valuation for Autonomous Driving
+   2611.25138 2026-11-18 | Old-School Planners Drive (Sometimes) Better Than Learned Ones
+   2611.23813 2026-11-18 | SWIFT: Slow World, Instant Freshness, and Timely Action for Asynchronous Autonomous Driving
+   2611.22297 2026-11-17 | FIRE-Drive: Feasibility-Informed Risk Evaluation for End-to-End Diffusion Planning
+   2611.21851 2026-11-16 | AR-WAM: efficient streaming world-action modeling for autonomous driving
+   2611.19922 2026-11-15 | Lao Siji: Adapting openpilot to Closed-Loop End-to-End Driving in Neural Reconstruction
+   2611.19138 2026-11-14 | SuperGlance: Driving at a Glance with a Vision-Language Model
+   2611.16579 2026-11-12 | ActWorld-JEPA: Action-Conditioned JEPA World Models Meet Latent Planning for End-to-End Autonomous Driving
+   2611.02526 2026-11-02 | INTERACT: Learning Interaction-Aware World Dynamics from Driving Videos for Autonomous Driving
+   2611.03067 2026-11-02 | PlanContext: Benchmarking In-Context Driving Decision-Making
+   2611.02853 2026-11-02 | Scaling Action-Free Video Latent Prediction for Transferable Representations in End-to-End Autonomous Driving
+   2611.01677 2026-11-01 | Xiaomi Auto World Model 2.0: Causal World Models for Real-World Driving and Embodied Intelligence
+   2611.01283 2026-10-31 | DriftingPlanner: Drifting Generative Models for One-Step Trajectory Planning in End-to-End Autonomous Driving
+   2610.30319 2026-10-21 | TerraTransfer++: Demonstration-Free End-to-End Planner
+   2610.22825 2026-10-16 | World Action Critic (WAC) Model: Joint Foresight and Criticism for Policy Learning
+   2610.17903 2026-10-13 | DriveWLA: Unifying Future Dynamics and Scene Semantics through World-Language-Action Modeling for Autonomous Driving
+   2610.18866 2026-10-13 | AutoAgent0: An Agentic Runtime for Safe Closed-Loop Driving
+   2610.16908 2026-10-12 | ConDenseDrive: Knowledge-Dense, Token-Sparse Visual Encoder for End-to-End Autonomous Driving
+   2610.14871 2026-10-10 | MORE: Learning Motion-Oriented Registers for Driving World Models and Planning
+   2610.13232 2026-10-09 | FPD-Drive: Future Policy Distillation for End-to-End Autonomous Driving
+   2610.13781 2026-10-09 | SimVTA: Simulation-Grounded Video-Trajectory Alignment for Driving World Action Models
+   2610.11382 2026-10-08 | PlanWAM: Planning-Shaped Future Representations for End-to-End Autonomous Driving
+   2610.06469 2026-10-05 | Odyssey: A Closed-Loop Benchmark for Long-Horizon Real-World Driving with Explicit Navigation Routes
+   2609.36438 2026-09-29 | World4Scorer: Outcome-Grounded World Modeling for Autonomous Driving
+   2609.37871 2026-09-29 | ExceptionDrive: A Planning-Oriented Counterfactual Corner-Case Benchmark for Autonomous Driving
+   2609.34085 2026-09-28 | AD-E2E-JEPA: A Joint-Embedding Predictive Architecture For End-to-End Autonomous Driving
+   2609.33854 2026-09-27 | ReDrive: Shaping Representations with World Modeling for End-to-End Driving
+   2609.32811 2026-09-26 | Progressive Risk Estimation for Accident Anticipation
+   2610.23885 2026-09-26 | From Likelihood to Utility: Quality-Axis Diffusion for End-to-End Autonomous Driving
+   2609.30818 2026-09-25 | Evaluation Is All You Need for Multi-Modal Autonomous Driving
+   2609.31383 2026-09-25 | Guiding End-to-End Driving Models with Endpoint-Constrained Trajectory Optimization
+   2610.08825 2026-09-25 | Autonomous Driving Research Requires a Community-Driven Data Paradigm
+   2610.08812 2026-09-23 | Taming an End-to-End Autonomous Driving Policy for Urban Navigation of Quadruped Robots
+   2609.26618 2026-09-22 | NavSafe-∞: Benchmarking Closed-Loop Driving Safety in Photorealistic Environments
+   2609.26792 2026-09-22 | DreamStream: Towards Policy-Oriented Generative Simulation for End-to-End Driving
+   2609.21470 2026-09-18 | Risk-Aware Occupancy for Safety-Oriented End-to-End Autonomous Driving
+   2609.20377 2026-09-17 | MM-Future: Multi-Mode Joint World-Action Modeling for Autonomous Driving
+   2609.22317 2026-09-15 | EditWM: Event-Decomposed World Modeling with Incremental Correction for End-to-End Autonomous Driving
+   2609.07049 2026-09-07 | Large Discrete Policy: Advancing Explicit Behavior Modeling with Stochastic Iterative Scoring
+   2609.06055 2026-09-05 | DriveZero: End-to-End Driving Beyond Human Demonstrations
+   2609.01799 2026-09-01 | Designing Versatile Samples for Learned Trajectory Scoring
+   2608.31029 2026-08-31 | Driving on Memory
+   2608.29005 2026-08-29 | When Does Corruption Break the Plan? A Degradation-Tolerance Benchmark for Camera-Only End-to-End Driving
+   2608.25142 2026-08-25 | SkyDrive: Learning to Drive in a New City from Aerial Traffic Monitoring
+   2608.20974 2026-08-21 | WA-JEPA: Rethinking the Video JEPA Paradigm for World-Action Modeling in Autonomous Driving
+   2608.20111 2026-08-20 | Planning-Oriented End-to-End Autonomous Driving: Architectures, Evaluation, and Emerging Paradigms
+   2608.19085 2026-08-19 | DA-WAM: Decision-Aligned Future Latents for Driving World Models
+   2608.18035 2026-08-18 | Plug-and-Play Traffic Element Awareness for End-to-End Autonomous Driving
+   2608.10403 2026-08-11 | Threat-guided Policy-aware Scene Perturbation for Safe Autonomous Driving with Online Reinforcement Learning
+   2607.26005 2026-07-28 | Pictura: Perspective-View Self-Play at Scale for Driving
+   2607.01658 2026-07-02 | Teaching Vision-Language-Action Models What to See and Where to Look
+   2607.00399 2026-07-01 | DriveVer: Lightweight Trajectory Evaluator as Test-Time Verifier for Autonomous Driving
+   2606.31830 2026-06-30 | PriorEye: Geospatial Visual Priors for End-to-End Autonomous Driving
+   2606.24231 2026-06-23 | FlowR2A: Learning Reward-to-Action Distribution for Multimodal Driving Planning
+   2606.20458 2026-06-18 | Slow Brain, Fast Planner: Latency-Resilient VLM-Augmented Urban Navigation
+   2606.19641 2026-06-17 | Scaling Self-Play for End-to-End Driving
+   2606.15869 2026-06-14 | Metis: A Generalizable and Efficient World-Action Model for Autonomous Driving and Urban Navigation
+   2606.08525 2026-06-07 | DriveReward: A Comprehensive Dataset and Generative Vision-Language Reward Model for Autonomous Driving
+   2606.07170 2026-06-05 | Test-Time Trajectory Optimization for Autonomous Driving
+   2606.06219 2026-06-04 | Vault: One-Step Latent Generation with Positive-Anchored Rewards for Autonomous Driving
+   None 2026-06-01 | GRADE: Guiding Realistic Autonomous Driving with Adaptive Trajectory Evolution
+   2605.31116 2026-05-29 | NTR: Neural Token Reconstruction for Scene Token Bottleneck in End-to-End Driving
+   2605.23270 2026-05-22 | ChainFlow-VLA: Causal Flow Planning with Vision-Language Models
+   2605.14696 2026-05-14 | EponaV2: Driving World Model with Comprehensive Future Reasoning
+   2605.15120 2026-05-14 | CLOVER: Closed-Loop Value Estimation and Ranking for End-to-End Autonomous Driving Planning
+   2605.10904 2026-05-11 | MDrive: Benchmarking Closed-Loop Cooperative Driving for End-to-End Multi-agent Systems
+   2605.09701 2026-05-10 | DriveFuture: Future-Aware Latent World Models for Autonomous Driving
+   2604.10856 2026-04-12 | BridgeSim: Unveiling the OL-CL Gap in End-to-End Autonomous Driving
+   2602.14577 2026-02-16 | DriveFine: Refining-Augmented Masked Diffusion VLA for Precise and Robust Driving
+   2602.10719 2026-02-11 | From Representational Complementarity to Dual Systems: Synergizing VLM and Vision-Only Backbones for End-to-End Driving
+   2601.22032 2026-01-29 | Drive-JEPA: Video JEPA Meets Multimodal Trajectory Distillation for End-to-End Driving
+   2506.04218 2025-06-04 | Pseudo-Simulation for Autonomous Driving
+   2412.03758 2024-12-04 | Auto-Regressive Models Need Structural Registers: Semantic Foresight Improves Coherent Driving Video Continuation
+
+## C arXiv:2601.03460 7 
+   2611.27330 2026-11-20 | GGDriver: Glance at What Is Shared, Gaze at What Differs for Perception-Free Planning
+   2610.40002 2026-10-29 | How Much Should a VLA Trust Its Reasoning? Step-Level Guidance as a Measured Action-Value Function
+   2607.20175 2026-07-22 | PerceptDrive: Perception Prior World-Action Modeling with Adaptive Expert Routing for End-to-End Autonomous Driving
+   2605.31271 2026-05-29 | DriveMA: Driving Vision-Language-Action Models with verifiable Meta-Actions
+   2605.31116 2026-05-29 | NTR: Neural Token Reconstruction for Scene Token Bottleneck in End-to-End Driving
+   2605.21273 2026-05-20 | DriveMA: Rethinking Language Interfaces in Driving VLAs with One-Step Meta-Actions
+   2602.12563 2026-02-13 | The Constant Eye: Benchmarking and Bridging Appearance Robustness in Autonomous Driving
+
+## C arXiv:2611.02853 0 
+
+## C arXiv:2609.03602 4 
+   2611.27226 2026-11-20 | Trailblazer-F: Speculative Action-Flow Inference for Autonomous Driving
+   2611.23813 2026-11-18 | SWIFT: Slow World, Instant Freshness, and Timely Action for Asynchronous Autonomous Driving
+   2611.21851 2026-11-16 | AR-WAM: efficient streaming world-action modeling for autonomous driving
+   2610.11060 2026-10-08 | AffordDrive3D: Affordance-Aware World-Action Modeling with Spatial Understanding
+
+## C arXiv:2610.16908 0 

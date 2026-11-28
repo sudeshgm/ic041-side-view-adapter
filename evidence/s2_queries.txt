@@ -1,0 +1,22 @@
+s|side camera adapter frozen planner end-to-end driving
+s|retrofit surround cameras frozen driving policy
+s|adding camera views to pretrained end-to-end driving model adapter
+s|zero-initialized gated adapter multi-camera autonomous driving
+s|late camera fusion frozen planner NAVSIM
+s|front camera only planner side views NAVSIM
+s|missing camera robustness end-to-end planner adapter
+s|parameter-efficient multi-view extension driving model
+s|Drive-JEPA multi-camera
+s|camera-agnostic end-to-end driving add sensors without retraining
+n|frozen planner side camera tokens adapter
+n|zero-initialized gate inject side view features into pretrained driving policy
+n|front-view only planner extended with surround cameras without retraining
+n|pooled side-camera tokens residual adapter
+n|add a new camera to a frozen end-to-end driving model
+c|arXiv:2601.22032
+c|arXiv:2611.14286
+c|arXiv:2601.05083
+c|arXiv:2601.03460
+c|arXiv:2611.02853
+c|arXiv:2609.03602
+c|arXiv:2610.16908
