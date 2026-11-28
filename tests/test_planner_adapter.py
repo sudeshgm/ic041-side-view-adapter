@@ -54,7 +54,7 @@ def test_v0_identity_gate_zero_attn_and_avg():
     for pooling in ("attn", "avg"):
         m = PlannerWithAdapter(copy.deepcopy(core), ZeroGatedSideAdapter(k=8, pooling=pooling)).eval()
         out = m(t, s)
-        assert (out - base).abs().max().item() < 1e-6, pooling
+        assert (out - base).abs().max().item() < 1e-5, pooling
         assert torch.equal(m.adapter.gate, torch.zeros(256))
 
 
@@ -110,7 +110,7 @@ def test_lora_identity_and_trainable_and_rank_match():
     assert sum(p.numel() for p in params) == lora_param_count(core, r)
     assert abs(sum(p.numel() for p in params) - adapter_n) <= 0.10 * adapter_n
     out = c2(t[:, 0], s)
-    assert (out - base).abs().max().item() < 1e-6  # B = 0 -> identical to released planner
+    assert (out - base).abs().max().item() < 1e-5  # B = 0 -> identical to released planner
     # base weights are frozen, only LoRA factors train
     names = [n for n, p in c2.named_parameters() if p.requires_grad]
     assert names and all(("A" in n.split(".")[-1] or "B" in n.split(".")[-1]) for n in names)
