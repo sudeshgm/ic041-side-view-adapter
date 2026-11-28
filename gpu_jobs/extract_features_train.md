@@ -21,7 +21,7 @@ The scene filters are `navsim/navsim/planning/script/config/common/train_test_sp
   - Hugging Face, 32 pairs: `https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/navsim/navtrain_{current,history}_{n}.tgz` (n = 1…32, 4.5–28.6 GB / 2.2–15.9 GB; sizes in `DATA.md`). **Use this layout.** A pair is 8–25 GB, so a failed pair loses little.
   - AWS, 4 pairs: `https://s3.eu-central-1.amazonaws.com/avg-projects-2/navsim/navtrain_{current,history}_{1..4}.tgz` (54.5 GB / 29.5 GB for n = 1). A temporary store of previous frames for one AWS pair would be ≈ 30 GB, which does not fit a small scratch disk.
   Both support HTTP range requests. Member names are `<top>/<log>/<CAM>/<hash>.jpg` (top = `navtrain_current_n`, `current_split_n`, …); the metadata path is `<log>/<CAM>/<hash>.jpg`.
-- `https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_metadata_trainval.tgz` (7,052,210,642 B): stream once, keep only the per-log pickles of the 1,192 navtrain logs (`meta_datas/trainval/<log>.pkl`) in a local folder (< 2 GB).
+- `https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_metadata_trainval.tgz` (7,052,210,642 B): stream once with `tools/fetch_navtrain_meta.py` (keeps only the per-log pickles of the 1,192 navtrain logs, `meta_datas/trainval/<log>.pkl`, in a local folder; the same tool was run on the 476 MB test metadata and kept 136 of 147 pickles).
 
 ## Step 0: checks (≤ 30 min, no feature files). Stop and report if any answer is "no".
 1. **Encoder.** Build the encoder as above on the GPU, `strict=True` load, run one random clip `[1, 3, 2, 256, 512]`: output must be `[1, 512, 1024]`, finite. Report the parameter count (expect 303,885,312).
