@@ -1,0 +1,1326 @@
+{
+"agent._model._keyval_embedding.weight": [
+129,
+256
+],
+"agent._model._query_embedding.weight": [
+8,
+256
+],
+"agent._model._status_encoding.bias": [
+256
+],
+"agent._model._status_encoding.weight": [
+256,
+8
+],
+"agent._model._trajectory_head._mlp.0.bias": [
+1024
+],
+"agent._model._trajectory_head._mlp.0.weight": [
+1024,
+256
+],
+"agent._model._trajectory_head._mlp.2.bias": [
+3
+],
+"agent._model._trajectory_head._mlp.2.weight": [
+3,
+1024
+],
+"agent._model._transformer.decoder.layers.0.linear1.bias": [
+1024
+],
+"agent._model._transformer.decoder.layers.0.linear1.weight": [
+1024,
+256
+],
+"agent._model._transformer.decoder.layers.0.linear2.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.0.linear2.weight": [
+256,
+1024
+],
+"agent._model._transformer.decoder.layers.0.multihead_attn.in_proj_bias": [
+768
+],
+"agent._model._transformer.decoder.layers.0.multihead_attn.in_proj_weight": [
+768,
+256
+],
+"agent._model._transformer.decoder.layers.0.multihead_attn.out_proj.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.0.multihead_attn.out_proj.weight": [
+256,
+256
+],
+"agent._model._transformer.decoder.layers.0.norm1.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.0.norm1.weight": [
+256
+],
+"agent._model._transformer.decoder.layers.0.norm2.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.0.norm2.weight": [
+256
+],
+"agent._model._transformer.decoder.layers.0.norm3.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.0.norm3.weight": [
+256
+],
+"agent._model._transformer.decoder.layers.0.self_attn.in_proj_bias": [
+768
+],
+"agent._model._transformer.decoder.layers.0.self_attn.in_proj_weight": [
+768,
+256
+],
+"agent._model._transformer.decoder.layers.0.self_attn.out_proj.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.0.self_attn.out_proj.weight": [
+256,
+256
+],
+"agent._model._transformer.decoder.layers.1.linear1.bias": [
+1024
+],
+"agent._model._transformer.decoder.layers.1.linear1.weight": [
+1024,
+256
+],
+"agent._model._transformer.decoder.layers.1.linear2.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.1.linear2.weight": [
+256,
+1024
+],
+"agent._model._transformer.decoder.layers.1.multihead_attn.in_proj_bias": [
+768
+],
+"agent._model._transformer.decoder.layers.1.multihead_attn.in_proj_weight": [
+768,
+256
+],
+"agent._model._transformer.decoder.layers.1.multihead_attn.out_proj.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.1.multihead_attn.out_proj.weight": [
+256,
+256
+],
+"agent._model._transformer.decoder.layers.1.norm1.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.1.norm1.weight": [
+256
+],
+"agent._model._transformer.decoder.layers.1.norm2.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.1.norm2.weight": [
+256
+],
+"agent._model._transformer.decoder.layers.1.norm3.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.1.norm3.weight": [
+256
+],
+"agent._model._transformer.decoder.layers.1.self_attn.in_proj_bias": [
+768
+],
+"agent._model._transformer.decoder.layers.1.self_attn.in_proj_weight": [
+768,
+256
+],
+"agent._model._transformer.decoder.layers.1.self_attn.out_proj.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.1.self_attn.out_proj.weight": [
+256,
+256
+],
+"agent._model._transformer.decoder.layers.2.linear1.bias": [
+1024
+],
+"agent._model._transformer.decoder.layers.2.linear1.weight": [
+1024,
+256
+],
+"agent._model._transformer.decoder.layers.2.linear2.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.2.linear2.weight": [
+256,
+1024
+],
+"agent._model._transformer.decoder.layers.2.multihead_attn.in_proj_bias": [
+768
+],
+"agent._model._transformer.decoder.layers.2.multihead_attn.in_proj_weight": [
+768,
+256
+],
+"agent._model._transformer.decoder.layers.2.multihead_attn.out_proj.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.2.multihead_attn.out_proj.weight": [
+256,
+256
+],
+"agent._model._transformer.decoder.layers.2.norm1.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.2.norm1.weight": [
+256
+],
+"agent._model._transformer.decoder.layers.2.norm2.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.2.norm2.weight": [
+256
+],
+"agent._model._transformer.decoder.layers.2.norm3.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.2.norm3.weight": [
+256
+],
+"agent._model._transformer.decoder.layers.2.self_attn.in_proj_bias": [
+768
+],
+"agent._model._transformer.decoder.layers.2.self_attn.in_proj_weight": [
+768,
+256
+],
+"agent._model._transformer.decoder.layers.2.self_attn.out_proj.bias": [
+256
+],
+"agent._model._transformer.decoder.layers.2.self_attn.out_proj.weight": [
+256,
+256
+],
+"agent._model._transformer.decoder.norm.bias": [
+256
+],
+"agent._model._transformer.decoder.norm.weight": [
+256
+],
+"agent._model._transformer.encoder.layers.0.linear1.bias": [
+1024
+],
+"agent._model._transformer.encoder.layers.0.linear1.weight": [
+1024,
+256
+],
+"agent._model._transformer.encoder.layers.0.linear2.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.0.linear2.weight": [
+256,
+1024
+],
+"agent._model._transformer.encoder.layers.0.norm1.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.0.norm1.weight": [
+256
+],
+"agent._model._transformer.encoder.layers.0.norm2.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.0.norm2.weight": [
+256
+],
+"agent._model._transformer.encoder.layers.0.self_attn.in_proj_bias": [
+768
+],
+"agent._model._transformer.encoder.layers.0.self_attn.in_proj_weight": [
+768,
+256
+],
+"agent._model._transformer.encoder.layers.0.self_attn.out_proj.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.0.self_attn.out_proj.weight": [
+256,
+256
+],
+"agent._model._transformer.encoder.layers.1.linear1.bias": [
+1024
+],
+"agent._model._transformer.encoder.layers.1.linear1.weight": [
+1024,
+256
+],
+"agent._model._transformer.encoder.layers.1.linear2.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.1.linear2.weight": [
+256,
+1024
+],
+"agent._model._transformer.encoder.layers.1.norm1.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.1.norm1.weight": [
+256
+],
+"agent._model._transformer.encoder.layers.1.norm2.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.1.norm2.weight": [
+256
+],
+"agent._model._transformer.encoder.layers.1.self_attn.in_proj_bias": [
+768
+],
+"agent._model._transformer.encoder.layers.1.self_attn.in_proj_weight": [
+768,
+256
+],
+"agent._model._transformer.encoder.layers.1.self_attn.out_proj.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.1.self_attn.out_proj.weight": [
+256,
+256
+],
+"agent._model._transformer.encoder.layers.2.linear1.bias": [
+1024
+],
+"agent._model._transformer.encoder.layers.2.linear1.weight": [
+1024,
+256
+],
+"agent._model._transformer.encoder.layers.2.linear2.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.2.linear2.weight": [
+256,
+1024
+],
+"agent._model._transformer.encoder.layers.2.norm1.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.2.norm1.weight": [
+256
+],
+"agent._model._transformer.encoder.layers.2.norm2.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.2.norm2.weight": [
+256
+],
+"agent._model._transformer.encoder.layers.2.self_attn.in_proj_bias": [
+768
+],
+"agent._model._transformer.encoder.layers.2.self_attn.in_proj_weight": [
+768,
+256
+],
+"agent._model._transformer.encoder.layers.2.self_attn.out_proj.bias": [
+256
+],
+"agent._model._transformer.encoder.layers.2.self_attn.out_proj.weight": [
+256,
+256
+],
+"agent._model._transformer.encoder.norm.bias": [
+256
+],
+"agent._model._transformer.encoder.norm.weight": [
+256
+],
+"agent._model.image_encoder.blocks.0.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.0.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.0.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.0.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.0.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.0.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.0.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.0.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.0.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.0.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.0.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.0.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.1.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.1.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.1.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.1.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.1.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.1.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.1.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.1.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.1.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.1.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.1.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.1.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.10.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.10.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.10.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.10.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.10.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.10.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.10.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.10.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.10.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.10.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.10.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.10.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.11.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.11.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.11.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.11.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.11.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.11.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.11.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.11.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.11.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.11.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.11.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.11.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.12.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.12.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.12.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.12.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.12.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.12.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.12.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.12.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.12.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.12.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.12.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.12.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.13.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.13.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.13.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.13.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.13.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.13.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.13.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.13.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.13.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.13.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.13.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.13.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.14.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.14.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.14.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.14.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.14.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.14.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.14.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.14.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.14.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.14.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.14.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.14.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.15.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.15.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.15.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.15.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.15.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.15.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.15.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.15.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.15.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.15.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.15.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.15.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.16.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.16.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.16.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.16.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.16.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.16.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.16.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.16.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.16.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.16.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.16.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.16.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.17.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.17.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.17.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.17.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.17.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.17.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.17.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.17.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.17.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.17.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.17.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.17.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.18.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.18.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.18.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.18.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.18.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.18.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.18.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.18.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.18.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.18.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.18.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.18.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.19.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.19.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.19.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.19.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.19.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.19.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.19.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.19.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.19.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.19.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.19.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.19.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.2.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.2.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.2.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.2.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.2.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.2.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.2.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.2.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.2.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.2.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.2.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.2.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.20.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.20.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.20.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.20.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.20.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.20.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.20.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.20.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.20.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.20.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.20.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.20.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.21.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.21.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.21.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.21.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.21.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.21.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.21.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.21.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.21.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.21.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.21.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.21.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.22.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.22.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.22.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.22.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.22.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.22.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.22.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.22.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.22.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.22.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.22.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.22.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.23.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.23.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.23.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.23.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.23.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.23.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.23.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.23.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.23.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.23.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.23.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.23.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.3.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.3.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.3.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.3.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.3.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.3.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.3.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.3.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.3.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.3.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.3.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.3.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.4.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.4.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.4.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.4.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.4.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.4.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.4.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.4.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.4.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.4.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.4.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.4.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.5.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.5.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.5.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.5.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.5.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.5.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.5.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.5.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.5.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.5.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.5.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.5.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.6.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.6.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.6.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.6.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.6.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.6.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.6.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.6.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.6.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.6.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.6.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.6.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.7.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.7.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.7.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.7.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.7.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.7.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.7.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.7.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.7.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.7.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.7.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.7.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.8.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.8.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.8.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.8.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.8.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.8.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.8.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.8.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.8.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.8.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.8.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.8.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.9.attn.proj.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.9.attn.proj.weight": [
+1024,
+1024
+],
+"agent._model.image_encoder.blocks.9.attn.qkv.bias": [
+3072
+],
+"agent._model.image_encoder.blocks.9.attn.qkv.weight": [
+3072,
+1024
+],
+"agent._model.image_encoder.blocks.9.mlp.fc1.bias": [
+4096
+],
+"agent._model.image_encoder.blocks.9.mlp.fc1.weight": [
+4096,
+1024
+],
+"agent._model.image_encoder.blocks.9.mlp.fc2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.9.mlp.fc2.weight": [
+1024,
+4096
+],
+"agent._model.image_encoder.blocks.9.norm1.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.9.norm1.weight": [
+1024
+],
+"agent._model.image_encoder.blocks.9.norm2.bias": [
+1024
+],
+"agent._model.image_encoder.blocks.9.norm2.weight": [
+1024
+],
+"agent._model.image_encoder.norm.bias": [
+1024
+],
+"agent._model.image_encoder.norm.weight": [
+1024
+],
+"agent._model.image_encoder.patch_embed.proj.bias": [
+1024
+],
+"agent._model.image_encoder.patch_embed.proj.weight": [
+1024,
+3,
+2,
+16,
+16
+],
+"agent._model.image_fc.bias": [
+256
+],
+"agent._model.image_fc.weight": [
+256,
+1024
+]
+}

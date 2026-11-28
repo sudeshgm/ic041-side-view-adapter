@@ -15,6 +15,8 @@ The released encoder (same pooling and projection as the released planner) encod
 - `DATA.md`: data and weights needed, sizes, licences.
 - `LAUNCH_PACKET.md`: one-page summary.
 - `gpu_jobs/`: self-contained job specifications for work that needs a GPU.
+- `ic041/`, `tools/`, `tests/`: code on branch `cpu-agent`. `ic041/` has the released-planner replica, the adapter, LoRA and multi-camera arms, cached-feature training, scoring/analysis and the streaming extraction logic; `tools/` has the scene-subset, manifest and extraction drivers; `tests/` has the unit tests (run with `pytest tests`).
+- `out_meta/`: counts only (no per-scene files). `CHECKSUMS.md`, `requirements-lock.txt`: pinned checksums and environment.
 - `evidence/`: search outputs and upstream file snapshots used in `GATES.md` (small text/JSON only).
 
 ## Closest prior work

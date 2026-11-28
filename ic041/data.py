@@ -80,3 +80,21 @@ def file_sha256(path: str, chunk: int = 1 << 20) -> str:
                 break
             h.update(b)
     return h.hexdigest()
+
+
+def select_by_tokens(data: Dict[str, np.ndarray], tokens: Sequence[str]) -> Dict[str, np.ndarray]:
+    """Rows of ``data`` for the given scene tokens, in the order of ``tokens`` (KeyError if a token is missing)."""
+    pos = {t: i for i, t in enumerate(data["token"].tolist())}
+    idx = np.array([pos[t] for t in tokens])
+    return {k: v[idx] for k, v in data.items()}
+
+
+def write_shards(data: Dict[str, np.ndarray], prefix: str, per_shard: int = 1000) -> List[str]:
+    """Write ``prefix_00.npz`` ... with up to ``per_shard`` scenes each; returns the file names."""
+    out = []
+    n = len(data["status"])
+    for s in range(0, n, per_shard):
+        fn = f"{prefix}_{s // per_shard:02d}.npz"
+        np.savez(fn, **{k: v[s:s + per_shard] for k, v in data.items()})
+        out.append(fn)
+    return out

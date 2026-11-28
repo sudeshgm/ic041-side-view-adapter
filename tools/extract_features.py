@@ -3,7 +3,7 @@
 
 STATUS: the streaming / pairing / shard logic (ic041/extract.py, ic041/archive.py, ic041/preprocess.py) is unit-tested
 on CPU. The encoder-construction functions below (``build_released_model``) need the Drive-JEPA environment, a GPU and
-the released checkpoint, and have NOT been run yet; ``--selftest`` runs the checks that decide whether it is safe to
+the released checkpoint, and have NOT been run yet; Step 0 of the job specification lists the checks that decide whether it is safe to
 continue (see gpu_jobs/extract_features_train.md, Step 0).
 
 Typical use (per archive pair n; HF shard layout, https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/navsim/):
@@ -112,6 +112,10 @@ def main():
                  log_name=np.array([r["log_name"] for r in sel[sl]]), map_location=np.array([r["map_location"] for r in sel[sl]]))
     meta = {"pair": a.pair, "n_scenes": len(sel), "history": {k: v for k, v in inv_h.items() if k not in ("files_per_log",)},
             "current": {k: v for k, v in inv_c.items() if k not in ("files_per_log",)}, "sec": time.time() - t0}
+    with open(out / f"pair{a.pair:02d}_paths.txt", "w") as f:  # metadata paths of complete scenes, for build_train_manifest.py
+        for r in sel:
+            f.write("\n".join(r[f"path_{v}{sfx}"] for v in VIEWS for sfx in ("", "_prev")) + "\n")
+    meta["n_scenes_dropped_missing_frames"] = len(recs) - len(idx)
     json.dump(meta, open(out / f"pair{a.pair:02d}_meta.json", "w"), indent=1)
     print(json.dumps({k: meta[k] for k in ("pair", "n_scenes", "sec")}))
 

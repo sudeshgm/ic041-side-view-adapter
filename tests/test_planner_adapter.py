@@ -164,3 +164,19 @@ def test_loss_matches_manual():
     pred = torch.zeros(2, 8, 3); gt = torch.zeros(2, 8, 3); gt[0, :, 0] = torch.arange(8.0); gt[1] = 0
     l = l1_length_normalized_loss(pred, gt)
     assert torch.isfinite(l) and l > 0
+
+
+def test_select_and_write_shards_roundtrip(tmp_path):
+    import numpy as np
+    from ic041.data import select_by_tokens, write_shards, load_shards
+    n = 25
+    d = {"tokens": np.random.rand(n, 3, 4, 4).astype(np.float16), "status": np.random.rand(n, 8).astype(np.float32),
+         "gt": np.random.rand(n, 8, 3).astype(np.float32), "front_traj": np.random.rand(n, 8, 3).astype(np.float32),
+         "ego_pose": np.random.rand(n, 3), "token": np.array([f"t{i}" for i in range(n)]),
+         "log_name": np.array(["l"] * n), "map_location": np.array(["m"] * n)}
+    sel = select_by_tokens(d, ["t7", "t3", "t20"])
+    assert np.array_equal(sel["tokens"][0], d["tokens"][7]) and sel["token"].tolist() == ["t7", "t3", "t20"]
+    files = write_shards(d, str(tmp_path / "x"), per_shard=10)
+    assert len(files) == 3
+    back = load_shards(str(tmp_path / "x_*.npz"))
+    assert np.array_equal(back["tokens"], d["tokens"]) and back["token"].tolist() == d["token"].tolist()

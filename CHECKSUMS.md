@@ -1,0 +1,21 @@
+# Checksums and pinned identifiers (28 Nov 2026)
+
+## Released weights
+| File | Bytes | SHA-256 (Hugging Face LFS oid) |
+|---|---|---|
+| `drive_jepa_perception_free_agent_vitl.ckpt` | 3,720,285,081 | `982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237` |
+
+## Metadata and scene filters (computed here)
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `openscene_metadata_test.tgz` | 476,034,809 | `871ba786da584e03f5151924674ab006e83782f796a979ee5dd144b5c6dca1ab` |
+| NAVSIM `navtrain.yaml` (1,192 logs, 103,288 tokens) | 2429444 | `5f3c406a06c961e75d69d33bc127acd5704a3a440a7186bfa2212493ecf9fc01` |
+| NAVSIM `navtest.yaml` (136 logs, 12,146 tokens) | 285660 | `46a60ff79c4bee40da8a6234c7dde2f4e77fac882cf332445427dc5bbeffa6e2` |
+
+## Archives (published by NAVSIM, MD5; `docs/splits.md` at commit 0a380a9)
+`navtrain_current_{1,2,3,4}.tgz`: 6f92f38d5f03ed852da7872a7122bdd2, 7a72f0a758b5df6cbe4c565920a4869f, b083fce1428308abb5682a1a150cc1af, 68354ac2c993aa1ebbfac59547fdb840.
+`navtrain_history_{1,2,3,4}.tgz`: dc46ed34d92d5ab9cc1464d67b72fbf6, fab177bdb79c0c9536da1566d13e5995, 71ed9a2387edc3849921861d7873c7f0, 2cc13aced2f458e50fe4cc2f26d18e07.
+The 32 Hugging Face pairs list LFS SHA-256 oids in `evidence/hf_navsim_tree.json`. A streamed archive is not hashed end to end by the extraction job (it is read once and discarded); its tar and gzip integrity is checked by the reader and the counts in `pairNN_meta.json`.
+
+## Source commits
+Drive-JEPA `548bb8215e3aae18e162a0f12f1ba83b4d3eb57e`; NAVSIM `0a380a9063d7162ec93d0f51e9990ebac585f720`.

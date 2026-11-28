@@ -1,0 +1,15 @@
+# Environment of the unit tests (CPU-only; Python 3.13.5). Exact pins; 'pip install -r requirements-lock.txt' reproduces it.
+torch==2.15.0+cpu
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.0.6
+PyYAML==6.0.3
+pytest==9.1.1
+pillow==13.0.0
+opencv-python-headless==5.0.0.93
+einops==0.8.2   # imported by the pinned V-JEPA code
+timm==1.0.31   # imported by the pinned V-JEPA code (needs torchvision at import; the unit tests stub drop_path instead)
+
+# Extraction job (GPU image): keep the image's torch / torchvision; install einops, timm, opencv-python-headless, pillow, pyyaml, scipy, numpy.
+# The released training environment (not used here) is Python 3.9 with torch==2.1.0, torchvision==0.16.0 (cu121).
+# Pinned source commits: Drive-JEPA 548bb8215e3aae18e162a0f12f1ba83b4d3eb57e, NAVSIM 0a380a9063d7162ec93d0f51e9990ebac585f720.

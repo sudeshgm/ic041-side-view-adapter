@@ -6,4 +6,4 @@
 **KILL:** adapter gain over the best planner-LoRA arm < 2× seed SD (this includes "LoRA alone matches"). **GO** additionally needs a gain over the shuffled-view control of ≥ 2× SD and no overall regression.
 **Known confound:** NAVSIM train and test roads overlap heavily (arXiv:2611.33878). Handled by LoRA and shuffled controls, a near/far-from-training-roads stratification, and a stated limitation.
 **Data movement:** about 227 GB streamed once; only per-view token features (≈ 6 GB) and small result files are kept.
-**Status:** draft pre-registration, first job specification written (`gpu_jobs/extract_features_train.md`), nothing run.
+**Status:** draft pre-registration (not frozen; two [VERIFY] items open), job 1 specification revised (`gpu_jobs/extract_features_train.md`), CPU-side code and unit tests on branch `cpu-agent`; no GPU job has run.

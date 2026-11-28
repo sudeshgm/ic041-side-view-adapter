@@ -2,11 +2,11 @@
 
 ## Environment
 - Drive-JEPA at `548bb8215e3aae18e162a0f12f1ba83b4d3eb57e`, NAVSIM devkit at `0a380a9063d7162ec93d0f51e9990ebac585f720`. The released environment is Python 3.9, torch 2.1.0 (cu121). Where the compute image ships Python 3.11 or newer, apply the class-property fix noted in `gpu_jobs/extract_features_train.md` (NAVSIM's index enums use chained `@classmethod @property`, removed in Python 3.13).
-- Pin all other packages in `requirements-lock.txt` on `cpu-agent`.
+- Packages are pinned in `requirements-lock.txt`; source commits and checksums are in `CHECKSUMS.md`. The extraction job needs only the pinned V-JEPA sub-package of Drive-JEPA (plus `timm`, `einops`), not NAVSIM or nuPlan. Compute: a free notebook GPU (T4) with data streamed rather than stored.
 
 ## Order of work
-1. **Metadata-only (CPU):** build the scene subsets from the OpenScene metadata. Training/validation manifest (§5 of the pre-registration). Navtest primary-subset labels and counts (§6). **Commit counts only, no model outputs.**
-2. **Job 1 (`gpu_jobs/extract_features_train.md`):** dry-run listing, verification of the **[VERIFY]** items, then train/validation feature extraction.
+1. **Metadata-only (CPU):** navtest primary-subset labels and counts (§6): **done**, counts in `out_meta/navtest_subset_counts.json` (`tools/build_navtest_labels.py`). Training/validation manifest (§5): tool written and tested (`tools/build_train_manifest.py`); it needs the 7.05 GB trainval metadata, which job 1 streams. **Commit counts only, no model outputs.**
+2. **Job 1 (`gpu_jobs/extract_features_train.md`):** Step 0 checks (encoder construction, archive layout, side-crop token statistics), then pair-by-pair feature extraction, manifests and checks.
 3. **Validity checks V0–V3** on a small sample.
 4. **Freeze:** commit `PREREG_DRAFT.md` (with all [VERIFY] items resolved and the subset thresholds and counts recorded) as `PREREG.md` on `cpu-agent`; write its commit hash to `PREREG.githash`.
 5. **Job 2 (to be written):** navtest feature extraction, A0 trajectories.
