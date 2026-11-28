@@ -15,7 +15,7 @@
 ## Archives (published by NAVSIM, MD5; `docs/splits.md` at commit 0a380a9)
 `navtrain_current_{1,2,3,4}.tgz`: 6f92f38d5f03ed852da7872a7122bdd2, 7a72f0a758b5df6cbe4c565920a4869f, b083fce1428308abb5682a1a150cc1af, 68354ac2c993aa1ebbfac59547fdb840.
 `navtrain_history_{1,2,3,4}.tgz`: dc46ed34d92d5ab9cc1464d67b72fbf6, fab177bdb79c0c9536da1566d13e5995, 71ed9a2387edc3849921861d7873c7f0, 2cc13aced2f458e50fe4cc2f26d18e07.
-The 32 Hugging Face pairs list LFS SHA-256 oids in `evidence/hf_navsim_tree.json`. A streamed archive is not hashed end to end by the extraction job (it is read once and discarded); its tar and gzip integrity is checked by the reader and the counts in `pairNN_meta.json`.
+The 64 Hugging Face archives list LFS SHA-256 oids in `evidence/hf_navsim_tree.json` (copied into `evidence/window_plan.json` for the archives of the windows). The extraction job hashes every streamed archive while it reads it and requires the SHA-256 and byte count to equal the Hub's (and the plan's); results are in `pass01_meta.json`.
 
 ## Source commits
 Drive-JEPA `548bb8215e3aae18e162a0f12f1ba83b4d3eb57e`; NAVSIM `0a380a9063d7162ec93d0f51e9990ebac585f720`.

@@ -4,7 +4,7 @@ Each job is a self-contained specification: inputs, pinned versions, steps, stop
 
 | Spec | What | Est. T4 time (estimate) |
 |---|---|---|
-| `extract_features_train.md` | Job 1: Step 0 checks, then frozen-encoder token features (front, left, right) for the 20k-scene training subset and the 2k validation subset, one archive pair at a time (resumable). Self-contained free-Kaggle notebook recipe with one entry point, `tools/run_job1.py` | ≈ 1–2 T4-h of GPU time; wall time is stream-limited (about 75–100 GB read) |
+| `extract_features_train.md` | Job 1: Step 0 checks, then frozen-encoder token features (front, left, right) for the 20k-scene training subset and the 2k validation subset, in one pass over the 29 archives that hold four fixed log windows (frames matched across archives; continues after the last verified archive within a session). Self-contained free-Kaggle notebook recipe with one entry point, `tools/run_job1.py` | ≈ 3–4 T4-h wall time; stream-limited (≈ 150 GB of archives, ≈ 161 GB in total; limit 240 GB) |
 | (to be written) | Job 2: navtest token features and A0 trajectories | ≈ 1.5–2.5 T4-h |
 | (to be written) | Job 3: arm training on cached features (A1–A5, seeds) | ≈ 2–5 T4-h |
 

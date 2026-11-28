@@ -1,0 +1,9 @@
+{
+ "n_scenes": 64,
+ "max_abs_diff_xy_m": 0.002025604248046875,
+ "max_abs_diff_heading_rad": 0.00023812055587768555,
+ "mean_abs_diff_xy_m": 0.0002716041053645313,
+ "finite": true,
+ "tolerance_m": 0.01,
+ "pass": true
+}

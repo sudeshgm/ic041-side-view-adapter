@@ -6,7 +6,7 @@
 
 ## Order of work
 1. **Metadata-only (CPU):** navtest primary-subset labels and counts (§6): **done**, counts in `out_meta/navtest_subset_counts.json` (`tools/build_navtest_labels.py`). Training/validation manifest (§5): tool written and tested (`tools/build_train_manifest.py`); it needs the 7.05 GB trainval metadata, which job 1 streams. **Commit counts only, no model outputs.**
-2. **Job 1 (`gpu_jobs/extract_features_train.md`, a Kaggle notebook recipe run through `tools/run_job1.py`):** Step 0 checks (encoder construction, archive layout, metadata, side-crop token statistics S1–S5, preprocessing identity), then pair-by-pair feature extraction with the pairing criteria P1–P2, manifests and checks C1–C3. Its small outputs settle the two [VERIFY] items by criteria fixed in advance.
+2. **Job 1 (`gpu_jobs/extract_features_train.md`, a Kaggle notebook recipe run through `tools/run_job1.py`):** Step 0 checks (encoder construction, archive layout, metadata, side-crop token statistics S1–S5, preprocessing identity), then one pass over the archives of four fixed log windows (frames matched across archives) with the matching criteria P1–P2, manifests and checks C1–C3. Run 2 settled the side-crop [VERIFY] by criteria fixed in advance and showed that `current_n` / `history_n` are not log-aligned; the revised job measures matching on the windows.
 3. **Validity checks V0–V3** on a small sample.
 4. **Freeze:** commit `PREREG_DRAFT.md` (with all [VERIFY] items resolved and the subset thresholds and counts recorded) as `PREREG.md` on `cpu-agent`; write its commit hash to `PREREG.githash`.
 5. **Job 2 (to be written):** navtest feature extraction, A0 trajectories.

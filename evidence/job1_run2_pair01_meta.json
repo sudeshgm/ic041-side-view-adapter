@@ -1,0 +1,95 @@
+{
+ "pair": 1,
+ "n_scenes": 161,
+ "nonfinite_tokens": 0,
+ "n_dropped_missing_frames": 2690,
+ "pairing": {
+  "logs_current": 38,
+  "logs_history": 38,
+  "logs_both": 11,
+  "log_overlap_fraction": 0.2894736842105263,
+  "n_complete_scenes": 161,
+  "n_filter_scenes_in_common_logs": 1079,
+  "complete_fraction": 0.14921223354958293,
+  "criteria": {
+   "P1_log_overlap_ge_0.90": false,
+   "P2_complete_scenes_ge_0.5_of_candidates": false
+  },
+  "pass": false
+ },
+ "archives_verified": true,
+ "n_attempts": 1,
+ "attempts": [
+  {
+   "attempt": 1,
+   "history": {
+    "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/navsim/navtrain_history_1.tgz",
+    "bytes": 3831962664,
+    "expected_size": 3831962664,
+    "size_ok": true,
+    "expected_sha256": "49b4fe766224dd8079511ebbc362e9b74ece8cbbfd57980f38a0316447ecc06b",
+    "sha256": "49b4fe766224dd8079511ebbc362e9b74ece8cbbfd57980f38a0316447ecc06b",
+    "sha256_ok": true,
+    "returncode": 0,
+    "curl_error": null,
+    "tar_truncated": false,
+    "verified": true,
+    "logs_seen": 38
+   },
+   "current": {
+    "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/navsim/navtrain_current_1.tgz",
+    "bytes": 9469285958,
+    "expected_size": 9469285958,
+    "size_ok": true,
+    "expected_sha256": "b5513fdc8138ed97e7346a2c137a66c09042ac78fde4865c67104c0bb99e0576",
+    "sha256": "b5513fdc8138ed97e7346a2c137a66c09042ac78fde4865c67104c0bb99e0576",
+    "sha256_ok": true,
+    "returncode": 0,
+    "curl_error": null,
+    "tar_truncated": false,
+    "verified": true,
+    "logs_seen": 38
+   },
+   "verified": true,
+   "sec": 169.057133436203
+  }
+ ],
+ "bytes_streamed": 13301248622,
+ "history": {
+  "n_members": 12108,
+  "camera_counts": {
+   "CAM_B0": 1303,
+   "CAM_F0": 1303,
+   "CAM_L0": 1303,
+   "CAM_L1": 1303,
+   "CAM_L2": 1303,
+   "CAM_R0": 1303,
+   "CAM_R1": 1303,
+   "CAM_R2": 1303,
+   "MergedPointCloud": 1303
+  },
+  "hits": 1416,
+  "truncated": false,
+  "n_prev_needed": 309864,
+  "n_prev_stored": 1416
+ },
+ "current": {
+  "n_members": 29316,
+  "camera_counts": {
+   "CAM_B0": 3215,
+   "CAM_F0": 3215,
+   "CAM_L0": 3215,
+   "CAM_L1": 3215,
+   "CAM_L2": 3215,
+   "CAM_R0": 3215,
+   "CAM_R1": 3215,
+   "CAM_R2": 3215,
+   "MergedPointCloud": 3215
+  },
+  "hits": 483,
+  "truncated": false,
+  "n_cur_needed": 1416
+ },
+ "sec_history": 59.12796974182129,
+ "sec_total": 169.39376735687256
+}
