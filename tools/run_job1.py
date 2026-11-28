@@ -5,7 +5,7 @@ manifests, checks C1-C3, small outputs. Re-running the same command resumes: fin
 Per-scene features go to --private-dir (never copied anywhere); small outputs go to --small-dir and are bundled in
 small_outputs.tar.gz. See gpu_jobs/extract_features_train.md for the notebook recipe and the list of returned files.
 """
-import argparse, csv, glob, hashlib, json, os, subprocess, sys, tarfile, time
+import argparse, csv, glob, hashlib, json, os, shutil, subprocess, sys, tarfile, time
 from pathlib import Path
 
 import numpy as np
@@ -16,7 +16,7 @@ from ic041.envinfo import env_report
 from ic041.data import file_sha256, load_shards
 from ic041.scene_meta import iter_scenes
 from ic041.released import CKPT_SHA256
-from tools.extract_features import run_pair, curl_stream, HF
+from tools.extract_features import run_pair, curl_stream, HF, TruncatedStream
 
 CKPT_URL = "https://huggingface.co/datasets/LinhanWang/Drive-JEPA/resolve/main/drive_jepa_perception_free_agent_vitl.ckpt"
 META_URL = "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_metadata_trainval.tgz"
@@ -59,6 +59,80 @@ def write_status(small: Path, **kw):
     (small / "status.txt").write_text(" ".join(f"{k}={v}" for k, v in cur.items() if not isinstance(v, (dict, list))) + "\n")
 
 
+def free_gb(path) -> float:
+    return round(shutil.disk_usage(path).free / 1e9, 1)
+
+
+def pick_scratch(arg, work: Path, kaggle_temp: str = "/kaggle/temp"):
+    """Scratch for the temporary previous-frame store: an explicit path, else /kaggle/temp when present and writable,
+    else a folder under the working directory (then it shares that disk with the features and is emptied after each pair)."""
+    if arg:
+        return Path(arg), "explicit"
+    kt = Path(kaggle_temp)
+    if kt.is_dir() and os.access(kt, os.W_OK):
+        return kt / "ic041_scratch", "kaggle_temp"
+    return work / "scratch", "fallback_under_working_dir"
+
+
+def pair_meta_files(private: Path):
+    return sorted(private.glob("pair*_meta.json"))
+
+
+def write_checks_md(small: Path, private: Path, final: str, extra=()):
+    """checks.md: written on every exit path from whatever exists, so a tarball with a readable summary always comes back."""
+    L = ["# Job 1 checks", "", f"Status: **{final}**", ""]
+    s0p = small / "step0_stats.json"
+    if s0p.exists():
+        s0 = json.load(open(s0p))
+        L.append(f"- Step 0: **{'PASS' if s0.get('pass') else 'FAIL'}** (" + ", ".join(f"{k}={'ok' if s0[k].get('pass') else 'FAIL'}" for k in sorted(s0) if k.startswith('item')) + ")")
+        crit = s0.get("item4_side_crops", {}).get("criteria")
+        if isinstance(crit, dict):
+            L.append("  - side-crop criteria: " + ", ".join(f"{k}={v}" for k, v in crit.items()))
+    else:
+        L.append("- Step 0: not completed")
+    c1p = small / "c1.json"
+    if c1p.exists():
+        c1 = json.load(open(c1p))
+        L.append(f"- C1 end to end vs cached (max |x|,|y| difference {c1.get('max_abs_diff_xy_m')} m, tolerance 0.01 m): **{'PASS' if c1.get('pass') else 'FAIL'}**")
+    else:
+        L.append("- C1: not run")
+    for p in pair_meta_files(private):
+        m = json.load(open(p)); pr = m.get("pairing", {})
+        L.append(f"- pair {m['pair']}: scenes {m['n_scenes']}, dropped {m['n_dropped_missing_frames']}, archives verified {m.get('archives_verified')} "
+                 f"(attempts {m.get('n_attempts')}, bytes {m.get('bytes_streamed')}), P1 log overlap {pr.get('log_overlap_fraction')} "
+                 f"({pr.get('logs_both')}/{pr.get('logs_current')}), P2 complete fraction {pr.get('complete_fraction')} "
+                 f"({pr.get('n_complete_scenes')}/{pr.get('n_filter_scenes_in_common_logs')}): {'PASS' if pr.get('pass') else 'FAIL'}; non-finite tokens {m.get('nonfinite_tokens')}")
+    for p in sorted(small.glob("pair*_stream_failure.json")):
+        f = json.load(open(p))
+        L.append(f"- pair {f['pair']}: **{f['reason']}** after {len(f['attempts'])} attempt(s), {f['bytes_streamed']} bytes streamed; P1/P2 not scored (archives unverified)")
+    L += list(extra)
+    (small / "checks.md").write_text("\n".join(L) + "\n")
+
+
+def write_run_meta(a, small: Path):
+    meta = {"checkpoint_sha256": a.ckpt_sha256, "args": {k: v for k, v in vars(a).items()}, "packages": pkg_versions(),
+            "git": {"ic041_repo": git_head(REPO), "drive_jepa": git_head(Path(a.drivejepa_dir)), "navsim": git_head(Path(a.navsim_dir)) if a.navsim_dir else None}}
+    json.dump(meta, open(small / "run_meta.json", "w"), indent=1, default=str)
+
+
+def write_sums(small: Path, private: Path):
+    sums = [f"{file_sha256(str(p))}  {p.name}" for p in sorted(private.glob("*_[0-9][0-9].npz"))]
+    (small / "SHA256SUMS.txt").write_text("\n".join(sums) + ("\n" if sums else ""))
+
+
+def write_stop_outputs(a, small: Path, private: Path, final: str, log):
+    """Everything that can still be written when the run stops early, then the tarball (never raises)."""
+    for fn, args in ((write_run_meta, (a, small)), (write_sums, (small, private)), (write_checks_md, (small, private, final))):
+        try:
+            fn(*args)
+        except Exception as e:  # keep going: a tarball must come back
+            log(f"warning: {fn.__name__} failed: {type(e).__name__}: {e}")
+    try:
+        bundle(small, private)
+    except Exception as e:
+        log(f"warning: bundle failed: {type(e).__name__}: {e}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", default="/kaggle/working" if os.path.isdir("/kaggle/working") else "job1_work")
@@ -71,7 +145,10 @@ def main(argv=None):
     ap.add_argument("--reserve-seconds", type=int, default=1800); ap.add_argument("--first-pair-estimate", type=int, default=3000)
     ap.add_argument("--target-scenes", type=int, default=24000); ap.add_argument("--max-pairs", type=int, default=12)
     ap.add_argument("--head-mb", type=int, default=300); ap.add_argument("--expected-scenes", type=int, default=103_288)
-    ap.add_argument("--allow-cpu", action="store_true"); ap.add_argument("--min-free-gb", type=float, default=15.0); ap.add_argument("--no-internet-check", action="store_true")
+    ap.add_argument("--allow-cpu", action="store_true"); ap.add_argument("--min-free-gb", type=float, default=15.0)
+    ap.add_argument("--min-scratch-gb", type=float, default=12.0, help="free space required where the previous-frame store is kept")
+    ap.add_argument("--max-attempts", type=int, default=3, help="attempts per archive pair before stopping with truncated_stream")
+    ap.add_argument("--retry-wait", type=float, default=10.0); ap.add_argument("--no-internet-check", action="store_true")
     ap.add_argument("--ckpt-sha256", default=CKPT_SHA256); ap.add_argument("--train-n", type=int, default=20000); ap.add_argument("--val-n", type=int, default=2000)
     ap.add_argument("--resume-from", help="output folder of an earlier run (e.g. a previous notebook version mounted as input): copies its private/ and small/ files that are missing here")
     ap.add_argument("--skip-step0-archives", action="store_true", help=argparse.SUPPRESS)
@@ -79,7 +156,7 @@ def main(argv=None):
     t_start = time.time()
     work = Path(a.work); work.mkdir(parents=True, exist_ok=True)
     private = Path(a.private_dir or work / "private"); small = Path(a.small_dir or work / "small")
-    scratch = Path(a.scratch or ("/kaggle/temp/ic041_scratch" if os.path.isdir("/kaggle/temp") else work / "scratch"))
+    scratch, scratch_kind = pick_scratch(a.scratch, work)
     for d in (private, small, scratch):
         d.mkdir(parents=True, exist_ok=True)
     log = Log(small / "log.txt")
@@ -91,30 +168,45 @@ def main(argv=None):
     meta_dir = Path(a.meta_dir or work / "meta/trainval"); ckpt = Path(a.ckpt or work / "drive_jepa_perception_free_agent_vitl.ckpt")
     done = json.load(open(small / "status.json")).get("phases_done", []) if (small / "status.json").exists() else []
 
+    def stop(final, msg, rc):
+        write_status(small, final=final, phases_done=done); log("STOP:", msg)
+        write_stop_outputs(a, small, private, final, log)
+        return rc
+
     # ---- A. environment
     rep = env_report(check_internet=not a.no_internet_check, session_seconds=a.session_seconds,
-                     disk_paths=(str(work), "/kaggle/working", "/kaggle/temp", "/tmp"))
+                     disk_paths=(str(work), str(scratch), "/kaggle/working", "/kaggle/temp", "/tmp"))
+    rep["scratch"] = {"path": str(scratch), "kind": scratch_kind, "free_gb": free_gb(scratch), "min_required_gb": a.min_scratch_gb}
     json.dump(rep, open(small / "env_report.json", "w"), indent=1)
-    log("ENV", json.dumps({k: rep[k] for k in ("gpu", "disk", "memory", "internet_ok") if k in rep}))
+    log("ENV", json.dumps({k: rep[k] for k in ("gpu", "disk", "memory", "internet_ok", "scratch") if k in rep}))
+    if scratch_kind == "fallback_under_working_dir":
+        log("scratch: /kaggle/temp not available; using a folder under the working directory (emptied after each pair)")
     if not a.no_internet_check and not rep.get("internet_ok"):
-        write_status(small, final="stopped:no_internet"); log("STOP: internet is off or a host is unreachable"); return 2
+        return stop("stopped:no_internet", "internet is off or a host is unreachable", 2)
     device = "cuda" if rep["gpu"].get("cuda_available") else "cpu"
     if device == "cpu" and not a.allow_cpu:
-        write_status(small, final="stopped:no_gpu"); log("STOP: no GPU visible"); return 2
-    free = min([v["free_gb"] for v in rep["disk"].values()] or [0])
+        return stop("stopped:no_gpu", "no GPU visible", 2)
+    free = free_gb(work)
     if free < a.min_free_gb:
-        write_status(small, final="stopped:low_disk"); log(f"STOP: only {free} GB free (< {a.min_free_gb})"); return 2
-    log(f"device={device} session_seconds={a.session_seconds} min_free_disk_gb={free}")
+        return stop("stopped:low_disk", f"only {free} GB free in {work} (< {a.min_free_gb})", 2)
+    if rep["scratch"]["free_gb"] < a.min_scratch_gb:
+        return stop("stopped:low_scratch", f"only {rep['scratch']['free_gb']} GB free in {scratch} (< {a.min_scratch_gb})", 2)
+    log(f"device={device} session_seconds={a.session_seconds} free_work_gb={free} free_scratch_gb={rep['scratch']['free_gb']} ({scratch_kind})")
+    streamed = 0
 
     # ---- B. checkpoint
     if not ckpt.exists():
         log("downloading checkpoint")
-        subprocess.run(["curl", "-sSL", "-C", "-", "--connect-timeout", "30", "--retry", "3", "-o", str(ckpt), a.ckpt_url], check=True)
+        r = subprocess.run(["curl", "-sSL", "--http1.1", "-C", "-", "--connect-timeout", "30", "--retry", "5", "--retry-all-errors", "--retry-delay", "5",
+                            "-o", str(ckpt), a.ckpt_url])
+        streamed += 3_720_285_081
+        if r.returncode != 0:
+            return stop("stopped:ckpt_download", f"checkpoint download failed (curl exit {r.returncode})", 2)
     if a.ckpt_sha256:
         got = file_sha256(str(ckpt))
         (small / "ckpt_sha256.txt").write_text(f"{got}  {ckpt.name}\n")
         if got != a.ckpt_sha256:
-            write_status(small, final="stopped:ckpt_hash"); log("STOP: checkpoint hash differs", got); return 2
+            return stop("stopped:ckpt_hash", f"checkpoint hash differs: {got}", 2)
 
     # ---- C. metadata
     if not (meta_dir.exists() and len(list(meta_dir.glob("*.pkl"))) >= 1):
@@ -123,14 +215,24 @@ def main(argv=None):
         keep = set(yaml.safe_load(open(filt))["log_names"])
         log("streaming trainval metadata (keeps navtrain logs only)")
         if a.meta_src.startswith(("http", "file:")):
-            res = extract(curl_stream(a.meta_src), keep, meta_dir)
+            ms = curl_stream(a.meta_src)
+            try:
+                res = extract(ms, keep, meta_dir)
+                minfo = ms.finish(strict=False)
+            except Exception as e:  # truncated or corrupt metadata stream
+                ms.close()
+                return stop("stopped:metadata_download", f"metadata stream failed: {type(e).__name__}: {e}", 2)
+            finally:
+                ms.close()
+            if minfo["returncode"] != 0:
+                return stop("stopped:metadata_download", f"metadata stream ended with curl exit {minfo['returncode']}: {minfo['stderr'].strip()[-200:]}", 2)
+            streamed += minfo["bytes"]
         else:
             with open(a.meta_src, "rb") as f:
                 res = extract(f, keep, meta_dir)
         log("metadata", res)
         if res["pickles_kept"] != res["logs_wanted"]:
-            write_status(small, final="stopped:metadata_incomplete"); return 2
-    streamed = METADATA_BYTES
+            return stop("stopped:metadata_incomplete", f"kept {res['pickles_kept']} of {res['logs_wanted']} pickles", 2)
 
     # ---- load released model, Step 0
     from ic041.released import load_released
@@ -145,7 +247,7 @@ def main(argv=None):
         log("Step 0", "PASS" if st["pass"] else "FAIL")
         streamed += 2 * a.head_mb * 10**6
         if not st["pass"]:
-            write_status(small, final="stopped:step0_failed", phases_done=done); log("STOP: see small/step0_report.md"); bundle(small, private); return 1
+            return stop("stopped:step0_failed", "see step0_report.md", 1)
         done.append("step0"); write_status(small, phases_done=done)
 
     # ---- pairs
@@ -154,9 +256,9 @@ def main(argv=None):
     recs_all = list(iter_scenes(meta_dir, flt["log_names"], flt["tokens"]))
     tree = REPO / "evidence/hf_navsim_tree.json"
     total, durations, dropped = 0, [], {}
-    for p in sorted(private.glob("pair*_meta.json")):
+    for p in pair_meta_files(private):
         m = json.load(open(p)); total += m["n_scenes"]; durations.append(m["sec_total"]); dropped[m["pair"]] = m["n_dropped_missing_frames"]
-        streamed += pair_bytes(tree, m["pair"]) if tree.exists() and a.base_url == HF else 0
+        streamed += m.get("bytes_streamed") or (pair_bytes(tree, m["pair"]) if tree.exists() and a.base_url == HF else 0)
     stop_reason = None
     for n in range(1, a.max_pairs + 1):
         if total >= a.target_scenes:
@@ -170,10 +272,22 @@ def main(argv=None):
         nb = pair_bytes(tree, n) if tree.exists() and a.base_url == HF else 0
         if streamed + nb > STREAM_LIMIT_BYTES:
             stop_reason = f"stream_limit ({(streamed + nb) / 1e9:.1f} GB > 100 GB)"; break
+        if free_gb(scratch) < a.min_scratch_gb:
+            stop_reason = f"low_scratch ({free_gb(scratch)} GB free in {scratch})"; break
         log(f"pair {n}: start (est {est:.0f}s, left {left:.0f}s)")
-        meta, c1 = run_pair(n, recs_all, rel, private, scratch, a.base_url)
-        streamed += nb; total += meta["n_scenes"]; durations.append(meta["sec_total"]); dropped[n] = meta["n_dropped_missing_frames"]
-        log(f"pair {n}: scenes={meta['n_scenes']} dropped={meta['n_dropped_missing_frames']} pairing={meta['pairing']} sec={meta['sec_total']:.0f}")
+        try:
+            meta, c1 = run_pair(n, recs_all, rel, private, scratch, a.base_url, max_attempts=a.max_attempts, retry_wait=a.retry_wait,
+                                budget_bytes=STREAM_LIMIT_BYTES - streamed)
+        except TruncatedStream as e:
+            streamed += e.bytes_streamed
+            json.dump({"pair": e.pair, "reason": e.reason, "bytes_streamed": e.bytes_streamed, "attempts": e.attempts,
+                       "note": "P1/P2 were not scored: the archives were not verified"}, open(small / f"pair{n:02d}_stream_failure.json", "w"), indent=1, default=str)
+            log(f"pair {n}: {e.reason} after {len(e.attempts)} attempt(s), {e.bytes_streamed} bytes streamed")
+            write_status(small, streamed_gb=round(streamed / 1e9, 1))
+            stop_reason = e.reason; break
+        streamed += meta["bytes_streamed"]; total += meta["n_scenes"]; durations.append(meta["sec_total"]); dropped[n] = meta["n_dropped_missing_frames"]
+        log(f"pair {n}: scenes={meta['n_scenes']} dropped={meta['n_dropped_missing_frames']} attempts={meta['n_attempts']} bytes={meta['bytes_streamed']} "
+            f"pairing={meta['pairing']} sec={meta['sec_total']:.0f}")
         write_status(small, last_pair=n, scenes_total=total, streamed_gb=round(streamed / 1e9, 1), phases_done=done)
         if c1 is not None and not (small / "c1.json").exists():
             run_c1(rel, a, c1, small, private)
@@ -188,14 +302,17 @@ def main(argv=None):
         stop_reason = stop_reason or "max_pairs"
     log("extraction stopped:", stop_reason, "scenes", total)
     write_status(small, scenes_total=total, extraction_stop=stop_reason, streamed_gb=round(streamed / 1e9, 1))
-    if stop_reason and stop_reason.startswith(("pairing_failed", "nonfinite", "c1_failed")):
-        write_status(small, final="stopped:" + stop_reason); bundle(small, private); return 1
+    if stop_reason and stop_reason.startswith(("pairing_failed", "nonfinite", "c1_failed", "truncated_stream")):
+        return stop("stopped:" + stop_reason, stop_reason, 1)
     if total == 0:
-        write_status(small, final="stopped:no_scenes"); bundle(small, private); return 1
+        return stop("stopped:no_scenes", f"no scenes extracted ({stop_reason})", 1)
 
     # ---- manifests, shards, checks
-    finalize(a, small, private, meta_dir, filt, dropped, recs_all)
-    write_status(small, final="complete" if not (stop_reason or "").startswith("time") else f"partial:{stop_reason}")
+    try:
+        finalize(a, small, private, meta_dir, filt, dropped, recs_all, final="complete" if not (stop_reason or "").startswith(("time", "stream_limit", "low_scratch")) else f"partial:{stop_reason}")
+    except Exception as e:  # still return the tarball
+        return stop("failed:finalize", f"{type(e).__name__}: {e}", 1)
+    write_status(small, final="complete" if not (stop_reason or "").startswith(("time", "stream_limit", "low_scratch")) else f"partial:{stop_reason}")
     bundle(small, private)
     log("DONE; small outputs in", small)
     return 0
@@ -217,7 +334,7 @@ def run_c1(rel, a, c1, small: Path, private: Path):
     log("C1", {k: v for k, v in res.items() if k != "tokens"})
 
 
-def finalize(a, small, private, meta_dir, filt, dropped, recs_all):
+def finalize(a, small, private, meta_dir, filt, dropped, recs_all, final="complete"):
     from tools.build_train_manifest import build, write_csv, counts
     paths = set()
     for p in sorted(private.glob("pair*_paths.txt")):
@@ -235,32 +352,23 @@ def finalize(a, small, private, meta_dir, filt, dropped, recs_all):
         os.replace(small / nm, private / nm)  # full manifests (with image paths) stay with the features
     from ic041.data import select_by_tokens, write_shards
     data = load_shards(str(private / "pair*_[0-9][0-9].npz"))
-    sums = []
     for nm, rs in (("train", train), ("val", val)):
         toks = [r["token"] for r in rs]
         d = select_by_tokens(data, toks)
-        for fn in write_shards(d, str(private / nm)):
-            sums.append(f"{file_sha256(fn)}  {Path(fn).name}")
+        write_shards(d, str(private / nm))
         if nm == "train":
             from ic041.checks import c2_token_health
             c2 = c2_token_health(d["tokens"]); json.dump(c2, open(small / "c2.json", "w"), indent=1)
-    for p in sorted(private.glob("pair*_[0-9][0-9].npz")):
-        sums.append(f"{file_sha256(str(p))}  {p.name}")
-    (small / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n")
+    write_sums(small, private)
     from ic041.checks import c3_counts
     c3 = c3_counts(train, val, dropped); json.dump(c3, open(small / "c3.json", "w"), indent=1)
-    c1 = json.load(open(small / "c1.json")) if (small / "c1.json").exists() else {"pass": False, "error": "C1 not run"}
     c2 = json.load(open(small / "c2.json"))
-    lines = ["# Job 1 checks", "",
-             f"- C1 end to end vs cached (max |x|,|y| difference {c1.get('max_abs_diff_xy_m')} m, tolerance 0.01 m): **{'PASS' if c1.get('pass') else 'FAIL'}**",
-             f"- C2 token health (criteria S0-S5 on training tokens, {c2['n_scenes']} scenes): **{'PASS' if c2['pass'] else 'FAIL'}**; criteria {c2['criteria']}",
+    extra = [f"- C2 token health (criteria S1-S5 on training tokens, {c2['n_scenes']} scenes): **{'PASS' if c2['pass'] else 'FAIL'}**; criteria {c2['criteria']}",
              f"- C3 counts: train {c3['train']['scenes']} scenes / {c3['train']['logs']} logs; val {c3['val']['scenes']} scenes / {c3['val']['logs']} logs; "
              f"train-val log overlap {c3['train_val_log_overlap']}; dropped per pair {c3['dropped_scenes_per_pair']}",
-             "- C4 timings: `pairNN_meta.json` (`sec_history`, `sec_total`) and `status.json`."]
-    (small / "checks.md").write_text("\n".join(lines) + "\n")
-    meta = {"checkpoint_sha256": a.ckpt_sha256, "args": {k: v for k, v in vars(a).items()}, "packages": pkg_versions(),
-            "git": {"ic041_repo": git_head(REPO), "drive_jepa": git_head(Path(a.drivejepa_dir)), "navsim": git_head(Path(a.navsim_dir)) if a.navsim_dir else None}}
-    json.dump(meta, open(small / "run_meta.json", "w"), indent=1, default=str)
+             "- C4 timings and bytes: `pairNN_meta.json` (`sec_history`, `sec_total`, `bytes_streamed`, `attempts`) and `status.json`."]
+    write_checks_md(small, private, final, extra)
+    write_run_meta(a, small)
 
 
 def git_head(p: Path):
