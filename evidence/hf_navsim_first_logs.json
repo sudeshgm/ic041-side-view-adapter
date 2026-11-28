@@ -1,0 +1,510 @@
+{
+ "note": "First log directory of every HF navtrain camera archive and the AWS archives, read from the first 400 KB of each archive (HTTP range request). Archives are tar.gz; members are <top>/<log>/<CAM>/<hash>.jpg. Entries with source 'aws_openscene' are the 8 archives of the official AWS release (4 current + 4 history); their listing is informational (not used by the job).",
+ "source_base": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/navsim",
+ "archives": [
+  {
+   "file": "navtrain_current_1.tgz",
+   "first_log": "2021.05.12.19.36.12_veh-35_00005_00204",
+   "top_dir": "navtrain_current_1",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_2.tgz",
+   "first_log": "2021.06.08.12.00.19_veh-35_04422_04725",
+   "top_dir": "navtrain_current_2",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_3.tgz",
+   "first_log": "2021.06.09.11.54.15_veh-12_05414_05511",
+   "top_dir": "navtrain_current_3",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_4.tgz",
+   "first_log": "2021.06.09.14.03.17_veh-12_01883_01955",
+   "top_dir": "navtrain_current_4",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_5.tgz",
+   "first_log": "2021.06.09.17.37.09_veh-12_02239_02313",
+   "top_dir": "navtrain_current_5",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_6.tgz",
+   "first_log": "2021.06.14.13.28.41_veh-12_04903_05107",
+   "top_dir": "navtrain_current_6",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_7.tgz",
+   "first_log": "2021.06.14.18.13.35_veh-26_01150_01320",
+   "top_dir": "navtrain_current_7",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_8.tgz",
+   "first_log": "2021.08.17.16.57.11_veh-08_00354_01167",
+   "top_dir": "navtrain_current_8",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_9.tgz",
+   "first_log": "2021.05.12.19.36.12_veh-35_01179_01278",
+   "top_dir": "navtrain_current_9",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_10.tgz",
+   "first_log": "2021.06.09.12.51.31_veh-35_05024_05275",
+   "top_dir": "navtrain_current_10",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_11.tgz",
+   "first_log": "2021.06.09.17.37.09_veh-12_00016_00140",
+   "top_dir": "navtrain_current_11",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_12.tgz",
+   "first_log": "2021.06.14.14.25.15_veh-26_01236_01585",
+   "top_dir": "navtrain_current_12",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_13.tgz",
+   "first_log": "2021.06.14.18.33.41_veh-35_00573_00643",
+   "top_dir": "navtrain_current_13",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_14.tgz",
+   "first_log": "2021.06.23.16.54.19_veh-35_00016_00755",
+   "top_dir": "navtrain_current_14",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_15.tgz",
+   "first_log": "2021.09.15.15.34.53_veh-28_00512_01084",
+   "top_dir": "navtrain_current_15",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_16.tgz",
+   "first_log": "2021.10.06.13.21.47_veh-28_01755_01829",
+   "top_dir": "navtrain_current_16",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_17.tgz",
+   "first_log": "2021.06.09.14.58.55_veh-35_04047_04349",
+   "top_dir": "navtrain_current_17",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_18.tgz",
+   "first_log": "2021.06.14.13.27.42_veh-35_00005_00123",
+   "top_dir": "navtrain_current_18",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_19.tgz",
+   "first_log": "2021.07.09.01.37.16_veh-26_04815_04878",
+   "top_dir": "navtrain_current_19",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_20.tgz",
+   "first_log": "2021.07.16.16.08.35_veh-35_04744_06051",
+   "top_dir": "navtrain_current_20",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_21.tgz",
+   "first_log": "2021.08.17.13.10.50_veh-08_00313_00564",
+   "top_dir": "navtrain_current_21",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_22.tgz",
+   "first_log": "2021.08.31.13.27.52_veh-40_00186_00414",
+   "top_dir": "navtrain_current_22",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_23.tgz",
+   "first_log": "2021.09.15.14.27.22_veh-39_01281_01346",
+   "top_dir": "navtrain_current_23",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_24.tgz",
+   "first_log": "2021.10.05.08.11.15_veh-50_00360_00426",
+   "top_dir": "navtrain_current_24",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_25.tgz",
+   "first_log": "2021.06.14.14.25.15_veh-26_03592_03664",
+   "top_dir": "navtrain_current_25",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_26.tgz",
+   "first_log": "2021.06.14.18.42.45_veh-12_01253_01334",
+   "top_dir": "navtrain_current_26",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_27.tgz",
+   "first_log": "2021.06.23.18.23.38_veh-26_01769_01925",
+   "top_dir": "navtrain_current_27",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_28.tgz",
+   "first_log": "2021.07.09.23.23.48_veh-26_00054_01295",
+   "top_dir": "navtrain_current_28",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_29.tgz",
+   "first_log": "2021.08.17.14.32.33_veh-08_01072_01231",
+   "top_dir": "navtrain_current_29",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_30.tgz",
+   "first_log": "2021.08.24.20.03.01_veh-45_00269_00428",
+   "top_dir": "navtrain_current_30",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_31.tgz",
+   "first_log": "2021.09.15.13.52.55_veh-39_01385_01446",
+   "top_dir": "navtrain_current_31",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_32.tgz",
+   "first_log": "2021.10.05.06.57.40_veh-50_00485_00624",
+   "top_dir": "navtrain_current_32",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_1.tgz",
+   "first_log": "2021.05.12.19.36.12_veh-35_00215_00405",
+   "top_dir": "navtrain_history_1",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_2.tgz",
+   "first_log": "2021.06.09.14.03.17_veh-12_01094_01213",
+   "top_dir": "navtrain_history_2",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_3.tgz",
+   "first_log": "2021.06.09.20.26.11_veh-35_01227_01514",
+   "top_dir": "navtrain_history_3",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_4.tgz",
+   "first_log": "2021.06.14.16.48.02_veh-12_03091_03461",
+   "top_dir": "navtrain_history_4",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_5.tgz",
+   "first_log": "2021.06.14.19.22.11_veh-38_02051_02264",
+   "top_dir": "navtrain_history_5",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_6.tgz",
+   "first_log": "2021.08.17.13.15.12_veh-45_00168_00302",
+   "top_dir": "navtrain_history_6",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_7.tgz",
+   "first_log": "2021.08.31.18.15.54_veh-40_00579_00980",
+   "top_dir": "navtrain_history_7",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_8.tgz",
+   "first_log": "2021.10.05.04.38.41_veh-50_00753_00956",
+   "top_dir": "navtrain_history_8",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_9.tgz",
+   "first_log": "2021.05.12.19.36.12_veh-35_00005_00204",
+   "top_dir": "navtrain_history_9",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_10.tgz",
+   "first_log": "2021.06.09.12.51.31_veh-35_03869_04221",
+   "top_dir": "navtrain_history_10",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_11.tgz",
+   "first_log": "2021.06.09.20.26.11_veh-35_00970_01216",
+   "top_dir": "navtrain_history_11",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_12.tgz",
+   "first_log": "2021.06.14.18.13.35_veh-26_02033_02313",
+   "top_dir": "navtrain_history_12",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_13.tgz",
+   "first_log": "2021.07.09.17.06.37_veh-35_05026_05593",
+   "top_dir": "navtrain_history_13",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_14.tgz",
+   "first_log": "2021.08.17.16.48.45_veh-43_02070_02652",
+   "top_dir": "navtrain_history_14",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_15.tgz",
+   "first_log": "2021.09.15.13.16.40_veh-28_02198_02321",
+   "top_dir": "navtrain_history_15",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_16.tgz",
+   "first_log": "2021.10.05.06.31.40_veh-52_00005_00342",
+   "top_dir": "navtrain_history_16",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_17.tgz",
+   "first_log": "2021.05.12.19.36.12_veh-35_00416_00557",
+   "top_dir": "navtrain_history_17",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_18.tgz",
+   "first_log": "2021.06.09.12.51.31_veh-35_04435_04593",
+   "top_dir": "navtrain_history_18",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_19.tgz",
+   "first_log": "2021.06.14.11.44.56_veh-35_00059_00410",
+   "top_dir": "navtrain_history_19",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_20.tgz",
+   "first_log": "2021.06.14.16.48.02_veh-12_04492_04604",
+   "top_dir": "navtrain_history_20",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_21.tgz",
+   "first_log": "2021.06.23.20.00.35_veh-35_00016_00119",
+   "top_dir": "navtrain_history_21",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_22.tgz",
+   "first_log": "2021.08.17.13.10.50_veh-08_00122_00295",
+   "top_dir": "navtrain_history_22",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_23.tgz",
+   "first_log": "2021.08.31.16.37.21_veh-40_01405_01642",
+   "top_dir": "navtrain_history_23",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_24.tgz",
+   "first_log": "2021.10.05.07.10.04_veh-52_00418_00563",
+   "top_dir": "navtrain_history_24",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_25.tgz",
+   "first_log": "2021.05.12.19.36.12_veh-35_01945_02065",
+   "top_dir": "navtrain_history_25",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_26.tgz",
+   "first_log": "2021.06.09.14.50.36_veh-26_01782_02044",
+   "top_dir": "navtrain_history_26",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_27.tgz",
+   "first_log": "2021.06.14.13.28.41_veh-12_00169_00783",
+   "top_dir": "navtrain_history_27",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_28.tgz",
+   "first_log": "2021.06.14.18.33.41_veh-35_02339_02447",
+   "top_dir": "navtrain_history_28",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_29.tgz",
+   "first_log": "2021.07.09.02.42.50_veh-35_00038_02629",
+   "top_dir": "navtrain_history_29",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_30.tgz",
+   "first_log": "2021.08.09.17.55.59_veh-28_01065_01167",
+   "top_dir": "navtrain_history_30",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_31.tgz",
+   "first_log": "2021.08.24.20.03.01_veh-45_00269_00428",
+   "top_dir": "navtrain_history_31",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_history_32.tgz",
+   "first_log": "2021.10.05.04.38.41_veh-50_00014_00429",
+   "top_dir": "navtrain_history_32",
+   "range_bytes": 400000,
+   "source": "hf"
+  },
+  {
+   "file": "navtrain_current_1.tgz",
+   "first_log": "2021.05.12.19.36.12_veh-35_00005_00204",
+   "top_dir": "current_split_1",
+   "range_bytes": 400000,
+   "source": "aws_openscene"
+  },
+  {
+   "file": "navtrain_current_2.tgz",
+   "first_log": "2021.06.09.14.58.55_veh-35_01785_01883",
+   "top_dir": "current_split_2",
+   "range_bytes": 400000,
+   "source": "aws_openscene"
+  },
+  {
+   "file": "navtrain_current_3.tgz",
+   "first_log": "2021.06.09.14.58.55_veh-35_04047_04349",
+   "top_dir": "current_split_3",
+   "range_bytes": 400000,
+   "source": "aws_openscene"
+  },
+  {
+   "file": "navtrain_current_4.tgz",
+   "first_log": "2021.06.14.14.25.15_veh-26_03592_03664",
+   "top_dir": "current_split_4",
+   "range_bytes": 400000,
+   "source": "aws_openscene"
+  },
+  {
+   "file": "navtrain_history_1.tgz",
+   "first_log": "2021.06.09.17.37.09_veh-12_04489_04816",
+   "top_dir": "history_split_1",
+   "range_bytes": 400000,
+   "source": "aws_openscene"
+  },
+  {
+   "file": "navtrain_history_2.tgz",
+   "first_log": "2021.06.14.18.42.45_veh-12_00789_00920",
+   "top_dir": "history_split_2",
+   "range_bytes": 400000,
+   "source": "aws_openscene"
+  },
+  {
+   "file": "navtrain_history_3.tgz",
+   "first_log": "2021.08.31.13.27.52_veh-40_01615_01687",
+   "top_dir": "history_split_3",
+   "range_bytes": 400000,
+   "source": "aws_openscene"
+  },
+  {
+   "file": "navtrain_history_4.tgz",
+   "first_log": "2021.06.14.14.25.15_veh-26_03871_03953",
+   "top_dir": "history_split_4",
+   "range_bytes": 400000,
+   "source": "aws_openscene"
+  }
+ ]
+}
