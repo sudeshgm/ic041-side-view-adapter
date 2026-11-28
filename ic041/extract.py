@@ -68,7 +68,8 @@ def store_history(fileobj, records: Sequence[dict], store: FrameStore, max_bytes
 
 
 def encode_current(fileobj, records: Sequence[dict], store: FrameStore,
-                   encode_fn: Callable[[np.ndarray], np.ndarray], batch: int = 16) -> Tuple[Dict[Tuple[int, int], np.ndarray], Dict]:
+                   encode_fn: Callable[[np.ndarray], np.ndarray], batch: int = 16,
+                   clip_hook: Optional[Callable[[int, int, np.ndarray], None]] = None) -> Tuple[Dict[Tuple[int, int], np.ndarray], Dict]:
     """Stream the current archive; returns ({(scene_idx, view_idx): tokens[128,256] fp16}, inventory)."""
     by_path: Dict[str, List[Tuple[int, int]]] = {}
     for i, r in enumerate(records):
@@ -91,7 +92,10 @@ def encode_current(fileobj, records: Sequence[dict], store: FrameStore,
         cur = crop_resize(decode_rgb(data))
         for (i, v) in by_path[rp]:
             prev = store.get(records[i][f"path_{VIEWS[v]}_prev"])
-            pend_keys.append((i, v)); pend_clips.append(to_model_input(prev, cur))
+            clip = to_model_input(prev, cur)
+            if clip_hook is not None:
+                clip_hook(i, v, clip)
+            pend_keys.append((i, v)); pend_clips.append(clip)
             if len(pend_clips) >= batch:
                 flush()
 
