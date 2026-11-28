@@ -1,56 +1,79 @@
-# GPU job 1: frozen-encoder token features for the training and validation subsets
+# GPU job 1: frozen-encoder token features for the training and validation subsets (Kaggle notebook recipe)
 
-**Why GPU:** the released V-JEPA ViT-L encoder runs on 3 views × 2 frames per scene (≈ 120k image passes for 20k scenes). **Inference only; nothing is trained.** If the environment's limits prevent a step from finishing, stop after writing partial outputs and report.
-**Pre-registration:** `PREREG_DRAFT.md` (draft). This job resolves its **[VERIFY]** items. Its outputs contain no evaluation result.
-**Code:** `ic041/extract.py`, `ic041/archive.py`, `ic041/preprocess.py`, `tools/extract_features.py`, `tools/build_train_manifest.py` (unit-tested on CPU on synthetic archives; the released-model construction and the encoder forward have **not** been run yet, which is what Step 0 settles).
+**What it does.** Runs inference only (nothing is trained) with the released Drive-JEPA perception-free checkpoint: Step 0 checks, then, one archive pair at a time, front/left/right (F0, L0, R0) token features for the training and validation subsets of the pre-registration (`PREREG_DRAFT.md` §5), manifests, and checks C1–C3. It settles two **[VERIFY]** items by explicit criteria: *side crops* (S1–S5) and *pairing* (P1–P2), both defined in `ic041/stepchecks.py` and `PREREG_DRAFT.md`. Its outputs contain no evaluation result of any arm.
+**Compute.** Free Kaggle notebook only: one T4 GPU (16 GB), internet on, $0. OpenScene data is streamed (about 7 GB of metadata plus archive pairs 1, 2, … read once, ≈ 74 GB for pairs 1–7); nothing large is kept except the features (≈ 4.3 GB per 22k scenes, twice when the shards are re-cut, ≈ 9 GB in total).
+**Code.** `tools/run_job1.py` (this notebook's single entry point) calls `tools/step0_checks.py`, `tools/extract_features.py`, `tools/fetch_navtrain_meta.py`, `tools/build_train_manifest.py` and the `ic041/` package. Everything except the real encoder forward and the real network streams was tested on CPU with a tiny stand-in encoder, a fake checkpoint, and synthetic metadata and archives (`tests/test_job1_pipeline.py`, 9 tests: Step 0, per-pair pairing record, C1, resume, time stop, pairing stop, no-GPU refusal).
 
-## Environment
-Single T4 GPU (16 GB), ≥ 4 CPU cores, internet on, ≥ 25 GB local scratch (temporary frames ≈ 4–8 GB per archive pair, outputs ≈ 5 GB), a session that can run for several hours and be resumed (each archive pair is independent and writes its own shards). Keep the image's torch. Install only what the code imports: `timm`, `einops`, `opencv-python-headless`, `pillow`, `pyyaml`, `scipy`, `numpy`. NAVSIM and nuPlan are **not** needed for this job. Clone the pinned code:
+## Notebook settings (before the first run)
+- Accelerator: **GPU T4** (one GPU is used even if "T4 x2" is offered). Internet: **On**. Visibility: **Private** (features are licence-restricted, non-commercial; they stay in the notebook's private output and are never copied elsewhere).
+- Run with **Save Version → Save & Run All (Commit)** so the run continues unattended and its `/kaggle/working` output is kept. An interactive session loses its files when it ends.
+- Read the session length and GPU quota shown by the Kaggle page (Kaggle documents 12 h per session, 20 GB of `/kaggle/working`, and a weekly GPU quota of about 30 h; the page shows the live numbers) and pass the session length minus a margin as `SESSION_SECONDS` below. The notebook prints its own report at the start (cell 2) and stops cleanly before the limit.
+
+## Cells
+
+**Cell 1: code and dependencies** (pinned commits; NAVSIM supplies only the scene-filter YAML; neither NAVSIM nor nuPlan is imported)
 ```bash
-git clone https://github.com/linhanwang/Drive-JEPA && git -C Drive-JEPA checkout 548bb8215e3aae18e162a0f12f1ba83b4d3eb57e
-git clone https://github.com/autonomousvision/navsim && git -C navsim checkout 0a380a9063d7162ec93d0f51e9990ebac585f720   # scene-filter YAMLs only
-git clone -b cpu-agent https://github.com/sudeshgm/ic041-side-view-adapter   # this repository: tools and ic041/ package
-python -c "import torch;print(torch.__version__, torch.version.cuda)"
+%%bash
+set -e
+pip -q install einops timm pytest pyyaml opencv-python-headless
+mkdir -p /kaggle/working/code && cd /kaggle/working/code
+git clone -q https://github.com/linhanwang/Drive-JEPA && git -C Drive-JEPA checkout -q 548bb8215e3aae18e162a0f12f1ba83b4d3eb57e
+git clone -q https://github.com/autonomousvision/navsim && git -C navsim checkout -q 0a380a9063d7162ec93d0f51e9990ebac585f720
+git clone -q -b cpu-agent https://github.com/sudeshgm/ic041-side-view-adapter ic041
+git -C ic041 rev-parse HEAD
 ```
-The scene filters are `navsim/navsim/planning/script/config/common/train_test_split/scene_filter/navtrain.yaml` (1,192 logs, 103,288 tokens; identical to Drive-JEPA's copy).
 
-## Inputs (all public, no login)
-- Checkpoint: `https://huggingface.co/datasets/LinhanWang/Drive-JEPA/resolve/main/drive_jepa_perception_free_agent_vitl.ckpt`, 3,720,285,081 B, SHA-256 `982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237`. Verify the hash. It contains the **fine-tuned encoder** (292 `image_encoder.*` tensors), `image_fc` and the planner (396 tensors in total; names and shapes in `evidence/released_ckpt_state_dict_shapes.json`).
-- **Encoder construction.** The pinned `init_module` calls `torch.load(pretrain_pt_path)` (the 5.13 GB `vitl_merge_3dataset_e50.pt`) unconditionally, so the released agent cannot be built without that file. It is **not needed**: `tools/extract_features.py::build_released_model` builds the same network with the same constructor call as `init_module` (`vision_transformer.vit_large(input_size=(256, 512), num_frames=2, patch_size=16, tubelet_size=2, uniform_power=True, use_rope=True, …)`), then loads every `image_encoder.*` tensor from the released checkpoint with `strict=True`. Key names and shapes were checked against the checkpoint header (`tests/test_released_ckpt_layout.py`). The weights are the released ones; no other encoder is substituted.
-- Training-subset camera archives, **pairs (current_n, history_n)**. Two equivalent layouts exist (same logs, different granularity):
-  - Hugging Face, 32 pairs: `https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/navsim/navtrain_{current,history}_{n}.tgz` (n = 1…32, 4.5–28.6 GB / 2.2–15.9 GB; sizes in `DATA.md`). **Use this layout.** A pair is 8–25 GB, so a failed pair loses little.
-  - AWS, 4 pairs: `https://s3.eu-central-1.amazonaws.com/avg-projects-2/navsim/navtrain_{current,history}_{1..4}.tgz` (54.5 GB / 29.5 GB for n = 1). A temporary store of previous frames for one AWS pair would be ≈ 30 GB, which does not fit a small scratch disk.
-  Both support HTTP range requests. Member names are `<top>/<log>/<CAM>/<hash>.jpg` (top = `navtrain_current_n`, `current_split_n`, …); the metadata path is `<log>/<CAM>/<hash>.jpg`.
-- `https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_metadata_trainval.tgz` (7,052,210,642 B): stream once with `tools/fetch_navtrain_meta.py` (keeps only the per-log pickles of the 1,192 navtrain logs, `meta_datas/trainval/<log>.pkl`, in a local folder; the same tool was run on the 476 MB test metadata and kept 136 of 147 pickles).
+**Cell 2: environment report** (internet, GPU, disk, memory, session budget; written to `env_report.json` by the orchestrator too, which refuses to continue if internet is off, no GPU is visible, or less than 15 GB of disk is free)
+```python
+import sys, json; sys.path.insert(0, "/kaggle/working/code/ic041")
+from ic041.envinfo import env_report
+SESSION_SECONDS = 9 * 3600          # set to the session length shown by the page minus a margin
+print(json.dumps(env_report(session_seconds=SESSION_SECONDS), indent=1))
+```
 
-## Step 0: checks (≤ 30 min, no feature files). Stop and report if any answer is "no".
-1. **Encoder.** Build the encoder as above on the GPU, `strict=True` load, run one random clip `[1, 3, 2, 256, 512]`: output must be `[1, 512, 1024]`, finite. Report the parameter count (expect 303,885,312).
-2. **Archive layout.** Stream the first ≈ 200 MB of `navtrain_current_n` and `navtrain_history_n` for the first pair (`curl -r`, `ic041.archive.scan`; a truncated stream is expected). Report the member naming scheme, that `CAM_F0`, `CAM_L0`, `CAM_R0` exist in **both** archives, and the image size (expected 1920×1080). The first logs of the two archives of a pair have been seen to differ (member order is not aligned), so the order cannot be used to pair them.
-3. **Metadata.** Build the scene list for the navtrain filter from the per-log pickles (`ic041.scene_meta.iter_scenes`, no sensors). Report the number of scenes found (expected 103,288) and, for 20 random tokens, that the path strings have the expected form.
-4. **Side-crop sanity** (resolves **[VERIFY] side crops**): on 8 scenes already decoded in item 2, encode F0, L0 and R0 clips and report per-view token statistics after `image_fc` (mean, per-channel SD, finite fraction, SD ratio side/front, cosine of the L0 and R0 token means).
-5. **Preprocessing identity.** `tests/test_archive_preprocess.py` must pass in the environment.
-6. Write `out/step0_report.md`. Continue only if all items pass.
+**Cell 3: run (and resume).** Re-running the same cell resumes: finished phases and finished archive pairs are skipped. In a **new** session, add the earlier version's output as an input (Add Input → Notebook Output) and set `RESUME` to its `job1` folder.
+```python
+import subprocess, os
+RESUME = ""    # e.g. "/kaggle/input/<earlier-notebook-slug>/job1"; empty on the first run
+C = "/kaggle/working/code"
+cmd = ["python", f"{C}/ic041/tools/run_job1.py", "--work", "/kaggle/working/job1",
+       "--drivejepa-dir", f"{C}/Drive-JEPA", "--navsim-dir", f"{C}/navsim",
+       "--session-seconds", str(SESSION_SECONDS), "--target-scenes", "24000", "--max-pairs", "12"]
+if RESUME: cmd += ["--resume-from", RESUME]
+subprocess.run(cmd, check=False)     # progress is also written to job1/small/log.txt and status.json
+```
 
-## Step 1: archive pairs, in ascending n
-For n = 1, 2, … run `tools/extract_features.py --pair n …` (one process per pair; skip pairs whose `out/pairNN_meta.json` exists; each pair writes its own shards). Stop after the pair at which the **cumulative number of complete scenes** (all six frames found, three views encoded) reaches ≥ 22,000, or after n = 12, or at a stop condition. For each pair the driver:
-1. streams `history_n` once and stores the previous frames (`t−1`, window index 2) of every navtrain scene as 256×512×3 uint8 (decoded at full size, `image[28:-28]`, `cv2.resize(·, (512, 256))`, identical to the released front-only path for F0; the same call for L0/R0 with the full width) in a temporary raw store;
-2. streams `current_n` once; each needed current frame is encoded immediately with its stored previous frame as a 2-frame clip (previous, current; ImageNet normalisation; fp16 autocast; `eval`, `no_grad`); the 16×32 token grid is 2×2-average-pooled to 8×16 and passed through `image_fc` (1024→256). Per view: fp16 `[128, 256]`;
-3. drops (and counts) scenes that lack any of the six frames; nothing is interpolated or reused from another scene;
-4. writes shards of up to 1,000 scenes `out/pairNN_KK.npz` with keys `tokens` (N,3,128,256 fp16; order F0, L0, R0), `status` (N,8: driving command one-hot [left, straight, right, unknown], ego velocity xy, ego acceleration xy), `gt` (N,8,3 future poses in the current ego frame), `front_traj` (N,8,3: released planner run in fp32 on the cached F0 tokens), `ego_pose` (N,3 global x, y, yaw), `token`, `log_name`, `map_location`; plus `pairNN_meta.json` (counts of members, logs, hits, dropped scenes, seconds);
-5. then deletes the temporary store.
-**[VERIFY] pairing is answered by the counts**: for every pair report the number of logs seen in `history_n`, in `current_n`, and in both, and the number of complete scenes. If the logs of `current_n` and `history_n` do not overlap (< 90% of the logs of `current_n` appear in `history_n`), stop after that pair and report; do not try other pairings.
+**Cell 4: show the small outputs**
+```bash
+%%bash
+cd /kaggle/working/job1/small && cat status.txt && cat checks.md && sed -n 1,40p step0_report.md && ls -la small_outputs.tar.gz
+```
 
-## Step 2: manifests (CPU, after Step 1)
-`python tools/build_train_manifest.py --meta-dir … --filter-yaml navtrain.yaml --available-paths <concatenated out/pair*_paths.txt> --out-dir out` applies pre-registration §5 (sort by SHA-256(token + "ic041"); logs with SHA-256(log) mod 10 = 0 are validation logs; first 20,000 training and 2,000 validation scenes of the candidates). Then `python tools/select_shards.py --shards 'out/pair*_[0-9][0-9].npz' --manifest-train out/manifest_train.csv --manifest-val out/manifest_val.csv --out-dir out` cuts `train_*.npz` and `val_*.npz` (values unchanged) and writes `SHA256SUMS.txt`.
+## What the orchestrator does (`tools/run_job1.py`)
+1. **Environment.** Writes `env_report.json` (internet to Hugging Face and GitHub, GPU name/memory, disk, RAM, session budget). Stops with `status.json: final = stopped:no_internet | no_gpu | low_disk` if a requirement is missing.
+2. **Checkpoint.** Downloads `drive_jepa_perception_free_agent_vitl.ckpt` (3,720,285,081 B) from `https://huggingface.co/datasets/LinhanWang/Drive-JEPA/resolve/main/` and verifies SHA-256 `982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237` (stop on mismatch). The released encoder (292 `image_encoder.*` tensors, fine-tuned inside the checkpoint), `image_fc` and the planner (396 tensors) are loaded with `strict=True`. The encoder is built with the same constructor call as the pinned `init_module`, without the separate 5.13 GB initialisation file, which `init_module` would otherwise load unconditionally and which is not needed once the released weights are loaded (`ic041/released.py`).
+3. **Metadata.** Streams `openscene_metadata_trainval.tgz` (7,052,210,642 B) once and keeps the pickles of the 1,192 navtrain logs (`tools/fetch_navtrain_meta.py`).
+4. **Step 0** (`tools/step0_checks.py`; stops and reports if any item fails; writes `step0_report.md` and `step0_stats.json`):
+   - item 1, encoder: loads, output `[1,512,1024]` finite, 303,885,312 parameters, tokens `[1,128,256]`;
+   - item 2, archive layout: first ≈ 300 MB (`--head-mb`) of `navtrain_current_1` and `navtrain_history_1`: `CAM_F0/L0/R0` present in both, images 1080×1920;
+   - item 3, metadata: 103,288 scenes found, 20 random scenes have well-formed F0/L0/R0 paths at t and t−1;
+   - item 4, **side-crop token statistics** on 8 real scenes: criteria S1–S5 (below). If the two archive heads do not share enough consecutive frames, static clips (the same frame at t−1 and t) are used and the report says so (`static_clip_fallback`);
+   - item 5, `tests/test_archive_preprocess.py` passes, including bit-identity with the upstream front-view preprocessing.
+5. **Archive pairs n = 1, 2, …** (`tools/extract_features.py::run_pair`): stream `history_n` once and keep the previous frames (256×512×3 uint8) in a temporary store under `/kaggle/temp`; stream `current_n` once and encode each needed frame at once with its previous frame as a 2-frame clip (ImageNet normalisation, fp16 autocast, eval, no_grad; 2×2 average pooling; `image_fc`); scenes lacking any of the six frames are dropped and counted; write `pairNN_KK.npz` shards (keys `tokens` N×3×128×256 fp16 in the order F0, L0, R0; `status`, `gt`, `front_traj`, `ego_pose`, `token`, `log_name`, `map_location`), `pairNN_meta.json` (written last, it marks the pair as finished) and `pairNN_paths.txt`. The pairing record (logs in `current_n`, in `history_n`, in both, complete scenes) is evaluated against P1–P2.
+   After the first pair, **C1** runs on 64 scenes (`ic041/checks.py`): the pinned `DriveJEPAModel` (encoder in fp32, `nuplan` and the NAVSIM enum stubbed, `init_module` replaced by the encoder above, the released tensors loaded with `strict=True`) is fed the raw preprocessed clips and compared with the cached-F0-token path.
+   Before each pair the orchestrator checks the time left (estimate from the slowest finished pair, ×1.25, plus a 30 min reserve) and the streamed volume (limit 100 GB including metadata) and stops with a reason if either would be exceeded. It stops after a pair at which the cumulative number of complete scenes reaches 24,000 (so that ≈ 20,000 training and ≈ 2,000 validation scenes exist after the log-based split), or after n = 12.
+6. **Manifests and checks.** Applies pre-registration §5 (sort by SHA-256(token + "ic041"); logs with SHA-256(log) mod 10 = 0 are validation logs; first 20,000 training and 2,000 validation scenes of the candidates), cuts `train_KK.npz` and `val_KK.npz`, computes C2 (token health on the first 2,000 training scenes, same criteria S1–S5) and C3 (counts), `SHA256SUMS.txt`, `run_meta.json`, `checks.md`, and bundles the small outputs.
 
-## Step 3: checks written to `out/checks.md`
-- C1: cached-path trajectory vs the released model code path on 16 scenes from raw images. Run the pinned `DriveJEPAModel` (`navsim_v1/navsim/agents/drive_jepa_perception_free/drive_jepa_model.py`, with `nuplan`/`navsim.common.enums` imports stubbed and `init_module` replaced by a function returning the encoder built in Step 0), load the checkpoint, feed the raw preprocessed clips, and compare with the trajectory from `ic041.planner.PlannerCore` applied to the cached F0 tokens: max abs difference (must be ≤ 1e-2 m; fp16 encoder).
-- C2: fraction of tokens non-finite (must be 0), per-view mean/SD, mean cosine similarity between L0 and R0 token means (must be < 0.99).
-- C3: counts of train/val scenes, number of distinct logs and map locations, maximum and minimum frame timestamps, and per pair the dropped-scene counts.
-- C4: wall time per step, bytes streamed per archive.
+## Pass/fail criteria (fixed before any real token is seen)
+**[VERIFY] side crops: resolved iff all hold on ≥ 6 scenes.** S1 every token of F0, L0, R0 is finite. S2 for each side view the median over the 256 channels of SD_side/SD_front is in [0.1, 10]. S3 at least 90% of channels have that ratio in [0.1, 10]. S4 mean over scenes of cos(mean L0 token, mean R0 token) < 0.99. S5 the SD across scenes of the per-scene mean token (median over channels) exceeds 1e-3 × the median per-channel token SD of the same view.
+**[VERIFY] pairing: resolved iff for every pair processed** P1 ≥ 90% of the logs seen in `current_n` are also seen in `history_n`, and P2 the number of complete scenes ≥ 0.5 × the number of navtrain-filter scenes in the logs seen in both.
+**Cache fidelity (V1/C1):** maximum |x| and |y| difference ≤ 1e-2 m on 64 scenes, all outputs finite; the heading difference (rad) is reported.
+**Stops** (partial outputs kept, `status.json` names the reason): Step 0 fails; checkpoint hash differs; P1 or P2 fails; C1 fails; any non-finite token; streamed volume would exceed 100 GB; time left is below the next pair's estimate plus the reserve; no GPU/internet/disk.
 
-## Outputs
-Keep `train_*.npz`, `val_*.npz` (≈ 196 KB per scene; ≈ 4.3 GB for 22k scenes) as a **private** output/dataset for the later jobs (never public; licence-restricted). Bring back to the repository's working area only (≤ 20 MB in total): `step0_report.md`, manifests, counts JSON, `SHA256SUMS.txt` (a SHA-256 per shard), `checks.md`, `run_meta.json` (every package version, checkpoint hash, code commits), `status.txt`, logs, and the first shard truncated to 64 scenes (`sample_64.npz`) for unit tests.
+## Files
+**Private (stay in the notebook's `/kaggle/working/job1/private/`, never copied elsewhere; licence-restricted):** `pairNN_KK.npz`, `train_KK.npz`, `val_KK.npz` (≈ 196 KB per scene), `manifest_train.csv`, `manifest_val.csv` (with image paths), `pairNN_paths.txt`.
+**Small outputs that come back (≤ 20 MB, one file `job1/small/small_outputs.tar.gz`, also present individually in `job1/small/`):** `env_report.json`, `step0_report.md`, `step0_stats.json`, `c1.json`, `c2.json`, `c3.json`, `checks.md`, `manifest_counts.json`, `manifest_train_tokens.csv`, `manifest_val_tokens.csv` (token, log, timestamp, map; no paths), `SHA256SUMS.txt` (a SHA-256 for every shard), `ckpt_sha256.txt`, `run_meta.json` (package versions, checkpoint hash, git commits, arguments), `status.json`, `status.txt`, `log.txt`, and every `pairNN_meta.json` (counts, pairing record, timings). Download the tarball from the notebook's Output tab: the notebook cannot push to GitHub.
+The statistics files contain aggregates only. Commit `step0_stats.json`, `c1.json`, `c2.json`, `c3.json`, `manifest_counts.json` and `SHA256SUMS.txt` to the repository after reading them; do not commit shards.
 
-## Stop conditions
-Stop and report (keep partial outputs) if: any Step 0 item fails; the checkpoint hash differs; the combined streamed volume exceeds 100 GB; the wall clock exceeds 5 h per session; C1 max abs difference > 1e-2 m; any non-finite token. Every download uses `--connect-timeout 30 --retry 3`; the driver runs under a wall-clock `timeout` and writes `out/status.txt` after every pair.
+## After the run
+Read `checks.md` and `step0_report.md`. If every item passes, both [VERIFY] items are resolved by their criteria and the pre-registration can be frozen (after V0–V2 per `PREP_STEPS.md`). If any item fails, revise the draft before freezing; do not tune the criteria.

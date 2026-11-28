@@ -4,7 +4,7 @@ Each job is a self-contained specification: inputs, pinned versions, steps, stop
 
 | Spec | What | Est. T4 time (estimate) |
 |---|---|---|
-| `extract_features_train.md` | Job 1: Step 0 checks, then frozen-encoder token features (front, left, right) for the 20k-scene training subset and the 2k validation subset, one archive pair at a time (resumable) | ≈ 1–2 T4-h of GPU time; wall time is stream-limited (about 75–100 GB read) |
+| `extract_features_train.md` | Job 1: Step 0 checks, then frozen-encoder token features (front, left, right) for the 20k-scene training subset and the 2k validation subset, one archive pair at a time (resumable). Self-contained free-Kaggle notebook recipe with one entry point, `tools/run_job1.py` | ≈ 1–2 T4-h of GPU time; wall time is stream-limited (about 75–100 GB read) |
 | (to be written) | Job 2: navtest token features and A0 trajectories | ≈ 1.5–2.5 T4-h |
 | (to be written) | Job 3: arm training on cached features (A1–A5, seeds) | ≈ 2–5 T4-h |
 
@@ -12,5 +12,5 @@ Pre-registration: `PREREG_DRAFT.md` (draft; the frozen file and its hash will be
 
 ## Rules for all jobs
 - Raw OpenScene images and per-scene features are licence-restricted (non-commercial). Keep them in private storage of the compute environment and **never commit them**. Only manifests, checksums, logs and aggregate scores come back.
-- Record every package version, every checkpoint SHA-256 and the exact commit of each cloned repository in `out/run_meta.json`.
+- Per-scene features stay in the notebook's private output; only the small files named in each spec (stats JSON, counts, checksums, logs) are copied back. Record every package version, every checkpoint SHA-256 and the exact commit of each cloned repository in `out/run_meta.json`.
 - Every download uses `--connect-timeout 30 --retry 3`, and the whole driver runs under a wall-clock `timeout`. Write partial outputs and `out/status.txt` incrementally so that a cancelled session keeps finished shards.

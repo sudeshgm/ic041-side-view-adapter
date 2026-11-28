@@ -13,3 +13,4 @@ timm==1.0.31   # imported by the pinned V-JEPA code (needs torchvision at import
 # Extraction job (GPU image): keep the image's torch / torchvision; install einops, timm, opencv-python-headless, pillow, pyyaml, scipy, numpy.
 # The released training environment (not used here) is Python 3.9 with torch==2.1.0, torchvision==0.16.0 (cu121).
 # Pinned source commits: Drive-JEPA 548bb8215e3aae18e162a0f12f1ba83b4d3eb57e, NAVSIM 0a380a9063d7162ec93d0f51e9990ebac585f720.
+# Kaggle notebook (job 1): 'pip install einops timm pytest pyyaml opencv-python-headless' on top of the image's torch; the exact versions used are recorded in run_meta.json of the run.
