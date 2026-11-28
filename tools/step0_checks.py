@@ -39,8 +39,11 @@ def item1_encoder(rel, arch):
     return r
 
 
-def item2_archives(base_url, pair, head_bytes, opener):
-    """Scan the first ``head_bytes`` of current_n and history_n. Returns (result, frames {archive: {relpath: bytes}})."""
+def item2_archives(base_url, pair, head_bytes, opener, head_fn=None):
+    """Scan the first ``head_bytes`` of current_n and history_n. Also reads the server's size for each archive (HEAD), which
+    the pair extraction later needs for its verification. Returns (result, frames {archive: {relpath: bytes}})."""
+    from ic041.netstream import head_info
+    head_fn = head_fn or head_info
     res, jpgs = {"pair": pair, "head_bytes": head_bytes}, {}
     ok = True
     for name in ("current", "history"):
@@ -48,18 +51,29 @@ def item2_archives(base_url, pair, head_bytes, opener):
         def handler(rp, data, got=got):
             if "/CAM_F0/" in rp or "/CAM_L0/" in rp or "/CAM_R0/" in rp:
                 got[rp] = data
-        inv = scan(opener(f"{base_url}/navtrain_{name}_{pair}.tgz", head_bytes), None, handler)
+        url = f"{base_url}/navtrain_{name}_{pair}.tgz"
+        stream = opener(url, head_bytes)
+        try:
+            inv = scan(stream, None, handler)
+        finally:
+            if hasattr(stream, "close"):
+                stream.close()
+        try:
+            h = head_fn(url)
+        except Exception as e:
+            h = {"size": None, "sha256": None, "error": str(e)}
         cams = inv["camera_counts"]
         sizes = {}
         for rp, data in list(got.items())[:3]:
             im = decode_rgb(data); sizes[rp.split("/")[1]] = list(im.shape[:2])
         res[name] = {"n_members": inv["n_members"], "logs_seen": inv["logs"][:5], "n_logs_seen": len(inv["logs"]), "camera_counts": cams,
                      "has_F0_L0_R0": all(c in cams for c in ("CAM_F0", "CAM_L0", "CAM_R0")), "image_hw_examples": sizes,
-                     "truncated_stream_expected": inv["truncated"]}
-        ok &= res[name]["has_F0_L0_R0"] and all(hw == [1080, 1920] for hw in sizes.values()) and len(sizes) > 0
+                     "truncated_stream_expected": inv["truncated"], "archive_size_bytes": h.get("size"),
+                     "published_sha256_available": h.get("sha256") is not None, "head_error": h.get("error")}
+        ok &= res[name]["has_F0_L0_R0"] and all(hw == [1080, 1920] for hw in sizes.values()) and len(sizes) > 0 and h.get("size") is not None
         jpgs[name] = got
     res["pass"] = bool(ok)
-    res["criteria"] = "CAM_F0, CAM_L0, CAM_R0 present in both archives; sampled images are 1080x1920"
+    res["criteria"] = "CAM_F0, CAM_L0, CAM_R0 present in both archives; sampled images are 1080x1920; the server reports each archive's size"
     return res, jpgs
 
 
