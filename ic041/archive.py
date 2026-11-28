@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import tarfile
+import zlib
 from typing import Callable, Dict, Iterable, Iterator, Optional, Set, Tuple
 
 
@@ -38,7 +39,7 @@ def scan(fileobj, needed: Optional[Set[str]] = None, handler: Optional[Callable[
                 if handler is not None:
                     handler(rp, data)
                 hits += 1
-    except (tarfile.ReadError, EOFError, OSError):
+    except (tarfile.ReadError, EOFError, OSError, zlib.error):
         truncated = True
     return {"n_members": n_members, "logs": sorted(logs), "files_per_log": logs, "camera_counts": cams, "hits": hits,
             "truncated": truncated}

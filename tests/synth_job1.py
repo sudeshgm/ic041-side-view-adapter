@@ -75,3 +75,62 @@ def make_world(root: Path, n_logs=12, n_frames=20, shuffle_archive_order=False):
             p = meta / f"{log}.pkl" if log != "not_navtrain" else meta / "log0.pkl"
             ti = tarfile.TarInfo(f"openscene-v1.1/meta_datas/trainval/{log}.pkl"); data = p.read_bytes(); ti.size = len(data); tf.addfile(ti, io.BytesIO(data))
     return {"root": root, "meta_src": meta, "filter": flt, "n_scenes": len(toks), "base_url": f"file://{root}", "meta_tgz": root / "meta.tgz"}
+
+
+# ---- local HTTP server for the streaming tests -------------------------------------------------------------------
+import hashlib, http.server, threading
+from contextlib import contextmanager
+
+
+class Server:
+    """Serves files from ``root``. ``cut``: number of the next full-body GETs of each file that end after 40% of the body
+    (connection closed before Content-Length is reached); -1 means every GET. Range requests are never cut.
+    ``sha_headers``: send X-Linked-Size / X-Linked-ETag (like the Hugging Face Hub)."""
+    def __init__(self, root):
+        self.root, self.cut, self.sha_headers, self.gets = Path(root), 0, True, {}
+        self.url = ""
+
+
+@contextmanager
+def serve(root, cut=0, sha_headers=True):
+    S = Server(root); S.cut, S.sha_headers = cut, sha_headers
+
+    class H(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        def log_message(self, *a): pass
+        def _file(self):
+            return S.root / self.path.lstrip("/")
+        def _headers(self, code, n, extra=None):
+            self.send_response(code); self.send_header("Content-Length", str(n)); self.send_header("Accept-Ranges", "bytes")
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+        def _linked(self, data):
+            return {"X-Linked-Size": str(len(data)), "X-Linked-ETag": '"' + hashlib.sha256(data).hexdigest() + '"'} if S.sha_headers else {}
+        def do_HEAD(self):
+            f = self._file()
+            if not f.exists():
+                self.send_response(404); self.send_header("Content-Length", "0"); self.end_headers(); return
+            data = f.read_bytes(); self._headers(200, len(data), self._linked(data))
+        def do_GET(self):
+            f = self._file()
+            if not f.exists():
+                self.send_response(404); self.send_header("Content-Length", "0"); self.end_headers(); return
+            data = f.read_bytes(); r = self.headers.get("Range")
+            if r:
+                end = int(r.split("=")[1].split("-")[1]) + 1
+                body = data[:end]; self._headers(206, len(body), {"Content-Range": f"bytes 0-{len(body)-1}/{len(data)}"}); self.wfile.write(body); return
+            S.gets[f.name] = S.gets.get(f.name, 0) + 1
+            cut_now = S.cut == -1 or (S.cut > 0 and S.gets[f.name] <= S.cut)
+            self._headers(200, len(data), self._linked(data))
+            if cut_now:
+                self.wfile.write(data[: int(0.4 * len(data))]); self.wfile.flush(); self.close_connection = True; return
+            self.wfile.write(data)
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    t = threading.Thread(target=srv.serve_forever, daemon=True); t.start()
+    S.url = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        yield S
+    finally:
+        srv.shutdown(); srv.server_close()
