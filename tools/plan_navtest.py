@@ -19,7 +19,10 @@ HEAD_BYTES_EACH = 300_000_000
 N_HEADS = 2
 JOB1_STREAMED_GB = 160.8
 STUDY_CAP_GB = 295.0
-JOB2_CAP_GB = 134.0
+JOB2_CAP_GB = 130.0
+METRIC_CACHE_BYTES = 3_182_510_080
+MAPS_BYTES = 970_997_691
+SCORING_ASSETS_BYTES = METRIC_CACHE_BYTES + MAPS_BYTES  # 4,153,507,771 B ≈ 4.15 GB
 
 
 def piece_from_tree_item(item, index, navtest_logs):
@@ -62,7 +65,7 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
         raise SystemExit(f"{len(missing)} navtest logs are not in any shard, e.g. {missing[:5]}")
     bytes_archives = sum(p["size"] for p in pieces)
     bytes_heads = N_HEADS * HEAD_BYTES_EACH
-    bytes_expected = bytes_archives + META_BYTES + CKPT_BYTES + bytes_heads
+    bytes_expected = bytes_archives + META_BYTES + bytes_heads  # checkpoint is attached, not streamed
     yaml_sha = hashlib.sha256(filter_yaml_text).hexdigest()
     return {
         "rule": {
@@ -89,13 +92,21 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
             "metadata_sha256": META_SHA256,
             "bytes_checkpoint": CKPT_BYTES,
             "checkpoint_sha256": CKPT_SHA256,
+            "checkpoint_streamed": False,
             "bytes_step0_heads": bytes_heads,
             "n_step0_heads": N_HEADS,
             "head_bytes_each": HEAD_BYTES_EACH,
             "bytes_expected_stream": bytes_expected,
             "bytes_expected_stream_gb": bytes_expected / 1e9,
-            "note": "metric_cache.tar and the nuPlan maps are not part of this job (PDM scoring is later). "
-                    "Step 0 reads the first 300 MB of the first two shards, then those shards are streamed in full.",
+            "bytes_metric_cache": METRIC_CACHE_BYTES,
+            "bytes_maps": MAPS_BYTES,
+            "bytes_scoring_assets": SCORING_ASSETS_BYTES,
+            "bytes_scoring_assets_gb": SCORING_ASSETS_BYTES / 1e9,
+            "study_with_job2_cap_and_scoring_gb": JOB1_STREAMED_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9,
+            "note": "The released checkpoint is attached from a private input and is not streamed in this job. "
+                    "metric_cache.tar and the nuPlan maps are not part of this job (PDM scoring is later). "
+                    "Step 0 reads the first 300 MB of the first two shards, then those shards are streamed in full. "
+                    "If a retry would exceed the 130 GB cap, the job stops and reports; the cap is not raised.",
         },
     }
 

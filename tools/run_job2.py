@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Job 2 orchestrator (notebook entry point): environment report, checkpoint, navtest metadata, Step 0 on navtest,
-single pass over the 32 navtest camera archives, completeness N1–N2, checks C1–C2, navtest manifest, small outputs.
+"""Job 2 orchestrator (notebook entry point): environment report, attached checkpoint (SHA-256 checked, never downloaded),
+navtest metadata, Step 0 on navtest, single pass over the 32 navtest camera archives, completeness N1–N2, checks C1–C2,
+navtest manifest, small outputs.
 
 Per-scene features go to --private-dir (never copied anywhere); small outputs go to --small-dir and are bundled in
 small_outputs.tar.gz. See gpu_jobs/extract_features_navtest.md.
@@ -27,13 +28,11 @@ from tools.run_job1 import (
     write_stop_outputs, run_c1,
 )
 
-CKPT_URL = "https://huggingface.co/datasets/LinhanWang/Drive-JEPA/resolve/main/drive_jepa_perception_free_agent_vitl.ckpt"
 META_URL = "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_metadata_test.tgz"
 META_BYTES = 476_034_809
 META_SHA256 = "871ba786da584e03f5151924674ab006e83782f796a979ee5dd144b5c6dca1ab"
-CKPT_BYTES = 3_720_285_081
 EXPECTED_NAVTEST_SCENES = 12_146
-STREAM_LIMIT_GB = 134.0
+STREAM_LIMIT_GB = 130.0
 
 
 class HashingReader:
@@ -50,6 +49,27 @@ class HashingReader:
 
     def sha256(self):
         return self.h.hexdigest()
+
+
+def accept_attached_checkpoint(path, expected_sha256: str, small: Path, hasher=file_sha256):
+    """Use a local checkpoint file only. Never downloads.
+
+    Returns ``(Path, None)`` on success. On failure returns ``(None, status)`` where status is
+    ``stopped:ckpt_missing`` (no file given or the path is not a file) or ``stopped:ckpt_hash``
+    (SHA-256 does not equal the pinned value in CHECKSUMS.md). When the file exists, its hash is
+    written to ``small/ckpt_sha256.txt`` before the comparison so a mismatch still leaves a record.
+    This runs before Step 0.
+    """
+    if path is None or str(path).strip() == "":
+        return None, "stopped:ckpt_missing"
+    p = Path(path)
+    if not p.is_file():
+        return None, "stopped:ckpt_missing"
+    got = hasher(str(p))
+    (small / "ckpt_sha256.txt").write_text(f"{got}  {p.name}\n")
+    if expected_sha256 and got != expected_sha256:
+        return None, "stopped:ckpt_hash"
+    return p, None
 
 
 def write_checks_md_job2(small: Path, private: Path, final: str, extra=()):
@@ -168,8 +188,11 @@ def main(argv=None):
     ap.add_argument("--work", default="/kaggle/working" if os.path.isdir("/kaggle/working") else "job2_work")
     ap.add_argument("--private-dir"); ap.add_argument("--small-dir"); ap.add_argument("--scratch")
     ap.add_argument("--drivejepa-dir", required=True); ap.add_argument("--navsim-dir", help="NAVSIM checkout (scene-filter YAML)")
-    ap.add_argument("--filter-yaml"); ap.add_argument("--ckpt"); ap.add_argument("--meta-dir")
-    ap.add_argument("--meta-src", default=META_URL); ap.add_argument("--ckpt-url", default=CKPT_URL)
+    ap.add_argument("--filter-yaml")
+    ap.add_argument("--ckpt", "--checkpoint-path", dest="ckpt",
+                    help="path to the released checkpoint on an attached private input (required; never downloaded)")
+    ap.add_argument("--meta-dir")
+    ap.add_argument("--meta-src", default=META_URL)
     ap.add_argument("--base-url", default="", help="unused when pieces give absolute urls; kept for symmetry")
     ap.add_argument("--arch", default="vit_large")
     ap.add_argument("--session-seconds", type=int, default=9 * 3600)
@@ -178,7 +201,7 @@ def main(argv=None):
                     help="conservative streaming speed used to decide whether the next archive still fits in the session")
     ap.add_argument("--plan", default=str(REPO / "evidence/navtest_plan.json"))
     ap.add_argument("--stream-limit-gb", type=float, default=STREAM_LIMIT_GB,
-                    help="total bytes streamed in this job, retried bytes included; 160.8 GB (job 1) + this cap stays at or under 295 GB")
+                    help="total bytes streamed in this job, retried bytes included; 160.8 (job 1) + 130 (this cap) + 4.15 (later scoring assets) = 294.95 <= 295")
     ap.add_argument("--head-mb", type=int, default=300); ap.add_argument("--expected-scenes", type=int, default=EXPECTED_NAVTEST_SCENES)
     ap.add_argument("--allow-cpu", action="store_true"); ap.add_argument("--min-free-gb", type=float, default=15.0)
     ap.add_argument("--min-scratch-gb", type=float, default=60.0)
@@ -199,7 +222,7 @@ def main(argv=None):
         log(f"resume: copied {n_copied} files from {a.resume_from}")
     write_status(small, final="running")
     filt = Path(a.filter_yaml or Path(a.navsim_dir) / "navsim/planning/script/config/common/train_test_split/scene_filter/navtest.yaml")
-    meta_dir = Path(a.meta_dir or scratch / "meta/test"); ckpt = Path(a.ckpt or scratch / "drive_jepa_perception_free_agent_vitl.ckpt")
+    meta_dir = Path(a.meta_dir or scratch / "meta/test")
     stream_limit = int(a.stream_limit_gb * 1e9)
     plan = json.load(open(a.plan))
     done = json.load(open(small / "status.json")).get("phases_done", []) if (small / "status.json").exists() else []
@@ -237,20 +260,13 @@ def main(argv=None):
     if want_sha and yaml_sha != want_sha:
         return stop("stopped:filter_hash", f"navtest.yaml SHA-256 {yaml_sha} != plan {want_sha}", 2)
 
-    # ---- B. checkpoint
-    if not ckpt.exists():
-        log("downloading checkpoint")
-        r = __import__("subprocess").run(
-            ["curl", "-sSL", "--http1.1", "-C", "-", "--connect-timeout", "30", "--retry", "5", "--retry-all-errors",
-             "--retry-delay", "5", "-o", str(ckpt), a.ckpt_url])
-        streamed += CKPT_BYTES
-        if r.returncode != 0:
-            return stop("stopped:ckpt_download", f"checkpoint download failed (curl exit {r.returncode})", 2)
-    if a.ckpt_sha256:
-        got = file_sha256(str(ckpt))
-        (small / "ckpt_sha256.txt").write_text(f"{got}  {ckpt.name}\n")
-        if got != a.ckpt_sha256:
-            return stop("stopped:ckpt_hash", f"checkpoint hash differs: {got}", 2)
+    # ---- B. checkpoint (attached only; SHA-256 checked before Step 0; never downloaded)
+    ckpt, ckpt_err = accept_attached_checkpoint(a.ckpt, a.ckpt_sha256, small)
+    if ckpt_err:
+        got = (small / "ckpt_sha256.txt").read_text().strip() if (small / "ckpt_sha256.txt").exists() else ""
+        msg = f"checkpoint SHA-256 does not match CHECKSUMS.md ({got})" if ckpt_err == "stopped:ckpt_hash" else "checkpoint path missing or not a file (the job does not download it)"
+        return stop(ckpt_err, msg, 2)
+    log(f"checkpoint attached {ckpt} (SHA-256 matches CHECKSUMS.md)")
 
     # ---- C. metadata (size and SHA-256 of the whole stream, then keep the 136 navtest pickles)
     if not (meta_dir.exists() and len(list(meta_dir.glob("*.pkl"))) >= 1):

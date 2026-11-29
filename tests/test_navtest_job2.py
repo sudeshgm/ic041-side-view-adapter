@@ -11,7 +11,7 @@ from PIL import Image
 from ic041.archive import scan, relpath
 from ic041.extract import FrameStore, WindowEngine, VIEWS
 from ic041.stepchecks import navtest_completeness_report
-from tools.plan_navtest import make_plan, JOB1_STREAMED_GB, JOB2_CAP_GB, STUDY_CAP_GB, META_BYTES, CKPT_BYTES
+from tools.plan_navtest import make_plan, JOB1_STREAMED_GB, JOB2_CAP_GB, STUDY_CAP_GB, META_BYTES, SCORING_ASSETS_BYTES
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -26,13 +26,17 @@ def test_committed_navtest_plan_covers_the_filter_and_fits_the_cap():
     assert sum(p["n_navtest_logs"] for p in plan["pieces"]) == 136
     assert all(p["sha256_lfs"] and p["url"].endswith(p["filename"]) and p["kind"] == "test_camera" for p in plan["pieces"])
     b = plan["budget"]
-    expect = plan["bytes_archives"] + META_BYTES + CKPT_BYTES + 2 * 300_000_000
+    expect = plan["bytes_archives"] + META_BYTES + 2 * 300_000_000  # checkpoint is attached, not streamed
+    assert expect == 128_958_700_427
     assert b["bytes_expected_stream"] == expect
     assert b["bytes_expected_stream_gb"] == expect / 1e9
-    assert b["bytes_expected_stream_gb"] <= JOB2_CAP_GB
-    assert JOB1_STREAMED_GB + b["bytes_expected_stream_gb"] <= STUDY_CAP_GB
+    assert b["checkpoint_streamed"] is False
+    assert b["bytes_expected_stream_gb"] <= JOB2_CAP_GB == 130.0
     assert b["job2_stream_limit_gb"] == JOB2_CAP_GB
+    assert JOB1_STREAMED_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9 <= STUDY_CAP_GB
     assert abs((STUDY_CAP_GB - JOB1_STREAMED_GB) - b["remaining_gb"]) < 1e-6
+    # 160.8 + 130 + 4.153507771 = 294.953507771 <= 295
+    assert abs((JOB1_STREAMED_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9) - 294.953507771) < 1e-9
 
 
 def test_make_plan_rejects_a_missing_navtest_log(tmp_path):
@@ -201,3 +205,110 @@ def test_run_pass_navtest_fails_completeness_if_a_scene_is_missing_a_frame(tmp_p
     assert not meta["matching"]["pass"]
     assert meta["matching"]["criteria"]["N1_all_navtest_logs_seen"]
     assert not meta["matching"]["criteria"]["N2_all_navtest_scenes_complete"]
+
+
+def test_accept_attached_checkpoint_success_and_mismatch_and_missing(tmp_path):
+    from ic041.data import file_sha256
+    from tools.run_job2 import accept_attached_checkpoint
+    small = tmp_path / "small"; small.mkdir()
+    p = tmp_path / "drive_jepa_perception_free_agent_vitl.ckpt"
+    p.write_bytes(b"not-the-real-checkpoint")
+    want = file_sha256(str(p))
+    got, err = accept_attached_checkpoint(p, want, small)
+    assert err is None and got == p
+    assert want in (small / "ckpt_sha256.txt").read_text()
+
+    small2 = tmp_path / "small2"; small2.mkdir()
+    got, err = accept_attached_checkpoint(p, "0" * 64, small2)
+    assert got is None and err == "stopped:ckpt_hash"
+    recorded = (small2 / "ckpt_sha256.txt").read_text().split()[0]
+    assert recorded == want and recorded != "0" * 64
+
+    got, err = accept_attached_checkpoint(None, want, small)
+    assert got is None and err == "stopped:ckpt_missing"
+    got, err = accept_attached_checkpoint(tmp_path / "no-such-file.ckpt", want, small)
+    assert got is None and err == "stopped:ckpt_missing"
+
+
+def _guard_curl(monkeypatch):
+    """Fail the test if curl is invoked (download fallback must not happen)."""
+    import subprocess
+    calls = []
+    real_run = subprocess.run
+    real_popen = subprocess.Popen
+
+    def is_curl(cmd):
+        if not cmd:
+            return False
+        if isinstance(cmd, (list, tuple)):
+            return len(cmd) > 0 and "curl" in str(cmd[0])
+        return "curl" in str(cmd)
+
+    def run(*args, **kwargs):
+        cmd = args[0] if args else kwargs.get("args")
+        calls.append(("run", cmd))
+        if is_curl(cmd):
+            raise AssertionError(f"curl must not be invoked: {cmd}")
+        return real_run(*args, **kwargs)
+
+    def popen(*args, **kwargs):
+        cmd = args[0] if args else kwargs.get("args")
+        calls.append(("popen", cmd))
+        if is_curl(cmd):
+            raise AssertionError(f"curl must not be invoked: {cmd}")
+        return real_popen(*args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    return calls
+
+
+def test_mismatch_does_not_download_and_writes_tarball(tmp_path, monkeypatch):
+    calls = _guard_curl(monkeypatch)
+    yaml_path = tmp_path / "navtest.yaml"
+    yaml_path.write_bytes(b"log_names: []\ntokens: []\n")
+    sha = hashlib.sha256(yaml_path.read_bytes()).hexdigest()
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps({"navtest_yaml_sha256": sha, "pieces": [], "n_pieces": 0, "bytes_archives": 0}))
+    ckpt = tmp_path / "drive_jepa_perception_free_agent_vitl.ckpt"
+    ckpt.write_bytes(b"wrong-weights")
+    work = tmp_path / "work"
+    from tools.run_job2 import main
+    rc = main([
+        "--work", str(work), "--drivejepa-dir", str(tmp_path),
+        "--allow-cpu", "--no-internet-check", "--min-free-gb", "0", "--min-scratch-gb", "0",
+        "--scratch", str(tmp_path / "scratch"),
+        "--plan", str(plan_path), "--filter-yaml", str(yaml_path),
+        "--checkpoint-path", str(ckpt),
+    ])
+    assert rc == 2
+    status = json.loads((work / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:ckpt_hash"
+    assert (work / "small" / "small_outputs.tar.gz").is_file()
+    assert "wrong" not in (work / "small" / "ckpt_sha256.txt").read_text()  # it's a hash, not the file body
+    assert (work / "small" / "ckpt_sha256.txt").read_text().split()[0]
+    assert not any("curl" in str(c) for c in calls)
+
+
+def test_missing_checkpoint_does_not_download(tmp_path, monkeypatch):
+    calls = _guard_curl(monkeypatch)
+    yaml_path = tmp_path / "navtest.yaml"
+    yaml_path.write_bytes(b"log_names: []\ntokens: []\n")
+    sha = hashlib.sha256(yaml_path.read_bytes()).hexdigest()
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps({"navtest_yaml_sha256": sha, "pieces": [], "n_pieces": 0, "bytes_archives": 0}))
+    work = tmp_path / "work"
+    from tools.run_job2 import main
+    rc = main([
+        "--work", str(work), "--drivejepa-dir", str(tmp_path),
+        "--allow-cpu", "--no-internet-check", "--min-free-gb", "0", "--min-scratch-gb", "0",
+        "--scratch", str(tmp_path / "scratch"),
+        "--plan", str(plan_path), "--filter-yaml", str(yaml_path),
+        # no --checkpoint-path
+    ])
+    assert rc == 2
+    status = json.loads((work / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:ckpt_missing"
+    assert (work / "small" / "small_outputs.tar.gz").is_file()
+    assert not any("curl" in str(c) for c in calls)
+
