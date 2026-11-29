@@ -1,0 +1,52 @@
+{
+ "checkpoint_sha256": "982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237",
+ "args": {
+  "work": "/kaggle/working/job2",
+  "private_dir": null,
+  "small_dir": null,
+  "scratch": "/tmp/ic041_scratch",
+  "drivejepa_dir": "/kaggle/working/code/Drive-JEPA",
+  "navsim_dir": "/kaggle/working/code/navsim",
+  "filter_yaml": null,
+  "ckpt": "/kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt",
+  "meta_dir": null,
+  "meta_src": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_metadata_test.tgz",
+  "base_url": "",
+  "arch": "vit_large",
+  "session_seconds": 39600,
+  "reserve_seconds": 1800,
+  "assumed_mb_per_s": 30.0,
+  "plan": "/kaggle/working/code/ic041/evidence/navtest_plan.json",
+  "stream_limit_gb": 130.0,
+  "head_mb": 300,
+  "expected_scenes": 12146,
+  "allow_cpu": false,
+  "min_free_gb": 15.0,
+  "min_scratch_gb": 60.0,
+  "max_attempts": 3,
+  "retry_wait": 10.0,
+  "no_internet_check": false,
+  "ckpt_sha256": "982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237",
+  "resume_from": null
+ },
+ "packages": {
+  "torch": "2.11.0+cu130",
+  "torchvision": "0.26.0+cu130",
+  "numpy": "2.1.3",
+  "scipy": "1.16.3",
+  "pandas": "2.3.3",
+  "PyYAML": "6.0.3",
+  "pillow": "13.0.0",
+  "opencv-python-headless": "4.14.0.94",
+  "opencv-python": "4.14.0.94",
+  "einops": "0.8.2",
+  "timm": "1.0.30",
+  "pytest": "8.4.2",
+  "python": "3.13.16"
+ },
+ "git": {
+  "ic041_repo": "d0c1fdcc60a2e38a068a5907d667253eb816333a",
+  "drive_jepa": "548bb8215e3aae18e162a0f12f1ba83b4d3eb57e",
+  "navsim": "0a380a9063d7162ec93d0f51e9990ebac585f720"
+ }
+}
