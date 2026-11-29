@@ -1,0 +1,41 @@
+23:14:32 ENV {"gpu": {"cuda_available": true, "torch": "2.11.0+cu130", "torch_cuda": "13.0", "name": "Tesla T4", "total_memory_gb": 14.56, "count": 2, "capability": "7.5"}, "disk": {"/kaggle/working/job1": {"free_gb": 20.8, "total_gb": 21.0}, "/tmp/ic041_scratch": {"free_gb": 2698.4, "total_gb": 8758.4}, "/kaggle/working": {"free_gb": 20.8, "total_gb": 21.0}, "/tmp": {"free_gb": 2698.4, "total_gb": 8758.4}}, "memory": {"mem_total_gb": 32.9, "mem_available_gb": 31.0}, "internet_ok": true, "scratch": {"path": "/tmp/ic041_scratch", "kind": "explicit", "free_gb": 2698.4, "min_required_gb": 60.0}}
+23:14:32 device=cuda session_seconds=39600 free_work_gb=20.8 free_scratch_gb=2698.4 (explicit)
+23:14:32 downloading checkpoint
+23:15:14 streaming trainval metadata (keeps navtrain logs only)
+23:17:23 metadata {'pickles_seen': 1310, 'pickles_kept': 1192, 'logs_wanted': 1192}
+23:17:59 Step 0
+23:19:37 Step 0 PASS
+23:19:51 windows: 4 windows, 288 logs, 18368 candidate scenes; 29 archives, 149.5 GB
+23:19:51 pass: 29 archives, 18368 candidate scenes, 65643 frames needed, resume=False (0 archives already done)
+23:23:35 pass: 1/29 navtrain_current_4.tgz verified (5.74 GB, 1 attempt(s), 4098 frames kept, 3393 clips encoded, scenes complete 1131/18368)
+23:26:14 pass: 2/29 navtrain_current_5.tgz verified (5.83 GB, 1 attempt(s), 2553 frames kept, 2046 clips encoded, scenes complete 1813/18368)
+23:27:46 pass: 3/29 navtrain_current_6.tgz verified (6.63 GB, 1 attempt(s), 843 frames kept, 693 clips encoded, scenes complete 2044/18368)
+23:32:22 pass: 4/29 navtrain_current_8.tgz verified (6.57 GB, 1 attempt(s), 5187 frames kept, 4188 clips encoded, scenes complete 3440/18368)
+23:35:41 pass: 5/29 navtrain_current_10.tgz verified (4.66 GB, 1 attempt(s), 3765 frames kept, 3048 clips encoded, scenes complete 4456/18368)
+23:40:27 pass: 6/29 navtrain_current_11.tgz verified (7.91 GB, 1 attempt(s), 5244 frames kept, 4239 clips encoded, scenes complete 5869/18368)
+23:42:49 pass: 7/29 navtrain_current_14.tgz verified (6.30 GB, 1 attempt(s), 2043 frames kept, 1611 clips encoded, scenes complete 6406/18368)
+23:47:11 pass: 8/29 navtrain_current_17.tgz verified (7.96 GB, 1 attempt(s), 4452 frames kept, 3681 clips encoded, scenes complete 7633/18368)
+23:50:39 pass: 9/29 navtrain_current_18.tgz verified (7.82 GB, 1 attempt(s), 3195 frames kept, 2601 clips encoded, scenes complete 8500/18368)
+23:55:43 pass: 10/29 navtrain_current_21.tgz verified (9.97 GB, 1 attempt(s), 5196 frames kept, 4179 clips encoded, scenes complete 9893/18368)
+00:01:21 pass: 11/29 navtrain_current_22.tgz verified (7.67 GB, 1 attempt(s), 6459 frames kept, 5247 clips encoded, scenes complete 11642/18368)
+00:08:10 pass: 12/29 navtrain_current_29.tgz verified (10.21 GB, 1 attempt(s), 7527 frames kept, 6000 clips encoded, scenes complete 13642/18368)
+00:12:26 pass: 13/29 navtrain_current_30.tgz verified (5.92 GB, 1 attempt(s), 4542 frames kept, 3639 clips encoded, scenes complete 14855/18368)
+00:13:26 pass: 14/29 navtrain_history_2.tgz verified (2.86 GB, 1 attempt(s), 570 frames kept, 570 clips encoded, scenes complete 15045/18368)
+00:14:28 pass: 15/29 navtrain_history_3.tgz verified (3.12 GB, 1 attempt(s), 501 frames kept, 501 clips encoded, scenes complete 15212/18368)
+00:16:22 pass: 16/29 navtrain_history_6.tgz verified (4.14 GB, 1 attempt(s), 1047 frames kept, 1047 clips encoded, scenes complete 15561/18368)
+00:17:42 pass: 17/29 navtrain_history_7.tgz verified (3.61 GB, 1 attempt(s), 777 frames kept, 777 clips encoded, scenes complete 15820/18368)
+00:18:41 pass: 18/29 navtrain_history_10.tgz verified (2.99 GB, 1 attempt(s), 594 frames kept, 594 clips encoded, scenes complete 16018/18368)
+00:19:41 pass: 19/29 navtrain_history_11.tgz verified (3.67 GB, 1 attempt(s), 426 frames kept, 426 clips encoded, scenes complete 16160/18368)
+00:21:14 pass: 20/29 navtrain_history_14.tgz verified (3.70 GB, 1 attempt(s), 1011 frames kept, 1011 clips encoded, scenes complete 16497/18368)
+00:21:52 pass: 21/29 navtrain_history_15.tgz verified (3.64 GB, 1 attempt(s), 18 frames kept, 18 clips encoded, scenes complete 16503/18368)
+00:22:57 pass: 22/29 navtrain_history_18.tgz verified (2.86 GB, 1 attempt(s), 693 frames kept, 693 clips encoded, scenes complete 16734/18368)
+00:23:59 pass: 23/29 navtrain_history_19.tgz verified (2.71 GB, 1 attempt(s), 642 frames kept, 642 clips encoded, scenes complete 16948/18368)
+00:25:44 pass: 24/29 navtrain_history_22.tgz verified (4.97 GB, 1 attempt(s), 960 frames kept, 960 clips encoded, scenes complete 17268/18368)
+00:27:08 pass: 25/29 navtrain_history_23.tgz verified (4.54 GB, 1 attempt(s), 684 frames kept, 684 clips encoded, scenes complete 17496/18368)
+00:28:31 pass: 26/29 navtrain_history_26.tgz verified (3.62 GB, 1 attempt(s), 837 frames kept, 837 clips encoded, scenes complete 17775/18368)
+00:29:02 pass: 27/29 navtrain_history_27.tgz verified (2.18 GB, 1 attempt(s), 186 frames kept, 186 clips encoded, scenes complete 17837/18368)
+00:30:58 pass: 28/29 navtrain_history_30.tgz verified (4.95 GB, 1 attempt(s), 1212 frames kept, 1212 clips encoded, scenes complete 18241/18368)
+00:31:47 pass: 29/29 navtrain_history_31.tgz verified (2.70 GB, 1 attempt(s), 381 frames kept, 381 clips encoded, scenes complete 18368/18368)
+00:32:20 pass: scenes=18368 dropped=0 bytes=149461503521 matching={'window_logs': 288, 'window_logs_seen_in_current': 288, 'window_logs_seen_in_history': 288, 'window_logs_history_not_needed': 0, 'window_logs_matched': 288, 'log_overlap_fraction': 1.0, 'n_complete_scenes': 18368, 'n_candidate_scenes_in_window_logs': 18368, 'complete_fraction': 1.0, 'unmatched_logs_first_20': [], 'criteria': {'P1_window_logs_matched_ge_0.90': True, 'P2_complete_scenes_ge_0.5_of_candidates': True}, 'pass': True, 'per_log_complete_fraction': {'min': 1.0, 'median': 1.0, 'logs_with_zero_complete': 0}, 'missing': {'missing_current_frames': 0, 'missing_previous_frames': 0, 'frames_stored': 65643, 'frames_needed': 65643}, 'layout_check': {'archives_checked': 29, 'first_log_as_planned': 29, 'logs_ascending': 29, 'logs_outside_expected_range': 0}} sec=4316
+00:32:29 C1 {'n_scenes': 64, 'max_abs_diff_xy_m': 0.002162933349609375, 'max_abs_diff_heading_rad': 0.00030428171157836914, 'mean_abs_diff_xy_m': 0.0002372969320276752, 'finite': True, 'tolerance_m': 0.01, 'pass': True}
+00:32:29 extraction stopped: None scenes 18368

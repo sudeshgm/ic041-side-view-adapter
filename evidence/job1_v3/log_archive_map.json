@@ -1,0 +1,2420 @@
+{
+"note": "logs seen in the streamed archives (all logs listed in each archive, not only window logs)",
+"archives_streamed": [
+"navtrain_current_10.tgz",
+"navtrain_current_11.tgz",
+"navtrain_current_14.tgz",
+"navtrain_current_17.tgz",
+"navtrain_current_18.tgz",
+"navtrain_current_21.tgz",
+"navtrain_current_22.tgz",
+"navtrain_current_29.tgz",
+"navtrain_current_30.tgz",
+"navtrain_current_4.tgz",
+"navtrain_current_5.tgz",
+"navtrain_current_6.tgz",
+"navtrain_current_8.tgz",
+"navtrain_history_10.tgz",
+"navtrain_history_11.tgz",
+"navtrain_history_14.tgz",
+"navtrain_history_15.tgz",
+"navtrain_history_18.tgz",
+"navtrain_history_19.tgz",
+"navtrain_history_2.tgz",
+"navtrain_history_22.tgz",
+"navtrain_history_23.tgz",
+"navtrain_history_26.tgz",
+"navtrain_history_27.tgz",
+"navtrain_history_3.tgz",
+"navtrain_history_30.tgz",
+"navtrain_history_31.tgz",
+"navtrain_history_6.tgz",
+"navtrain_history_7.tgz"
+],
+"log_to_archives": {
+"2021.06.09.12.51.31_veh-35_03869_04221": [
+"navtrain_history_10.tgz"
+],
+"2021.06.09.12.51.31_veh-35_04435_04593": [
+"navtrain_history_18.tgz"
+],
+"2021.06.09.12.51.31_veh-35_04882_05013": [
+"navtrain_history_10.tgz"
+],
+"2021.06.09.12.51.31_veh-35_05024_05275": [
+"navtrain_current_10.tgz"
+],
+"2021.06.09.14.03.17_veh-12_00015_00099": [
+"navtrain_current_10.tgz"
+],
+"2021.06.09.14.03.17_veh-12_00711_00839": [
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.03.17_veh-12_00859_00931": [
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.03.17_veh-12_01094_01213": [
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.03.17_veh-12_01225_01437": [
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.03.17_veh-12_01603_01708": [
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.03.17_veh-12_01883_01955": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.03.17_veh-12_02011_02101": [
+"navtrain_current_4.tgz"
+],
+"2021.06.09.14.03.17_veh-12_02112_02202": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.03.17_veh-12_02213_02304": [
+"navtrain_current_10.tgz"
+],
+"2021.06.09.14.03.17_veh-12_02584_02970": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.03.17_veh-12_03014_03120": [
+"navtrain_current_10.tgz"
+],
+"2021.06.09.14.03.17_veh-12_03200_03333": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.03.17_veh-12_03344_03461": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.03.17_veh-12_03678_03787": [
+"navtrain_current_4.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.03.17_veh-12_03798_04118": [
+"navtrain_current_4.tgz"
+],
+"2021.06.09.14.03.17_veh-12_04129_04237": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.50.36_veh-26_00598_00665": [
+"navtrain_current_4.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.50.36_veh-26_00677_00819": [
+"navtrain_current_10.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.50.36_veh-26_00832_00905": [
+"navtrain_current_10.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.50.36_veh-26_01037_01113": [
+"navtrain_current_10.tgz"
+],
+"2021.06.09.14.50.36_veh-26_01124_01198": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.50.36_veh-26_01209_01393": [
+"navtrain_current_4.tgz"
+],
+"2021.06.09.14.50.36_veh-26_01537_01600": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.50.36_veh-26_01698_01771": [
+"navtrain_current_4.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.50.36_veh-26_01782_02044": [
+"navtrain_current_10.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.14.50.36_veh-26_02081_02143": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.50.36_veh-26_02376_02484": [
+"navtrain_current_10.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.50.36_veh-26_02495_02669": [
+"navtrain_current_4.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.14.50.36_veh-26_02680_02781": [
+"navtrain_current_10.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.14.50.36_veh-26_02826_02955": [
+"navtrain_current_4.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.50.36_veh-26_03061_03152": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.50.36_veh-26_03208_03299": [
+"navtrain_current_4.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.50.36_veh-26_03403_03496": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.50.36_veh-26_03507_03584": [
+"navtrain_current_4.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.50.36_veh-26_03595_03863": [
+"navtrain_current_10.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.50.36_veh-26_03874_04112": [
+"navtrain_current_4.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.50.36_veh-26_04226_04484": [
+"navtrain_current_4.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.50.36_veh-26_04605_04729": [
+"navtrain_current_10.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.14.50.36_veh-26_04746_04837": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.50.36_veh-26_05055_05138": [
+"navtrain_current_4.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.50.36_veh-26_05225_05311": [
+"navtrain_current_10.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.50.36_veh-26_05326_05387": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.50.36_veh-26_05398_05800": [
+"navtrain_current_4.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.14.50.36_veh-26_05825_05901": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.58.55_veh-35_00016_00182": [
+"navtrain_current_4.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.58.55_veh-35_00193_01084": [
+"navtrain_current_10.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.58.55_veh-35_01095_01484": [
+"navtrain_current_10.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.14.58.55_veh-35_01496_01664": [
+"navtrain_current_4.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.14.58.55_veh-35_01675_01774": [
+"navtrain_current_4.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.58.55_veh-35_01785_01883": [
+"navtrain_current_10.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.58.55_veh-35_01894_02311": [
+"navtrain_current_10.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.58.55_veh-35_02580_02649": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.58.55_veh-35_02660_02757": [
+"navtrain_current_4.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.58.55_veh-35_02778_02850": [
+"navtrain_current_10.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.58.55_veh-35_02861_03037": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.58.55_veh-35_03048_03301": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.58.55_veh-35_03312_03379": [
+"navtrain_current_4.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.14.58.55_veh-35_03390_03537": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.58.55_veh-35_03548_03800": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.58.55_veh-35_03811_03916": [
+"navtrain_current_10.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.14.58.55_veh-35_03927_04034": [
+"navtrain_current_10.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.58.55_veh-35_04047_04349": [
+"navtrain_current_17.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.58.55_veh-35_04541_04657": [
+"navtrain_current_10.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.14.58.55_veh-35_04695_05321": [
+"navtrain_current_17.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.14.58.55_veh-35_05473_05626": [
+"navtrain_current_17.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.14.58.55_veh-35_05655_05745": [
+"navtrain_current_17.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.17.23.18_veh-38_00016_00120": [
+"navtrain_current_17.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.17.23.18_veh-38_00131_00294": [
+"navtrain_current_17.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.23.18_veh-38_00305_00597": [
+"navtrain_current_10.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.23.18_veh-38_00609_00762": [
+"navtrain_current_17.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.17.23.18_veh-38_00773_01140": [
+"navtrain_current_17.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.17.23.18_veh-38_01151_01532": [
+"navtrain_current_4.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.17.23.18_veh-38_01598_01750": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.23.18_veh-38_01761_02019": [
+"navtrain_current_4.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.17.23.18_veh-38_02094_02305": [
+"navtrain_current_17.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.17.23.18_veh-38_02316_02391": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.17.23.18_veh-38_02450_02515": [
+"navtrain_current_17.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.17.23.18_veh-38_02526_03027": [
+"navtrain_current_17.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.23.18_veh-38_03095_03280": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.17.23.18_veh-38_03302_03414": [
+"navtrain_current_10.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.23.18_veh-38_03425_04047": [
+"navtrain_current_17.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.23.18_veh-38_04163_04245": [
+"navtrain_current_17.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.17.23.18_veh-38_04286_04521": [
+"navtrain_current_10.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.17.23.18_veh-38_04544_04697": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.23.18_veh-38_04708_04770": [
+"navtrain_current_10.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.17.23.18_veh-38_04782_05228": [
+"navtrain_current_17.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.17.23.18_veh-38_05239_05412": [
+"navtrain_current_10.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.17.23.18_veh-38_05423_05550": [
+"navtrain_current_4.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.17.23.18_veh-38_05602_05695": [
+"navtrain_current_10.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.37.09_veh-12_00016_00140": [
+"navtrain_current_11.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.37.09_veh-12_00151_00393": [
+"navtrain_current_17.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.17.37.09_veh-12_00404_00864": [
+"navtrain_current_4.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.17.37.09_veh-12_00875_01204": [
+"navtrain_current_4.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.17.37.09_veh-12_01215_01375": [
+"navtrain_current_17.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.17.37.09_veh-12_01386_01454": [
+"navtrain_current_11.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.17.37.09_veh-12_01465_01790": [
+"navtrain_current_4.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.17.37.09_veh-12_01801_01925": [
+"navtrain_current_4.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.37.09_veh-12_01936_02067": [
+"navtrain_current_17.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.17.37.09_veh-12_02082_02170": [
+"navtrain_current_17.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.17.37.09_veh-12_02239_02313": [
+"navtrain_current_5.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.37.09_veh-12_02324_02434": [
+"navtrain_current_11.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.17.37.09_veh-12_02445_02566": [
+"navtrain_current_11.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.17.37.09_veh-12_02639_02992": [
+"navtrain_current_11.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.17.37.09_veh-12_03003_03121": [
+"navtrain_current_5.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.17.37.09_veh-12_03132_03193": [
+"navtrain_current_5.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.17.37.09_veh-12_03219_03372": [
+"navtrain_current_17.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.17.37.09_veh-12_03420_03578": [
+"navtrain_current_11.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.17.37.09_veh-12_03600_03810": [
+"navtrain_current_17.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.17.37.09_veh-12_03830_04329": [
+"navtrain_current_11.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.17.37.09_veh-12_04489_04816": [
+"navtrain_current_5.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.18.23.43_veh-35_00026_00274": [
+"navtrain_current_5.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.18.23.43_veh-35_00349_00544": [
+"navtrain_current_11.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.18.23.43_veh-35_00555_00726": [
+"navtrain_current_5.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.18.23.43_veh-35_00799_01004": [
+"navtrain_current_5.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.18.23.43_veh-35_01028_01221": [
+"navtrain_current_11.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.18.23.43_veh-35_01232_01405": [
+"navtrain_current_5.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.18.23.43_veh-35_01416_01573": [
+"navtrain_current_11.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.18.23.43_veh-35_01584_01691": [
+"navtrain_current_17.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.18.23.43_veh-35_01702_01928": [
+"navtrain_current_11.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.18.23.43_veh-35_01939_02025": [
+"navtrain_current_11.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.18.23.43_veh-35_02086_02333": [
+"navtrain_current_17.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.18.23.43_veh-35_02344_02669": [
+"navtrain_current_5.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.18.23.43_veh-35_02680_02868": [
+"navtrain_current_11.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.18.23.43_veh-35_02945_03099": [
+"navtrain_current_17.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.18.23.43_veh-35_03110_03179": [
+"navtrain_current_11.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.18.23.43_veh-35_03190_03392": [
+"navtrain_current_17.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.18.23.43_veh-35_03403_03481": [
+"navtrain_current_17.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.18.23.43_veh-35_03500_03586": [
+"navtrain_current_11.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.18.23.43_veh-35_03609_03793": [
+"navtrain_current_5.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.18.23.43_veh-35_03804_03956": [
+"navtrain_current_5.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.18.23.43_veh-35_03967_05057": [
+"navtrain_current_5.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.18.23.43_veh-35_05068_05186": [
+"navtrain_current_5.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.18.23.43_veh-35_05198_05504": [
+"navtrain_current_17.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.19.40.26_veh-12_00133_00268": [
+"navtrain_current_11.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.19.40.26_veh-12_00279_01212": [
+"navtrain_current_17.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.09.19.40.26_veh-12_01241_01510": [
+"navtrain_current_5.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.19.40.26_veh-12_01525_02020": [
+"navtrain_current_5.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.19.40.26_veh-12_02031_02228": [
+"navtrain_current_17.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.20.26.11_veh-35_00026_00236": [
+"navtrain_current_5.tgz",
+"navtrain_history_18.tgz"
+],
+"2021.06.09.20.26.11_veh-35_00247_00529": [
+"navtrain_current_11.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.20.26.11_veh-35_00540_00789": [
+"navtrain_current_11.tgz",
+"navtrain_history_2.tgz"
+],
+"2021.06.09.20.26.11_veh-35_00825_00942": [
+"navtrain_current_17.tgz",
+"navtrain_history_10.tgz"
+],
+"2021.06.09.20.26.11_veh-35_00970_01216": [
+"navtrain_current_11.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.09.20.26.11_veh-35_01227_01514": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.11.44.56_veh-35_00059_00410": [
+"navtrain_current_11.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.11.44.56_veh-35_00453_00731": [
+"navtrain_current_17.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.11.44.56_veh-35_00742_00927": [
+"navtrain_current_17.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.11.44.56_veh-35_00938_01134": [
+"navtrain_current_17.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.11.44.56_veh-35_01145_01297": [
+"navtrain_current_17.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.11.44.56_veh-35_01308_01584": [
+"navtrain_current_17.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.11.44.56_veh-35_01595_01804": [
+"navtrain_current_17.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.11.44.56_veh-35_01869_01972": [
+"navtrain_current_5.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.11.44.56_veh-35_01983_02053": [
+"navtrain_current_17.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.11.44.56_veh-35_02064_02388": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.11.44.56_veh-35_02399_02672": [
+"navtrain_current_17.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.11.44.56_veh-35_02696_02932": [
+"navtrain_current_5.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.11.44.56_veh-35_02983_03378": [
+"navtrain_current_17.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.11.44.56_veh-35_03389_04017": [
+"navtrain_current_5.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.11.44.56_veh-35_04178_05084": [
+"navtrain_current_11.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.11.44.56_veh-35_05211_05338": [
+"navtrain_current_11.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.27.42_veh-35_00005_00123": [
+"navtrain_current_18.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.13.27.42_veh-35_00142_00231": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.27.42_veh-35_00243_00342": [
+"navtrain_current_18.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.13.27.42_veh-35_00353_00531": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.27.42_veh-35_00542_00645": [
+"navtrain_current_5.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.27.42_veh-35_00691_00798": [
+"navtrain_current_18.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.27.42_veh-35_00842_00940": [
+"navtrain_current_5.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.13.27.42_veh-35_01025_01086": [
+"navtrain_current_18.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.27.42_veh-35_01160_01331": [
+"navtrain_current_18.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.13.27.42_veh-35_01342_01461": [
+"navtrain_current_18.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.27.42_veh-35_01472_01666": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.27.42_veh-35_01698_01822": [
+"navtrain_current_11.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.13.27.42_veh-35_01854_01994": [
+"navtrain_current_11.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.13.27.42_veh-35_02028_02106": [
+"navtrain_current_5.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.27.42_veh-35_02117_02272": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.27.42_veh-35_02283_02603": [
+"navtrain_current_18.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.13.27.42_veh-35_02614_02842": [
+"navtrain_current_11.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.27.42_veh-35_02853_02953": [
+"navtrain_current_11.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.13.27.42_veh-35_03142_03404": [
+"navtrain_current_18.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.13.27.42_veh-35_03463_03587": [
+"navtrain_current_11.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.13.27.42_veh-35_03624_03705": [
+"navtrain_current_18.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.13.27.42_veh-35_03806_03990": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.27.42_veh-35_04001_04236": [
+"navtrain_current_18.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.13.27.42_veh-35_04362_04572": [
+"navtrain_current_18.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.13.27.42_veh-35_04596_04692": [
+"navtrain_current_5.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.13.27.42_veh-35_04704_04782": [
+"navtrain_current_18.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.13.27.42_veh-35_04793_04883": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.27.42_veh-35_04894_05018": [
+"navtrain_current_18.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.27.42_veh-35_05029_05340": [
+"navtrain_current_11.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.28.41_veh-12_00005_00158": [
+"navtrain_current_5.tgz",
+"navtrain_history_26.tgz"
+],
+"2021.06.14.13.28.41_veh-12_00169_00783": [
+"navtrain_current_11.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.13.28.41_veh-12_00906_01063": [
+"navtrain_current_18.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.28.41_veh-12_01138_01284": [
+"navtrain_current_5.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.28.41_veh-12_01313_01541": [
+"navtrain_current_18.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.28.41_veh-12_01591_01695": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.28.41_veh-12_01779_02059": [
+"navtrain_current_11.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.28.41_veh-12_02070_02140": [
+"navtrain_current_18.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.28.41_veh-12_02245_02340": [
+"navtrain_current_18.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.13.28.41_veh-12_02414_02601": [
+"navtrain_current_18.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.13.28.41_veh-12_02612_02703": [
+"navtrain_current_11.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.13.28.41_veh-12_02845_03153": [
+"navtrain_current_11.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.28.41_veh-12_03221_03301": [
+"navtrain_current_18.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.13.28.41_veh-12_03763_03829": [
+"navtrain_current_11.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.28.41_veh-12_03841_04014": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.28.41_veh-12_04090_04289": [
+"navtrain_current_5.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.13.28.41_veh-12_04300_04506": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.28.41_veh-12_04530_04609": [
+"navtrain_current_5.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.28.41_veh-12_04719_04892": [
+"navtrain_current_11.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.13.28.41_veh-12_04903_05107": [
+"navtrain_current_6.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.13.28.41_veh-12_05118_05258": [
+"navtrain_current_6.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.13.28.41_veh-12_05269_05369": [
+"navtrain_current_18.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.14.03.45_veh-38_00088_00769": [
+"navtrain_current_11.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.14.03.45_veh-38_00780_01007": [
+"navtrain_current_6.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.14.03.45_veh-38_01018_01144": [
+"navtrain_current_11.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.14.03.45_veh-38_01155_01358": [
+"navtrain_current_6.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.14.03.45_veh-38_01624_01811": [
+"navtrain_current_18.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.14.03.45_veh-38_01927_01996": [
+"navtrain_current_6.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.14.03.45_veh-38_02007_02072": [
+"navtrain_current_18.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.14.03.45_veh-38_02112_03169": [
+"navtrain_current_11.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.14.03.45_veh-38_03180_03766": [
+"navtrain_current_18.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.14.03.45_veh-38_04137_04387": [
+"navtrain_current_11.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.14.03.45_veh-38_04398_04488": [
+"navtrain_current_6.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.14.03.45_veh-38_04499_05170": [
+"navtrain_current_18.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.14.03.45_veh-38_05222_05347": [
+"navtrain_current_6.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.14.25.15_veh-26_00398_00578": [
+"navtrain_current_18.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.14.25.15_veh-26_00597_00827": [
+"navtrain_current_18.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.14.25.15_veh-26_00867_01088": [
+"navtrain_current_18.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.14.25.15_veh-26_01236_01585": [
+"navtrain_history_3.tgz"
+],
+"2021.06.14.14.25.15_veh-26_01600_01699": [
+"navtrain_current_18.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.14.25.15_veh-26_01835_01960": [
+"navtrain_history_19.tgz"
+],
+"2021.06.14.14.25.15_veh-26_02009_02099": [
+"navtrain_current_18.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.14.25.15_veh-26_02179_02316": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.14.25.15_veh-26_02376_02575": [
+"navtrain_current_6.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.14.25.15_veh-26_02770_02830": [
+"navtrain_history_3.tgz"
+],
+"2021.06.14.14.25.15_veh-26_02841_02921": [
+"navtrain_current_18.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.14.25.15_veh-26_02932_03190": [
+"navtrain_current_6.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.14.25.15_veh-26_03201_03386": [
+"navtrain_current_6.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.14.25.15_veh-26_03415_03581": [
+"navtrain_current_18.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.14.25.15_veh-26_03592_03664": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.14.25.15_veh-26_03675_03860": [
+"navtrain_history_19.tgz"
+],
+"2021.06.14.14.25.15_veh-26_03871_03953": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.14.25.15_veh-26_03964_04278": [
+"navtrain_history_3.tgz"
+],
+"2021.06.14.14.25.15_veh-26_04289_04406": [
+"navtrain_current_6.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.14.25.15_veh-26_04417_04531": [
+"navtrain_history_19.tgz"
+],
+"2021.06.14.14.25.15_veh-26_04542_04617": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.14.25.15_veh-26_04936_05073": [
+"navtrain_history_19.tgz"
+],
+"2021.06.14.14.25.15_veh-26_05108_05312": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.32.09_veh-35_00016_00087": [
+"navtrain_current_6.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.16.32.09_veh-35_00100_00272": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.16.32.09_veh-35_00283_00357": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.16.32.09_veh-35_00574_00989": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.32.09_veh-35_01219_01415": [
+"navtrain_current_6.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.16.32.09_veh-35_01489_01563": [
+"navtrain_current_6.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.16.32.09_veh-35_01620_01699": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.16.32.09_veh-35_01710_01770": [
+"navtrain_current_6.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.16.32.09_veh-35_01781_02379": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.32.09_veh-35_02435_02526": [
+"navtrain_current_6.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.16.32.09_veh-35_02537_02597": [
+"navtrain_current_6.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.16.32.09_veh-35_02618_02873": [
+"navtrain_current_6.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.32.09_veh-35_02928_03118": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.32.09_veh-35_03129_03220": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.32.09_veh-35_03231_03426": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.32.09_veh-35_03438_03580": [
+"navtrain_history_19.tgz"
+],
+"2021.06.14.16.32.09_veh-35_03635_03792": [
+"navtrain_current_6.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.16.32.09_veh-35_03803_04103": [
+"navtrain_current_6.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.16.32.09_veh-35_04114_04359": [
+"navtrain_current_6.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.16.32.09_veh-35_04516_04698": [
+"navtrain_history_3.tgz"
+],
+"2021.06.14.16.32.09_veh-35_04749_05027": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.16.32.09_veh-35_05038_05402": [
+"navtrain_history_19.tgz"
+],
+"2021.06.14.16.48.02_veh-12_00009_00127": [
+"navtrain_current_6.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.16.48.02_veh-12_00285_00574": [
+"navtrain_current_6.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.16.48.02_veh-12_00585_00672": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.48.02_veh-12_00721_00828": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.48.02_veh-12_00839_00980": [
+"navtrain_history_3.tgz"
+],
+"2021.06.14.16.48.02_veh-12_01020_01720": [
+"navtrain_history_3.tgz"
+],
+"2021.06.14.16.48.02_veh-12_01732_01853": [
+"navtrain_history_3.tgz"
+],
+"2021.06.14.16.48.02_veh-12_01880_02198": [
+"navtrain_current_6.tgz",
+"navtrain_history_3.tgz"
+],
+"2021.06.14.16.48.02_veh-12_02317_02401": [
+"navtrain_history_19.tgz"
+],
+"2021.06.14.16.48.02_veh-12_02412_02506": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.48.02_veh-12_02517_02590": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.48.02_veh-12_02679_02850": [
+"navtrain_current_6.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.16.48.02_veh-12_02861_03047": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.48.02_veh-12_03472_03779": [
+"navtrain_current_6.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.16.48.02_veh-12_03790_04046": [
+"navtrain_current_6.tgz",
+"navtrain_history_19.tgz"
+],
+"2021.06.14.16.48.02_veh-12_04057_04438": [
+"navtrain_current_6.tgz"
+],
+"2021.06.14.16.48.02_veh-12_04615_04689": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.16.48.02_veh-12_04783_04967": [
+"navtrain_current_6.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.17.26.26_veh-38_00104_00944": [
+"navtrain_current_6.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.17.26.26_veh-38_01078_01166": [
+"navtrain_current_6.tgz",
+"navtrain_history_11.tgz"
+],
+"2021.06.14.17.26.26_veh-38_01177_01256": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.17.26.26_veh-38_01293_01488": [
+"navtrain_current_6.tgz"
+],
+"2021.06.14.17.26.26_veh-38_01499_01849": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.17.26.26_veh-38_03238_03403": [
+"navtrain_current_6.tgz",
+"navtrain_history_27.tgz"
+],
+"2021.06.14.17.26.26_veh-38_03414_03761": [
+"navtrain_current_6.tgz"
+],
+"2021.06.14.17.26.26_veh-38_03772_03967": [
+"navtrain_current_6.tgz"
+],
+"2021.06.14.17.26.26_veh-38_04030_04274": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.17.26.26_veh-38_04544_04920": [
+"navtrain_current_6.tgz"
+],
+"2021.06.14.17.26.26_veh-38_04931_05037": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.17.26.26_veh-38_05048_05270": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.17.26.26_veh-38_05281_05444": [
+"navtrain_current_6.tgz"
+],
+"2021.06.14.17.26.26_veh-38_05455_05749": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.18.13.35_veh-26_00259_00374": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.18.13.35_veh-26_00385_00471": [
+"navtrain_current_6.tgz"
+],
+"2021.06.14.18.13.35_veh-26_00713_00818": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.18.13.35_veh-26_01150_01320": [
+"navtrain_history_11.tgz"
+],
+"2021.06.14.18.13.35_veh-26_01931_02022": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.18.13.35_veh-26_03030_03119": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.18.13.35_veh-26_04412_04536": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.18.13.35_veh-26_04547_04710": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.18.13.35_veh-26_05600_05660": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.18.33.41_veh-35_00654_00887": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.18.33.41_veh-35_01647_01714": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.18.33.41_veh-35_01739_01918": [
+"navtrain_history_27.tgz"
+],
+"2021.06.14.18.33.41_veh-35_02054_02129": [
+"navtrain_history_27.tgz"
+],
+"2021.06.23.16.54.19_veh-35_00016_00755": [
+"navtrain_current_14.tgz"
+],
+"2021.06.23.16.54.19_veh-35_00808_01256": [
+"navtrain_current_14.tgz"
+],
+"2021.06.23.16.54.19_veh-35_01277_01592": [
+"navtrain_current_14.tgz"
+],
+"2021.06.23.16.54.19_veh-35_01603_03271": [
+"navtrain_current_14.tgz"
+],
+"2021.06.23.16.54.19_veh-35_03299_03425": [
+"navtrain_current_14.tgz"
+],
+"2021.06.23.17.31.36_veh-16_00398_00623": [
+"navtrain_current_14.tgz"
+],
+"2021.06.23.17.31.36_veh-16_00634_01421": [
+"navtrain_current_14.tgz"
+],
+"2021.06.23.17.31.36_veh-16_01443_01606": [
+"navtrain_current_14.tgz"
+],
+"2021.06.23.20.00.35_veh-35_00016_00119": [
+"navtrain_current_14.tgz"
+],
+"2021.06.23.20.00.35_veh-35_00960_03649": [
+"navtrain_current_18.tgz"
+],
+"2021.06.23.20.00.35_veh-35_03660_04140": [
+"navtrain_current_18.tgz"
+],
+"2021.06.23.20.00.35_veh-35_04162_04257": [
+"navtrain_current_18.tgz"
+],
+"2021.06.23.21.56.29_veh-35_02412_03161": [
+"navtrain_current_18.tgz"
+],
+"2021.07.09.01.37.16_veh-26_00936_00996": [
+"navtrain_current_18.tgz"
+],
+"2021.07.09.01.37.16_veh-26_01726_01793": [
+"navtrain_current_18.tgz"
+],
+"2021.07.09.01.37.16_veh-26_02856_02932": [
+"navtrain_current_18.tgz"
+],
+"2021.08.09.17.55.59_veh-28_01065_01167": [
+"navtrain_history_30.tgz"
+],
+"2021.08.09.18.37.41_veh-28_00053_00548": [
+"navtrain_history_30.tgz"
+],
+"2021.08.17.13.10.50_veh-08_00122_00295": [
+"navtrain_history_22.tgz"
+],
+"2021.08.17.13.10.50_veh-08_00313_00564": [
+"navtrain_current_21.tgz"
+],
+"2021.08.17.13.10.50_veh-08_00726_01027": [
+"navtrain_history_22.tgz"
+],
+"2021.08.17.13.10.50_veh-08_01060_01340": [
+"navtrain_current_21.tgz"
+],
+"2021.08.17.13.15.12_veh-45_00168_00302": [
+"navtrain_current_21.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.13.15.12_veh-45_00324_00489": [
+"navtrain_history_22.tgz"
+],
+"2021.08.17.13.15.12_veh-45_00565_00643": [
+"navtrain_current_21.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.13.15.12_veh-45_00691_00794": [
+"navtrain_history_30.tgz"
+],
+"2021.08.17.13.15.12_veh-45_00819_00884": [
+"navtrain_history_30.tgz"
+],
+"2021.08.17.13.15.12_veh-45_00925_00987": [
+"navtrain_current_21.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.13.15.12_veh-45_01049_01467": [
+"navtrain_current_21.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.13.15.12_veh-45_01517_01668": [
+"navtrain_current_21.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.13.15.12_veh-45_01679_01816": [
+"navtrain_history_6.tgz"
+],
+"2021.08.17.13.15.12_veh-45_02025_02103": [
+"navtrain_current_21.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.13.15.12_veh-45_02124_02293": [
+"navtrain_history_22.tgz"
+],
+"2021.08.17.13.15.12_veh-45_02304_02650": [
+"navtrain_history_30.tgz"
+],
+"2021.08.17.14.32.33_veh-08_00390_00468": [
+"navtrain_current_21.tgz"
+],
+"2021.08.17.14.32.33_veh-08_00521_01051": [
+"navtrain_current_21.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.14.32.33_veh-08_01072_01231": [
+"navtrain_current_29.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.14.32.33_veh-08_01262_01528": [
+"navtrain_current_21.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.14.32.33_veh-08_01576_01919": [
+"navtrain_current_21.tgz"
+],
+"2021.08.17.14.45.12_veh-42_00092_00301": [
+"navtrain_history_30.tgz"
+],
+"2021.08.17.14.45.12_veh-42_00312_00531": [
+"navtrain_current_21.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.14.45.12_veh-42_00831_01079": [
+"navtrain_current_29.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.14.45.12_veh-42_01119_01535": [
+"navtrain_history_22.tgz"
+],
+"2021.08.17.14.45.12_veh-42_01562_01754": [
+"navtrain_current_21.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.14.45.12_veh-42_01866_01999": [
+"navtrain_current_21.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.16.48.45_veh-43_00114_00415": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.16.48.45_veh-43_00451_00871": [
+"navtrain_current_21.tgz"
+],
+"2021.08.17.16.48.45_veh-43_00936_01035": [
+"navtrain_current_29.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.16.48.45_veh-43_01060_01405": [
+"navtrain_history_30.tgz"
+],
+"2021.08.17.16.48.45_veh-43_01439_01665": [
+"navtrain_current_21.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.16.48.45_veh-43_01676_01764": [
+"navtrain_current_29.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.16.48.45_veh-43_01837_02038": [
+"navtrain_current_29.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.16.48.45_veh-43_02070_02652": [
+"navtrain_current_29.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.17.16.48.45_veh-43_02693_03062": [
+"navtrain_current_29.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.16.48.45_veh-43_03137_03245": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.16.48.45_veh-43_03268_03352": [
+"navtrain_current_21.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.16.48.45_veh-43_03384_03788": [
+"navtrain_current_29.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.16.57.11_veh-08_00206_00331": [
+"navtrain_history_14.tgz"
+],
+"2021.08.17.16.57.11_veh-08_00354_01167": [
+"navtrain_current_8.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.16.57.11_veh-08_01200_01636": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.17.17.01_veh-45_00123_00191": [
+"navtrain_current_8.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.17.17.01_veh-45_00207_00594": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.17.17.01_veh-45_00762_01166": [
+"navtrain_current_21.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.17.17.01_veh-45_01207_01417": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.17.17.01_veh-45_01443_01678": [
+"navtrain_current_8.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.17.17.01_veh-45_01796_02069": [
+"navtrain_current_29.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.17.17.01_veh-45_02098_02251": [
+"navtrain_current_21.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.17.17.01_veh-45_02314_02798": [
+"navtrain_current_21.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.17.55.18_veh-43_00016_00083": [
+"navtrain_current_8.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.17.17.55.18_veh-43_00122_00325": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.17.55.18_veh-43_00358_00673": [
+"navtrain_current_21.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.17.17.55.18_veh-43_00802_01030": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.17.55.18_veh-43_01240_01704": [
+"navtrain_current_8.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.18.11.12_veh-08_00083_00200": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.18.11.12_veh-08_00234_00611": [
+"navtrain_current_29.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.18.11.12_veh-08_00629_01599": [
+"navtrain_current_29.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.17.18.11.12_veh-08_01622_01709": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.18.13.38_veh-45_00016_00127": [
+"navtrain_current_8.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.18.13.38_veh-45_00151_00387": [
+"navtrain_current_29.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.18.13.38_veh-45_00410_00618": [
+"navtrain_current_8.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.17.18.13.38_veh-45_00641_00881": [
+"navtrain_current_21.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.18.13.38_veh-45_00946_01854": [
+"navtrain_current_29.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.18.44.32_veh-08_00016_00564": [
+"navtrain_current_8.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.18.44.32_veh-08_00586_00848": [
+"navtrain_current_29.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.18.44.32_veh-08_00873_01540": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.18.54.02_veh-45_00016_00304": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.18.54.02_veh-45_00511_00579": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.18.54.02_veh-45_00665_01065": [
+"navtrain_current_21.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.18.54.02_veh-45_01103_01238": [
+"navtrain_current_21.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.17.18.54.02_veh-45_01261_02086": [
+"navtrain_current_21.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.18.54.02_veh-45_02105_02189": [
+"navtrain_current_8.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.18.54.02_veh-45_02202_02416": [
+"navtrain_current_8.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.19.18.39_veh-08_00118_00178": [
+"navtrain_current_21.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.17.19.18.39_veh-08_00208_00380": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.17.19.18.39_veh-08_00407_00595": [
+"navtrain_current_8.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.17.19.18.39_veh-08_00696_00823": [
+"navtrain_current_8.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.24.14.25.28_veh-42_00333_00472": [
+"navtrain_current_8.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.24.14.35.46_veh-45_00011_00162": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.24.14.35.46_veh-45_00549_00693": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.24.14.35.46_veh-45_01568_01663": [
+"navtrain_current_8.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.24.15.09.18_veh-45_00216_00862": [
+"navtrain_current_21.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.24.17.01.06_veh-45_00228_00689": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.24.17.01.06_veh-45_01557_01681": [
+"navtrain_current_21.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.24.17.34.27_veh-45_00696_00786": [
+"navtrain_current_29.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.24.17.34.27_veh-45_00808_00993": [
+"navtrain_current_29.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.24.17.34.27_veh-45_01478_01553": [
+"navtrain_current_21.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.24.17.37.11_veh-08_02359_02623": [
+"navtrain_current_8.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.24.18.07.48_veh-45_00203_00300": [
+"navtrain_current_8.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.24.18.07.48_veh-45_00873_01142": [
+"navtrain_current_8.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.24.18.07.48_veh-45_01504_01722": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.24.18.30.46_veh-08_01674_01850": [
+"navtrain_current_8.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.24.18.30.46_veh-08_01985_02093": [
+"navtrain_current_29.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.24.18.30.46_veh-08_02327_02583": [
+"navtrain_current_21.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.24.18.30.46_veh-08_02605_02732": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.24.19.30.33_veh-45_00290_00484": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.24.19.30.33_veh-45_01391_01523": [
+"navtrain_current_29.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.24.20.03.01_veh-45_00021_00143": [
+"navtrain_current_29.tgz",
+"navtrain_history_30.tgz"
+],
+"2021.08.24.20.03.01_veh-45_00171_00238": [
+"navtrain_current_8.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.24.20.03.01_veh-45_00269_00428": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.08.24.20.03.01_veh-45_00463_00588": [
+"navtrain_current_21.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.08.24.20.03.01_veh-45_00687_00787": [
+"navtrain_current_8.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.24.20.03.01_veh-45_00824_00888": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.08.31.11.47.30_veh-40_00248_00376": [
+"navtrain_current_8.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.11.47.30_veh-40_00393_00847": [
+"navtrain_current_8.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.11.47.30_veh-40_00919_01000": [
+"navtrain_current_8.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.11.47.30_veh-40_01146_01347": [
+"navtrain_current_21.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.11.47.30_veh-40_01362_01737": [
+"navtrain_current_21.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.12.21.30_veh-40_00056_00155": [
+"navtrain_current_30.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.12.21.30_veh-40_00248_00367": [
+"navtrain_current_21.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.12.21.30_veh-40_00378_00527": [
+"navtrain_current_21.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.12.21.30_veh-40_00538_00638": [
+"navtrain_current_30.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.12.21.30_veh-40_00661_00762": [
+"navtrain_current_30.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.12.21.30_veh-40_01485_01676": [
+"navtrain_current_30.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.12.54.56_veh-40_00024_00106": [
+"navtrain_current_21.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.12.54.56_veh-40_00305_00667": [
+"navtrain_current_8.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.12.54.56_veh-40_00725_00909": [
+"navtrain_current_30.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.12.54.56_veh-40_00921_01014": [
+"navtrain_current_30.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.12.54.56_veh-40_01056_01183": [
+"navtrain_current_21.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.13.27.52_veh-40_00058_00145": [
+"navtrain_current_8.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.13.27.52_veh-40_00186_00414": [
+"navtrain_current_22.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.13.27.52_veh-40_00688_00750": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.08.31.13.27.52_veh-40_00869_01319": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.08.31.13.27.52_veh-40_01330_01491": [
+"navtrain_current_30.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.13.27.52_veh-40_01615_01687": [
+"navtrain_current_22.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.14.01.15_veh-40_00304_00384": [
+"navtrain_current_22.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.14.01.15_veh-40_00407_00497": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.08.31.14.01.15_veh-40_00573_00681": [
+"navtrain_current_8.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.08.31.14.01.15_veh-40_00692_00977": [
+"navtrain_current_30.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.14.01.15_veh-40_01109_01272": [
+"navtrain_current_30.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.14.01.15_veh-40_01284_01345": [
+"navtrain_current_8.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.14.01.15_veh-40_01576_01714": [
+"navtrain_current_8.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.14.40.58_veh-40_00016_00084": [
+"navtrain_current_30.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.14.40.58_veh-40_00125_00269": [
+"navtrain_current_22.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.14.40.58_veh-40_00285_00456": [
+"navtrain_current_22.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.14.40.58_veh-40_00467_00668": [
+"navtrain_current_8.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.14.40.58_veh-40_00679_00892": [
+"navtrain_current_30.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.14.40.58_veh-40_01022_01255": [
+"navtrain_current_8.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.14.40.58_veh-40_01268_01618": [
+"navtrain_current_30.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.16.37.21_veh-40_00016_00099": [
+"navtrain_current_30.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.16.37.21_veh-40_00110_00187": [
+"navtrain_current_22.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.16.37.21_veh-40_00198_00265": [
+"navtrain_current_30.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.16.37.21_veh-40_00277_00417": [
+"navtrain_current_8.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.16.37.21_veh-40_00429_00541": [
+"navtrain_current_22.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.08.31.16.37.21_veh-40_00554_00733": [
+"navtrain_current_8.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.16.37.21_veh-40_00798_00955": [
+"navtrain_current_22.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.16.37.21_veh-40_01101_01177": [
+"navtrain_current_14.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.16.37.21_veh-40_01247_01379": [
+"navtrain_current_30.tgz",
+"navtrain_history_22.tgz"
+],
+"2021.08.31.16.37.21_veh-40_01405_01642": [
+"navtrain_current_22.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.08.31.16.37.21_veh-40_01655_01736": [
+"navtrain_current_14.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.17.42.52_veh-40_00389_00526": [
+"navtrain_current_22.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.08.31.17.42.52_veh-40_00551_00680": [
+"navtrain_current_14.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.08.31.17.42.52_veh-40_00833_00953": [
+"navtrain_current_22.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.08.31.17.42.52_veh-40_01033_01313": [
+"navtrain_current_30.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.08.31.17.42.52_veh-40_01331_01444": [
+"navtrain_current_22.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.17.42.52_veh-40_01551_01684": [
+"navtrain_current_14.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.18.15.54_veh-40_00038_00199": [
+"navtrain_current_22.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.18.15.54_veh-40_00227_00324": [
+"navtrain_current_14.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.08.31.18.15.54_veh-40_00335_00568": [
+"navtrain_current_22.tgz",
+"navtrain_history_6.tgz"
+],
+"2021.08.31.18.15.54_veh-40_00579_00980": [
+"navtrain_current_22.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.08.31.18.15.54_veh-40_01010_01094": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.08.31.18.15.54_veh-40_01143_01496": [
+"navtrain_current_30.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.14.15.03.51_veh-45_00178_00336": [
+"navtrain_current_14.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.14.15.03.51_veh-45_00390_00585": [
+"navtrain_current_14.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.09.14.16.46.51_veh-45_00149_00900": [
+"navtrain_current_22.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.14.16.46.51_veh-45_02322_02510": [
+"navtrain_current_30.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.14.18.43.41_veh-45_00885_00952": [
+"navtrain_current_22.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.09.14.18.43.41_veh-45_00965_01195": [
+"navtrain_current_22.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.14.18.43.41_veh-45_01245_01529": [
+"navtrain_current_22.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.14.18.43.41_veh-45_02296_02477": [
+"navtrain_current_14.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.14.18.43.41_veh-45_02503_03013": [
+"navtrain_current_30.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.14.19.46.05_veh-45_01937_02119": [
+"navtrain_current_22.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.14.20.42.30_veh-45_00464_00579": [
+"navtrain_current_22.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.14.20.42.30_veh-45_00805_01078": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.14.20.42.30_veh-45_01097_01242": [
+"navtrain_current_30.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.14.20.42.30_veh-45_01603_01670": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.15.11.49.23_veh-28_00081_00237": [
+"navtrain_current_30.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.15.11.49.23_veh-28_00280_00506": [
+"navtrain_current_14.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.11.49.23_veh-28_00520_00669": [
+"navtrain_current_30.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.09.15.11.49.23_veh-28_00767_00955": [
+"navtrain_current_22.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.15.11.49.23_veh-28_01108_01493": [
+"navtrain_current_22.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.11.49.23_veh-28_01869_02000": [
+"navtrain_current_22.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.15.11.49.23_veh-28_02024_02091": [
+"navtrain_current_14.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.11.49.23_veh-28_02192_02253": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.15.12.32.43_veh-28_00015_00093": [
+"navtrain_current_22.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.15.12.32.43_veh-28_00202_00323": [
+"navtrain_current_22.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.15.12.32.43_veh-28_00417_00527": [
+"navtrain_current_14.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.15.12.32.43_veh-28_00625_00697": [
+"navtrain_current_22.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.12.32.43_veh-28_00708_00866": [
+"navtrain_current_22.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.12.32.43_veh-28_00973_01056": [
+"navtrain_current_14.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.12.32.43_veh-28_01070_01157": [
+"navtrain_current_22.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.15.12.32.43_veh-28_01238_01314": [
+"navtrain_current_22.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.09.15.12.32.43_veh-28_01410_01501": [
+"navtrain_current_14.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.09.15.12.32.43_veh-28_01513_01697": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.15.12.32.43_veh-28_02111_02342": [
+"navtrain_current_22.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.13.16.40_veh-28_00088_00157": [
+"navtrain_current_22.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.09.15.13.16.40_veh-28_00180_00257": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.15.13.16.40_veh-28_00366_00631": [
+"navtrain_current_14.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.15.13.16.40_veh-28_00642_01267": [
+"navtrain_current_22.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.13.16.40_veh-28_01343_01432": [
+"navtrain_current_30.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.09.15.13.16.40_veh-28_01473_01612": [
+"navtrain_current_14.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.15.13.16.40_veh-28_01817_01902": [
+"navtrain_current_14.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.15.13.16.40_veh-28_02072_02166": [
+"navtrain_current_14.tgz",
+"navtrain_history_14.tgz"
+],
+"2021.09.15.13.16.40_veh-28_02198_02321": [
+"navtrain_current_30.tgz",
+"navtrain_history_15.tgz"
+],
+"2021.09.15.13.52.55_veh-39_00016_00122": [
+"navtrain_current_14.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.13.52.55_veh-39_00134_00215": [
+"navtrain_current_30.tgz",
+"navtrain_history_15.tgz"
+],
+"2021.09.15.13.52.55_veh-39_00371_00631": [
+"navtrain_current_22.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.15.13.52.55_veh-39_00643_00807": [
+"navtrain_current_30.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.13.52.55_veh-39_00818_01335": [
+"navtrain_current_30.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.15.13.52.55_veh-39_01385_01446": [
+"navtrain_history_31.tgz"
+],
+"2021.09.15.14.00.15_veh-28_00288_00408": [
+"navtrain_current_14.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.14.00.15_veh-28_00420_00578": [
+"navtrain_current_14.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.15.14.00.15_veh-28_00770_00852": [
+"navtrain_history_7.tgz"
+],
+"2021.09.15.14.00.15_veh-28_00895_00981": [
+"navtrain_history_23.tgz"
+],
+"2021.09.15.14.00.15_veh-28_01274_01543": [
+"navtrain_current_22.tgz",
+"navtrain_history_15.tgz"
+],
+"2021.09.15.14.00.15_veh-28_01611_01874": [
+"navtrain_current_22.tgz",
+"navtrain_history_15.tgz"
+],
+"2021.09.15.14.00.15_veh-28_01953_02255": [
+"navtrain_history_23.tgz"
+],
+"2021.09.15.14.27.22_veh-39_00038_00414": [
+"navtrain_history_31.tgz"
+],
+"2021.09.15.14.27.22_veh-39_00473_00568": [
+"navtrain_current_22.tgz",
+"navtrain_history_15.tgz"
+],
+"2021.09.15.14.27.22_veh-39_00580_00654": [
+"navtrain_history_7.tgz"
+],
+"2021.09.15.14.27.22_veh-39_00665_00745": [
+"navtrain_current_14.tgz",
+"navtrain_history_15.tgz"
+],
+"2021.09.15.14.27.22_veh-39_00756_00838": [
+"navtrain_history_15.tgz"
+],
+"2021.09.15.14.27.22_veh-39_00868_01125": [
+"navtrain_history_15.tgz"
+],
+"2021.09.15.14.27.22_veh-39_01166_01252": [
+"navtrain_current_22.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.14.27.22_veh-39_01281_01346": [
+"navtrain_history_15.tgz"
+],
+"2021.09.15.14.27.22_veh-39_01420_01480": [
+"navtrain_history_31.tgz"
+],
+"2021.09.15.14.27.22_veh-39_01491_01763": [
+"navtrain_history_31.tgz"
+],
+"2021.09.15.14.50.05_veh-28_00083_00152": [
+"navtrain_current_14.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.15.14.50.05_veh-28_00182_00253": [
+"navtrain_current_14.tgz",
+"navtrain_history_31.tgz"
+],
+"2021.09.15.14.50.05_veh-28_00389_00508": [
+"navtrain_history_23.tgz"
+],
+"2021.09.15.14.50.05_veh-28_00578_00896": [
+"navtrain_history_15.tgz"
+],
+"2021.09.15.14.50.05_veh-28_01187_01281": [
+"navtrain_current_14.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.14.50.05_veh-28_01392_01458": [
+"navtrain_current_14.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.14.50.05_veh-28_01511_01690": [
+"navtrain_history_7.tgz"
+],
+"2021.09.15.14.50.05_veh-28_01740_01833": [
+"navtrain_history_31.tgz"
+],
+"2021.09.15.14.50.05_veh-28_02133_02222": [
+"navtrain_current_14.tgz",
+"navtrain_history_15.tgz"
+],
+"2021.09.15.15.02.19_veh-39_00105_00203": [
+"navtrain_current_14.tgz",
+"navtrain_history_15.tgz"
+],
+"2021.09.15.15.02.19_veh-39_00214_00558": [
+"navtrain_history_15.tgz"
+],
+"2021.09.15.15.02.19_veh-39_00856_01095": [
+"navtrain_history_15.tgz"
+],
+"2021.09.15.15.02.19_veh-39_01107_01666": [
+"navtrain_history_23.tgz"
+],
+"2021.09.15.15.34.53_veh-28_00030_00128": [
+"navtrain_current_14.tgz",
+"navtrain_history_7.tgz"
+],
+"2021.09.15.15.34.53_veh-28_00365_00501": [
+"navtrain_current_14.tgz",
+"navtrain_history_23.tgz"
+],
+"2021.09.15.15.34.53_veh-28_00512_01084": [
+"navtrain_history_15.tgz"
+],
+"2021.09.15.15.34.53_veh-28_01133_01234": [
+"navtrain_history_15.tgz"
+],
+"2021.09.15.15.34.53_veh-28_01303_01395": [
+"navtrain_history_31.tgz"
+],
+"2021.09.15.15.34.53_veh-28_01533_01596": [
+"navtrain_history_15.tgz"
+],
+"2021.09.15.15.34.53_veh-28_01639_01805": [
+"navtrain_history_31.tgz"
+],
+"2021.09.15.15.34.53_veh-28_01820_02314": [
+"navtrain_history_23.tgz"
+],
+"2021.09.15.16.51.15_veh-28_00005_00160": [
+"navtrain_history_15.tgz"
+],
+"2021.09.15.16.51.15_veh-28_00176_00329": [
+"navtrain_history_23.tgz"
+],
+"2021.09.15.16.51.15_veh-28_01225_01302": [
+"navtrain_history_31.tgz"
+],
+"2021.09.15.16.51.15_veh-28_01468_01533": [
+"navtrain_history_15.tgz"
+],
+"2021.09.15.16.51.15_veh-28_01698_01775": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.13.28.54_veh-28_00094_00181": [
+"navtrain_history_23.tgz"
+],
+"2021.10.01.13.28.54_veh-28_00405_00547": [
+"navtrain_history_7.tgz"
+],
+"2021.10.01.13.28.54_veh-28_00607_00973": [
+"navtrain_history_7.tgz"
+],
+"2021.10.01.13.28.54_veh-28_00995_01087": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.13.28.54_veh-28_01098_01337": [
+"navtrain_history_7.tgz"
+],
+"2021.10.01.13.28.54_veh-28_01421_01615": [
+"navtrain_history_23.tgz"
+],
+"2021.10.01.13.28.54_veh-28_01767_01883": [
+"navtrain_history_23.tgz"
+],
+"2021.10.01.15.32.11_veh-28_00025_00097": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.15.32.11_veh-28_00120_00248": [
+"navtrain_history_23.tgz"
+],
+"2021.10.01.15.32.11_veh-28_00291_00464": [
+"navtrain_history_7.tgz"
+],
+"2021.10.01.15.32.11_veh-28_00475_00930": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.15.32.11_veh-28_01000_01136": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.15.32.11_veh-28_01178_01392": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.17.52.06_veh-28_00098_00211": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.17.52.06_veh-28_00327_00427": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.17.52.06_veh-28_00450_00599": [
+"navtrain_history_31.tgz"
+],
+"2021.10.01.17.52.06_veh-28_00675_00737": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.17.52.06_veh-28_00748_00952": [
+"navtrain_history_7.tgz"
+],
+"2021.10.01.17.52.06_veh-28_01034_01107": [
+"navtrain_history_31.tgz"
+],
+"2021.10.01.17.52.06_veh-28_01141_01264": [
+"navtrain_history_7.tgz"
+],
+"2021.10.01.17.52.06_veh-28_01289_01353": [
+"navtrain_history_31.tgz"
+],
+"2021.10.01.17.52.06_veh-28_01364_01428": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.17.52.06_veh-28_01441_01573": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.17.52.06_veh-28_01622_01687": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.18.26.05_veh-28_00005_00413": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.18.26.05_veh-28_00949_01041": [
+"navtrain_history_31.tgz"
+],
+"2021.10.01.18.26.05_veh-28_01081_01159": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.18.26.05_veh-28_01211_01323": [
+"navtrain_history_23.tgz"
+],
+"2021.10.01.18.26.05_veh-28_01689_01890": [
+"navtrain_history_31.tgz"
+],
+"2021.10.01.19.16.42_veh-28_00094_00216": [
+"navtrain_history_7.tgz"
+],
+"2021.10.01.19.16.42_veh-28_00274_00380": [
+"navtrain_history_7.tgz"
+],
+"2021.10.01.19.16.42_veh-28_00392_00906": [
+"navtrain_history_23.tgz"
+],
+"2021.10.01.19.16.42_veh-28_00917_01499": [
+"navtrain_history_23.tgz"
+],
+"2021.10.01.19.16.42_veh-28_01511_01624": [
+"navtrain_history_23.tgz"
+],
+"2021.10.01.19.16.42_veh-28_01731_01935": [
+"navtrain_history_31.tgz"
+],
+"2021.10.01.19.16.42_veh-28_02011_02410": [
+"navtrain_history_23.tgz"
+],
+"2021.10.01.19.16.42_veh-28_02447_02517": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.19.16.42_veh-28_02568_02833": [
+"navtrain_history_7.tgz"
+],
+"2021.10.01.19.16.42_veh-28_02903_03140": [
+"navtrain_history_31.tgz"
+],
+"2021.10.01.19.16.42_veh-28_03215_03296": [
+"navtrain_history_7.tgz"
+],
+"2021.10.01.19.16.42_veh-28_03307_03808": [
+"navtrain_history_15.tgz"
+],
+"2021.10.01.19.16.42_veh-28_03887_04040": [
+"navtrain_history_23.tgz"
+],
+"2021.10.05.04.03.05_veh-50_00058_00321": [
+"navtrain_history_23.tgz"
+],
+"2021.10.05.04.03.05_veh-50_00365_00493": [
+"navtrain_history_15.tgz"
+],
+"2021.10.05.04.03.05_veh-50_00536_00637": [
+"navtrain_history_7.tgz"
+],
+"2021.10.05.04.03.05_veh-50_00648_00744": [
+"navtrain_history_31.tgz"
+],
+"2021.10.05.04.03.05_veh-50_01003_01426": [
+"navtrain_history_7.tgz"
+],
+"2021.10.05.04.03.05_veh-50_01466_01790": [
+"navtrain_history_15.tgz"
+],
+"2021.10.05.04.38.41_veh-50_00441_00515": [
+"navtrain_history_7.tgz"
+],
+"2021.10.05.04.38.41_veh-50_00576_00721": [
+"navtrain_history_15.tgz"
+],
+"2021.10.05.06.24.06_veh-50_01420_01553": [
+"navtrain_history_23.tgz"
+],
+"2021.10.05.06.31.40_veh-52_00355_00454": [
+"navtrain_history_23.tgz"
+],
+"2021.10.05.06.57.40_veh-50_00940_01105": [
+"navtrain_history_23.tgz"
+]
+}
+}

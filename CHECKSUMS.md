@@ -17,5 +17,11 @@
 `navtrain_history_{1,2,3,4}.tgz`: dc46ed34d92d5ab9cc1464d67b72fbf6, fab177bdb79c0c9536da1566d13e5995, 71ed9a2387edc3849921861d7873c7f0, 2cc13aced2f458e50fe4cc2f26d18e07.
 The 64 Hugging Face archives list LFS SHA-256 oids in `evidence/hf_navsim_tree.json` (copied into `evidence/window_plan.json` for the archives of the windows). The extraction job hashes every streamed archive while it reads it and requires the SHA-256 and byte count to equal the Hub's (and the plan's); results are in `pass01_meta.json`.
 
+## Job 1 run 3 outputs (29 Nov 2026)
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `small_outputs.tar.gz` (not stored here; contents in `evidence/job1_v3/`) | 409,907 | `09f191db9ab2be7ad7c13385af6c7aeca0f9c7480fc240c7c6e2065dfc73ada6` |
+The 29 streamed archives (149,461,503,521 bytes in total) each matched the Hub's size and SHA-256 on the first attempt (`evidence/job1_v3/pass01_meta.json`). SHA-256 values of the 38 feature shards (not stored in this repository) are in `evidence/job1_v3/SHA256SUMS.txt`. The checkpoint hash recorded by the run (`evidence/job1_v3/ckpt_sha256.txt`) equals the one above.
+
 ## Source commits
 Drive-JEPA `548bb8215e3aae18e162a0f12f1ba83b4d3eb57e`; NAVSIM `0a380a9063d7162ec93d0f51e9990ebac585f720`.

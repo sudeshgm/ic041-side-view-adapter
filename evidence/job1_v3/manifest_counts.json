@@ -1,0 +1,27 @@
+{
+ "navtrain_filter_scenes_found_in_metadata": 103288,
+ "candidates": 18368,
+ "train": {
+  "scenes": 16293,
+  "logs": 259,
+  "maps": [
+   "us-ma-boston",
+   "us-nv-las-vegas-strip",
+   "us-pa-pittsburgh-hazelwood"
+  ],
+  "ts_min": 1623265379200695,
+  "ts_max": 1631714928899290
+ },
+ "val": {
+  "scenes": 2000,
+  "logs": 29,
+  "maps": [
+   "us-ma-boston",
+   "us-nv-las-vegas-strip",
+   "us-pa-pittsburgh-hazelwood"
+  ],
+  "ts_min": 1623265575700359,
+  "ts_max": 1631714342899268
+ },
+ "train_val_log_overlap": 0
+}

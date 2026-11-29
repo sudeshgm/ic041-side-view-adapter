@@ -1,0 +1,28 @@
+{
+ "train": {
+  "scenes": 16293,
+  "logs": 259,
+  "map_locations": [
+   "us-ma-boston",
+   "us-nv-las-vegas-strip",
+   "us-pa-pittsburgh-hazelwood"
+  ],
+  "timestamp_min": 1623265379200695,
+  "timestamp_max": 1631714928899290
+ },
+ "val": {
+  "scenes": 2000,
+  "logs": 29,
+  "map_locations": [
+   "us-ma-boston",
+   "us-nv-las-vegas-strip",
+   "us-pa-pittsburgh-hazelwood"
+  ],
+  "timestamp_min": 1623265575700359,
+  "timestamp_max": 1631714342899268
+ },
+ "dropped_scenes": {
+  "1": 0
+ },
+ "train_val_log_overlap": 0
+}

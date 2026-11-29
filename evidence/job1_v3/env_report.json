@@ -1,0 +1,71 @@
+{
+ "start_time_epoch": 1795907671.501971,
+ "start_time_utc": "2026-11-28 23:14:31",
+ "python": "3.13.16",
+ "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+ "cpu_count": 4,
+ "kaggle_env": {
+  "KAGGLE_URL_BASE": "https://api.kaggle.com",
+  "KAGGLE_DOCKER_IMAGE": "gcr.io/kaggle-gpu-images/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "KAGGLE_KERNEL_INTEGRATIONS": "",
+  "KAGGLE_DATA_PROXY_PROJECT": "kaggle-161607",
+  "KAGGLE_KERNEL_RUN_TYPE": "Batch",
+  "KAGGLE_GCP_ZONE": "us-east1-c",
+  "KAGGLE_CONTAINER_NAME": "kaggle_vHiYIGmVb9lRI30yyezECq9pDkR2wsAf1eT3VS7cQ-375504661-webtier",
+  "KAGGLE_GRPC_DATA_PROXY_URL": "dp.kaggle.net:443",
+  "KAGGLE_DATA_PROXY_URL": "https://dp.kaggle.net"
+ },
+ "session_seconds_budget": 39600,
+ "gpu": {
+  "cuda_available": true,
+  "torch": "2.11.0+cu130",
+  "torch_cuda": "13.0",
+  "name": "Tesla T4",
+  "total_memory_gb": 14.56,
+  "count": 2,
+  "capability": "7.5"
+ },
+ "disk": {
+  "/kaggle/working/job1": {
+   "free_gb": 20.8,
+   "total_gb": 21.0
+  },
+  "/tmp/ic041_scratch": {
+   "free_gb": 2698.4,
+   "total_gb": 8758.4
+  },
+  "/kaggle/working": {
+   "free_gb": 20.8,
+   "total_gb": 21.0
+  },
+  "/tmp": {
+   "free_gb": 2698.4,
+   "total_gb": 8758.4
+  }
+ },
+ "memory": {
+  "mem_total_gb": 32.9,
+  "mem_available_gb": 31.0
+ },
+ "internet": {
+  "huggingface": {
+   "http": "200",
+   "ok": true
+  },
+  "aws_s3": {
+   "http": "200",
+   "ok": true
+  },
+  "github": {
+   "http": "200",
+   "ok": true
+  }
+ },
+ "internet_ok": true,
+ "scratch": {
+  "path": "/tmp/ic041_scratch",
+  "kind": "explicit",
+  "free_gb": 2698.4,
+  "min_required_gb": 60.0
+ }
+}
