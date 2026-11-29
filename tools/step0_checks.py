@@ -90,13 +90,17 @@ def actual_head_bytes(step0_stats: dict) -> int:
     return int(i2.get("bytes_read") or 0)
 
 
-def item2_named_archives(archives, head_bytes, opener, head_fn=None, needed_cams=NEEDED_HEAD_CAMS):
-    """Scan each archive in ``archives`` (list of ``{name, url}``) until CAM_F0, CAM_L0 and CAM_R0 have all
-    been seen, or until ``head_bytes`` (the maximum) have been read, whichever comes first.
+def item2_named_archives(archives, head_bytes, opener, head_fn=None, needed_cams=NEEDED_HEAD_CAMS,
+                         keep_per_camera=KEEP_HEAD_FRAMES_PER_CAMERA):
+    """Scan each archive in ``archives`` (list of ``{name, url}``) until ``keep_per_camera`` frames of each of
+    CAM_F0, CAM_L0 and CAM_R0 have been stored, or until ``head_bytes`` (the maximum) have been read, whichever
+    comes first. Do not stop at the first CAM_R0.
 
-    A clean decode of sampled frames at 1080×1920 and a matching server size are still required. If any of
-    the three cameras is missing at the cap (in particular if CAM_R0 is absent), the item fails; the camera
-    counts, first-seen byte offsets and bytes actually read are recorded, and the 32-archive pass must not start.
+    A clean decode of sampled frames at 1080×1920 and a matching server size are required. If CAM_R0 is not
+    seen at the cap, the item fails; the camera counts, first-seen byte offsets and bytes actually read are
+    recorded, and the 32-archive pass must not start. If the cap is hit after R0 has been seen but fewer than
+    ``keep_per_camera`` frames of some needed camera were stored, the item still passes on the R0-seen / decode
+    / size rule and the counts are recorded.
     """
     from ic041.netstream import head_info
     head_fn = head_fn or head_info
@@ -113,15 +117,16 @@ def item2_named_archives(archives, head_bytes, opener, head_fn=None, needed_cams
                 if part.startswith("CAM_"):
                     cam = part
                     break
-            if cam in kept and kept[cam] < KEEP_HEAD_FRAMES_PER_CAMERA:
+            if cam in kept and kept[cam] < keep_per_camera:
                 got[rp] = data
                 kept[cam] += 1
         raw = opener(url, head_bytes)
         stream = raw if getattr(raw, "max_bytes", None) == head_bytes else BoundedStream(raw, head_bytes)
         try:
-            inv = scan_until_cameras(stream, needed=needed_cams, max_bytes=head_bytes, handler=handler)
+            inv = scan_until_cameras(stream, needed=needed_cams, max_bytes=head_bytes, handler=handler,
+                                       min_per_camera=keep_per_camera)
         finally:
-            # Close without draining (do not pull the rest of a 500 MB range once all three cameras are seen).
+            # Close without draining (do not pull the rest of a range once enough frames are stored or the cap is hit).
             if hasattr(stream, "close"):
                 stream.close()
             elif hasattr(raw, "close"):
@@ -143,6 +148,7 @@ def item2_named_archives(archives, head_bytes, opener, head_fn=None, needed_cams
                "first_offset": {k: int(v) for k, v in (inv.get("first_offset") or {}).items()},
                "bytes_read": int(inv.get("bytes_read") or 0),
                "stopped_reason": inv.get("stopped_reason"),
+               "frames_stored": {c: int(kept.get(c, 0)) for c in needed_cams},
                "image_hw_examples": sizes,
                "truncated_stream_expected": inv["truncated"] or inv.get("stopped_reason") != "eof",
                "archive_size_bytes": h.get("size"),
@@ -158,7 +164,10 @@ def item2_named_archives(archives, head_bytes, opener, head_fn=None, needed_cams
     res["pass"] = bool(ok)
     res["criteria"] = ("CAM_F0, CAM_L0 and CAM_R0 all seen in each listed archive head within the byte cap; "
                        "sampled images are 1080x1920; the server reports each archive's size. "
-                       "Reading stops when all three cameras have been seen, or at the cap, whichever is first. "
+                       "Reading continues until 32 frames of each of CAM_F0, CAM_L0 and CAM_R0 have been stored, "
+                       "or until the byte cap, whichever is first; it does not stop at the first CAM_R0. "
+                       "If the cap is hit after CAM_R0 has been seen but fewer than 32 frames of some needed "
+                       "camera were stored, this item still passes and the counts are recorded. "
                        "If CAM_R0 is not found within the cap, this item fails and the 32-archive pass does not start.")
     return res, jpgs
 
@@ -251,9 +260,12 @@ def write_report(out: Path, stats: dict, title: str = "Job 1, Step 0 report"):
                   "|---|---:|---|---:|---:|---:|---|"]
         for name, rec in i2["archives"].items():
             fo = rec.get("first_offset") or {}
+            stored = rec.get("frames_stored") or {}
             lines.append(f"| {name} | {rec.get('bytes_read')} | {rec.get('stopped_reason')} | "
                          f"{fo.get('CAM_F0', '')} | {fo.get('CAM_L0', '')} | {fo.get('CAM_R0', '')} | "
                          f"{rec.get('camera_counts')} |")
+            if stored:
+                lines.append(f"frames stored for {name}: {stored}.")
         lines.append(f"Total head bytes read: {i2.get('bytes_read')}.")
     i4 = stats.get("item4_side_crops", {})
     if "criteria" in i4 and isinstance(i4.get("criteria"), dict):

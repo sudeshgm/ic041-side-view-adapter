@@ -346,8 +346,19 @@ class _UrandomReader:
 
 
 def _cam_major_tgz(path, jpeg_fn, *, pad_before_r0=0, include_r0=True, extra_after=0,
+                   n_f0=1, n_l0=1, n_r0=None, pad_after_first_r0=0,
                    prefix="openscene-v1.1/sensor_blobs/test", log="logA"):
-    """Camera-major test archive: F0, L0, optional incompressible padding, optional R0, optional tail."""
+    """Camera-major test archive: F0, L0, optional padding, optional R0 frames, optional tail.
+
+    If ``pad_after_first_r0`` is set, incompressible bytes are inserted after the first CAM_R0 and
+    before any remaining R0 frames, so a scan can be shown to continue past the first R0.
+    """
+    if include_r0 and n_r0 is None:
+        n_r0 = 1
+    if not include_r0:
+        n_r0 = 0
+    # Reuse encoded JPEGs so building many 1080x1920 members stays cheap.
+    jpeg = {10: jpeg_fn(10), 40: jpeg_fn(40), 80: jpeg_fn(80)}
     with tarfile.open(path, "w:gz", compresslevel=1) as tf:
         def add(name, data):
             ti = tarfile.TarInfo(name)
@@ -361,11 +372,16 @@ def _cam_major_tgz(path, jpeg_fn, *, pad_before_r0=0, include_r0=True, extra_aft
             ti.size = int(n)
             tf.addfile(ti, _UrandomReader(n))
 
-        add(f"{prefix}/{log}/CAM_F0/a.jpg", jpeg_fn(10))
-        add(f"{prefix}/{log}/CAM_L0/b.jpg", jpeg_fn(40))
+        for i in range(n_f0):
+            add(f"{prefix}/{log}/CAM_F0/{i:04d}.jpg", jpeg[10])
+        for i in range(n_l0):
+            add(f"{prefix}/{log}/CAM_L0/{i:04d}.jpg", jpeg[40])
         add_pad(f"{prefix}/{log}/padding.bin", pad_before_r0)
-        if include_r0:
-            add(f"{prefix}/{log}/CAM_R0/c.jpg", jpeg_fn(80))
+        if n_r0:
+            add(f"{prefix}/{log}/CAM_R0/0000.jpg", jpeg[80])
+            add_pad(f"{prefix}/{log}/pad_after_first_r0.bin", pad_after_first_r0)
+            for i in range(1, n_r0):
+                add(f"{prefix}/{log}/CAM_R0/{i:04d}.jpg", jpeg[80])
         add_pad(f"{prefix}/{log}/tail.bin", extra_after)
 
 
@@ -385,11 +401,45 @@ def _file_head_opener(root: Path):
     return opener, head_fn
 
 
-def test_item2_early_stop_once_f0_l0_r0_are_seen(tmp_path):
+def test_item2_continues_past_first_r0_until_32_of_each_are_stored(tmp_path):
+    from tools.step0_checks import item2_named_archives, actual_head_bytes, KEEP_HEAD_FRAMES_PER_CAMERA
+    path = tmp_path / "openscene_sensor_test_camera_0.tgz"
+    pad_after = 3 * 10**6
+    tail = 8 * 10**6
+    _cam_major_tgz(path, _jpeg, n_f0=32, n_l0=32, n_r0=32, include_r0=True,
+                   pad_after_first_r0=pad_after, extra_after=tail)
+    file_size = path.stat().st_size
+    opener, head_fn = _file_head_opener(tmp_path)
+    res, jpgs = item2_named_archives(
+        [{"name": path.name, "url": "http://local/" + path.name}],
+        500_000_000, opener, head_fn=head_fn,
+    )
+    rec = res["archives"][path.name]
+    assert res["pass"] and rec["has_F0_L0_R0"]
+    assert rec["stopped_reason"] == "needed_frames_stored"
+    assert rec["stopped_reason"] != "all_cameras_seen"
+    r0 = rec["first_offset"]["CAM_R0"]
+    assert r0 <= rec["bytes_read"]
+    # Must have kept reading after the first R0 (the gap sits between R0 #1 and R0 #2).
+    assert rec["bytes_read"] > r0 + pad_after
+    assert rec["bytes_read"] < file_size
+    assert rec["bytes_read"] < file_size - tail // 2  # did not drain the tail
+    assert rec["frames_stored"] == {"CAM_F0": 32, "CAM_L0": 32, "CAM_R0": 32}
+    assert rec["camera_counts"]["CAM_R0"] >= KEEP_HEAD_FRAMES_PER_CAMERA
+    assert rec["image_hw_examples"]["CAM_F0"] == [1080, 1920]
+    assert rec["image_hw_examples"]["CAM_L0"] == [1080, 1920]
+    assert rec["image_hw_examples"]["CAM_R0"] == [1080, 1920]
+    r0_stored = sum(1 for rp in jpgs[path.name] if "/CAM_R0/" in rp)
+    assert r0_stored == 32
+    assert actual_head_bytes({"item2_archives": res}) == rec["bytes_read"] == res["bytes_read"]
+
+
+def test_item2_does_not_stop_at_the_first_r0(tmp_path):
+    """A single R0 plus a tail must not end the named-shard head at the first R0."""
     from tools.step0_checks import item2_named_archives, actual_head_bytes
     path = tmp_path / "openscene_sensor_test_camera_0.tgz"
     extra = 20 * 10**6
-    _cam_major_tgz(path, _jpeg, include_r0=True, extra_after=extra)
+    _cam_major_tgz(path, _jpeg, include_r0=True, n_r0=1, extra_after=extra)
     file_size = path.stat().st_size
     opener, head_fn = _file_head_opener(tmp_path)
     res, _ = item2_named_archives(
@@ -398,21 +448,24 @@ def test_item2_early_stop_once_f0_l0_r0_are_seen(tmp_path):
     )
     rec = res["archives"][path.name]
     assert res["pass"] and rec["has_F0_L0_R0"]
-    assert rec["stopped_reason"] == "all_cameras_seen"
-    assert rec["bytes_read"] < file_size
-    assert rec["bytes_read"] < extra  # did not read the 20 MB tail
+    assert rec["stopped_reason"] != "all_cameras_seen"
+    assert rec["stopped_reason"] == "eof"
+    assert rec["frames_stored"]["CAM_R0"] == 1
+    assert rec["camera_counts"].get("CAM_R0") == 1
+    # The previous first-R0 stop left the 20 MB tail unread; that behaviour is gone.
+    assert rec["bytes_read"] > extra
+    assert rec["bytes_read"] >= file_size - 1024
     assert rec["first_offset"]["CAM_R0"] <= rec["bytes_read"]
-    assert rec["image_hw_examples"]["CAM_F0"] == [1080, 1920]
-    assert rec["image_hw_examples"]["CAM_L0"] == [1080, 1920]
-    assert rec["image_hw_examples"]["CAM_R0"] == [1080, 1920]
-    assert actual_head_bytes({"item2_archives": res}) == rec["bytes_read"] == res["bytes_read"]
+    assert rec["first_offset"]["CAM_F0"] <= rec["first_offset"]["CAM_L0"]
+    assert actual_head_bytes({"item2_archives": res}) == rec["bytes_read"]
 
 
 def test_item2_r0_after_300mb_before_500mb_passes_and_records_offset(tmp_path):
     from tools.step0_checks import item2_named_archives, actual_head_bytes
     path = tmp_path / "openscene_sensor_test_camera_1.tgz"
     pad = 350_000_000
-    _cam_major_tgz(path, _jpeg, pad_before_r0=pad, include_r0=True, extra_after=8_000_000)
+    _cam_major_tgz(path, _jpeg, n_f0=32, n_l0=32, n_r0=32, pad_before_r0=pad,
+                   include_r0=True, extra_after=8_000_000)
     opener, head_fn = _file_head_opener(tmp_path)
     res, _ = item2_named_archives(
         [{"name": path.name, "url": "http://local/" + path.name}],
@@ -420,12 +473,39 @@ def test_item2_r0_after_300mb_before_500mb_passes_and_records_offset(tmp_path):
     )
     rec = res["archives"][path.name]
     assert res["pass"] and rec["has_F0_L0_R0"]
-    assert rec["stopped_reason"] == "all_cameras_seen"
+    assert rec["stopped_reason"] == "needed_frames_stored"
     r0 = rec["first_offset"]["CAM_R0"]
     assert r0 > 300_000_000
     assert r0 < 500_000_000
     assert 300_000_000 < rec["bytes_read"] < 500_000_000
     assert rec["bytes_read"] >= r0
+    assert rec["frames_stored"]["CAM_R0"] == 32
+    assert rec["image_hw_examples"]["CAM_R0"] == [1080, 1920]
+    assert actual_head_bytes({"item2_archives": res}) == rec["bytes_read"]
+
+
+def test_item2_r0_seen_but_fewer_than_32_by_500mb_still_passes(tmp_path):
+    from tools.step0_checks import item2_named_archives, actual_head_bytes
+    path = tmp_path / "openscene_sensor_test_camera_1.tgz"
+    # First R0 after ~490 MB, only a few R0 frames, then more incompressible bytes: the 500 MB cap is hit first.
+    _cam_major_tgz(path, _jpeg, n_f0=32, n_l0=32, n_r0=3, include_r0=True,
+                   pad_before_r0=490_000_000, extra_after=20_000_000)
+    opener, head_fn = _file_head_opener(tmp_path)
+    res, _ = item2_named_archives(
+        [{"name": path.name, "url": "http://local/" + path.name}],
+        500_000_000, opener, head_fn=head_fn,
+    )
+    rec = res["archives"][path.name]
+    assert rec["has_F0_L0_R0"]
+    assert res["pass"]
+    assert rec["stopped_reason"] == "max_bytes"
+    assert rec["camera_counts"].get("CAM_R0", 0) >= 1
+    assert rec["camera_counts"].get("CAM_R0", 0) < 32
+    assert rec["frames_stored"]["CAM_R0"] < 32
+    assert rec["frames_stored"]["CAM_R0"] == rec["camera_counts"]["CAM_R0"]
+    assert rec["first_offset"]["CAM_R0"] < 500_000_000
+    assert rec["bytes_read"] == 500_000_000 or rec["bytes_read"] >= 500_000_000 - 1024
+    assert rec["bytes_read"] <= 500_000_000
     assert rec["image_hw_examples"]["CAM_R0"] == [1080, 1920]
     assert actual_head_bytes({"item2_archives": res}) == rec["bytes_read"]
 

@@ -30,8 +30,9 @@ JOB2_CAP_BYTES = 129_200_000_000
 METRIC_CACHE_BYTES = 3_182_510_080
 MAPS_BYTES = 970_997_691
 SCORING_ASSETS_BYTES = METRIC_CACHE_BYTES + MAPS_BYTES  # 4,153,507,771 B ≈ 4.15 GB
-# Illustrative Step 0 heads: camera_0 already showed F0/L0/R0 within 300 MB (v1), so early-stop ≤ 300 MB;
-# camera_1 had no R0 in 300 MB, so it may read up to the 500 MB cap.
+# Illustrative Step 0 head allowance (unchanged budget): camera_0 was allowed up to 300 MB and
+# camera_1 up to the 500 MB cap. Named-shard heads are read until 32 frames of each of F0, L0 and R0
+# are stored, or until 500 MB; billed bytes are the bytes actually read.
 HEAD_BYTES_ILLUSTRATIVE = HEAD_BYTES_V1_EACH + HEAD_MAX_BYTES  # 800,000,000
 HEAD_BYTES_WORST = N_HEADS * HEAD_MAX_BYTES  # 1,000,000,000
 
@@ -130,7 +131,7 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
             "note": "The released checkpoint is attached from a private input and is not streamed in this job; "
                     "it is counted in the study total (3.72 GB). Job 2 v1 already streamed 1,076,034,809 B "
                     "(test metadata + two 300 MB heads) and stopped at Step 0. This run bills the bytes actually "
-                    "read from each head (stop when CAM_F0, CAM_L0 and CAM_R0 have all been seen, or at 500 MB). "
+                    "read from each head (stop when 32 frames of each of CAM_F0, CAM_L0 and CAM_R0 have been stored, or at 500 MB; do not stop at the first CAM_R0). "
                     "v1 already counted 600 MB of heads; only extra head bytes, or the actual total, are new. "
                     "Illustrative heads: 300 MB + 500 MB = 800 MB. Worst case: 2 × 500 MB = 1,000 MB, which with "
                     "archives and metadata exceeds the 129.2 GB cap; if that happens the job stops and reports, "

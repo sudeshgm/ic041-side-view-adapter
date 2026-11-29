@@ -27,13 +27,17 @@ Exact (byte counts for the checkpoint, the first attempt, and scoring assets):
 
 Expected stream of this run, first attempt, no retries (bytes).
 The orchestrator bills the bytes actually read from each Step 0 head
-(stop when CAM_F0, CAM_L0 and CAM_R0 have all been seen, or at 500 MB).
+(stop when 32 frames of each of CAM_F0, CAM_L0 and CAM_R0 have been stored, or at 500 MB; do not stop at the first CAM_R0).
 A previous 300 MB-only head already counted 600,000,000 B; this run
 records the actual total (or the extra bytes beyond those 600 MB).
 
-Illustrative heads (camera_0 early-stop ≤ 300 MB, because a 300 MB head
-already contained F0/L0/R0; camera_1 up to the 500 MB cap, because a
-300 MB head of that shard contained no R0; camera-major packing):
+Illustrative head allowance already in this table (unchanged; not a new cap):
+camera_0 was previously allowed up to 300 MB and camera_1 up to 500 MB
+(camera-major packing). Named-shard heads are now read until 32 frames of
+each of CAM_F0, CAM_L0 and CAM_R0 are stored, or until 500 MB. Billed bytes
+remain the bytes actually read, still under the 129.2 GB cap below:
+
+
   32 camera archives     127,882,665,618 B   (127.882665618 GB; min 1,629,921,998 B, max 8,642,383,588 B)
   test metadata              476,034,809 B   (  0.476034809 GB; SHA-256 871ba786…ece9)
   Step 0 heads, illustrative 800,000,000 B   (  0.800000000 GB; 300 MB + 500 MB)
@@ -115,7 +119,7 @@ print("RUN_JOB2_RC", rc)
 4. **Metadata.** Streams `openscene_metadata_test.tgz` once (476,034,809 B, SHA-256 `871ba786da584e03f5151924674ab006e83782f796a979ee5dd144b5c6dca1ab`) and keeps the pickles of the 136 navtest logs (`tools/fetch_navtrain_meta.py`). Size or hash mismatch, or a missing pickle, stops the job.
 5. **Step 0** (`tools/step0_checks.py`; stops and reports if any item fails; writes `step0_report.md` and `step0_stats.json`), rerun on navtest:
    - item 1, encoder: same as job 1 (output `[1,512,1024]` finite, 303,885,312 parameters, tokens `[1,128,256]`);
-   - item 2, archive layout: each of the first two plan shards (`openscene_sensor_test_camera_0` and `_1`) is read until `CAM_F0`, `CAM_L0` and `CAM_R0` have all been seen, or until 500 MB, whichever comes first. Sampled images are 1080×1920 and the server size is reported. The first-seen byte offset of R0 (and of F0 and L0 when seen) and the bytes actually read are recorded. If R0 is not found within 500 MB, item 2 fails, the camera counts are reported, and the 32-archive pass does **not** start. This is not waived. The orchestrator adds the bytes actually read, not a fixed 2 × 300 MB, to the stream total;
+   - item 2, archive layout: each of the first two plan shards (`openscene_sensor_test_camera_0` and `_1`) is read until 32 frames of each of `CAM_F0`, `CAM_L0` and `CAM_R0` have been stored, or until 500 MB, whichever comes first; reading does not stop at the first CAM_R0. Sampled images are 1080×1920 and the server size is reported. The first-seen byte offset of R0 (and of F0 and L0 when seen), the camera counts, the bytes actually read and the stop reason (`needed_frames_stored`, `max_bytes`, or `eof`) are recorded. If R0 is not found within 500 MB, item 2 fails, the camera counts are reported, and the 32-archive pass does **not** start. This is not waived. If the 500 MB cap is hit after R0 has been seen but fewer than 32 frames of some needed camera were stored, item 2 still passes on the R0-seen / decode / size rule and the counts are recorded. The orchestrator adds the bytes actually read, not a fixed 2 × 300 MB or 2 × 500 MB, to the stream total;
    - item 3, metadata: 12,146 scenes found, 20 random scenes have well-formed F0/L0/R0 paths at t and t−1;
    - item 4, side-crop token statistics on 8 real navtest scenes: criteria S1–S5 (same as job 1 / `PREREG.md`). If the two heads do not share enough consecutive frames, static clips are used and the report says so;
    - item 5, `tests/test_archive_preprocess.py` passes, including bit-identity with the upstream front-view preprocessing.

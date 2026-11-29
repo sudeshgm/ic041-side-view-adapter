@@ -106,17 +106,19 @@ def _camera_of(rel: str) -> Optional[str]:
 
 def scan_until_cameras(fileobj, needed=("CAM_F0", "CAM_L0", "CAM_R0"),
                        max_bytes: Optional[int] = None, handler: Optional[Callable[[str, bytes], None]] = None,
-                       bytes_fn: Optional[Callable[[], int]] = None) -> Dict:
-    """Scan a ``tar.gz`` stream until every camera in ``needed`` has been seen, or ``max_bytes`` have been read.
+                       bytes_fn: Optional[Callable[[], int]] = None, min_per_camera: int = 1) -> Dict:
+    """Scan a ``tar.gz`` stream until ``min_per_camera`` frames of every camera in ``needed`` have been counted,
+    or ``max_bytes`` have been read, whichever comes first.
 
     ``bytes_fn`` returns the number of underlying stream bytes read so far; by default it uses ``fileobj.bytes``
     (as on ``BoundedStream`` or ``CurlStream``) or ``fileobj.tell()``. Members after the stopping condition are
     not read. If ``fileobj`` is not already a ``BoundedStream`` with this cap, it is wrapped so the cap is enforced.
 
     Returns the usual inventory plus ``first_offset`` (stream bytes when each camera first appeared),
-    ``bytes_read``, and ``stopped_reason`` (``all_cameras_seen``, ``max_bytes``, or ``eof``).
+    ``bytes_read``, and ``stopped_reason`` (``needed_frames_stored``, ``max_bytes``, or ``eof``).
     """
     needed = tuple(needed)
+    min_per_camera = int(min_per_camera)
     already = getattr(fileobj, "max_bytes", None)
     stream = fileobj if already == max_bytes or max_bytes is None else BoundedStream(fileobj, max_bytes)
 
@@ -169,8 +171,8 @@ def scan_until_cameras(fileobj, needed=("CAM_F0", "CAM_L0", "CAM_R0"),
                 hits += 1
             elif m.size:
                 tf.extractfile(m).read()
-            if all(c in first_offset for c in needed):
-                stopped = "all_cameras_seen"
+            if all(cams.get(c, 0) >= min_per_camera for c in needed):
+                stopped = "needed_frames_stored"
                 break
         else:
             if getattr(stream, "hit_max", False) or (max_bytes is not None and _pos() >= max_bytes):
@@ -181,8 +183,8 @@ def scan_until_cameras(fileobj, needed=("CAM_F0", "CAM_L0", "CAM_R0"),
         truncated = True
         if getattr(stream, "hit_max", False) or (max_bytes is not None and _pos() >= max_bytes):
             stopped = "max_bytes"
-        elif all(c in first_offset for c in needed):
-            stopped = "all_cameras_seen"
+        elif all(cams.get(c, 0) >= min_per_camera for c in needed):
+            stopped = "needed_frames_stored"
     return {"n_members": n_members, "logs": sorted(logs), "log_order": log_order, "files_per_log": logs,
             "camera_counts": cams, "hits": hits, "truncated": truncated, "first_offset": first_offset,
             "bytes_read": _pos(), "stopped_reason": stopped,

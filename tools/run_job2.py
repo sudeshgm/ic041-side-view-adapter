@@ -203,7 +203,7 @@ def main(argv=None):
     ap.add_argument("--stream-limit-gb", type=float, default=STREAM_LIMIT_GB,
                     help="total bytes streamed in this job, retried bytes included; 160.8 + 3.72 (checkpoint) + 1.08 (job 2 v1) + 129.2 (this cap) + 4.15 (later scoring assets) = 298.95 <= 299")
     ap.add_argument("--head-mb", type=int, default=500,
-                    help="maximum MB read from each Step 0 test-shard head; reading stops earlier once CAM_F0, CAM_L0 and CAM_R0 have all been seen")
+                    help="maximum MB read from each Step 0 test-shard head; reading stops earlier once 32 frames of each of CAM_F0, CAM_L0 and CAM_R0 have been stored")
     ap.add_argument("--expected-scenes", type=int, default=EXPECTED_NAVTEST_SCENES)
     ap.add_argument("--allow-cpu", action="store_true"); ap.add_argument("--min-free-gb", type=float, default=15.0)
     ap.add_argument("--min-scratch-gb", type=float, default=60.0)
