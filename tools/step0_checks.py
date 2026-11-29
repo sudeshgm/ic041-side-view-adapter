@@ -77,6 +77,46 @@ def item2_archives(base_url, pair, head_bytes, opener, head_fn=None):
     return res, jpgs
 
 
+def item2_named_archives(archives, head_bytes, opener, head_fn=None):
+    """Scan the first ``head_bytes`` of each archive in ``archives`` (list of ``{name, url}``).
+
+    Used for navtest, where there is no current/history pair: the listed shards are the ones later streamed in full.
+    """
+    from ic041.netstream import head_info
+    head_fn = head_fn or head_info
+    res, jpgs = {"head_bytes": head_bytes, "n_archives": len(archives), "archives": {}}, {}
+    ok = True
+    for spec in archives:
+        name, url, got = spec["name"], spec["url"], {}
+        def handler(rp, data, got=got):
+            if "/CAM_F0/" in rp or "/CAM_L0/" in rp or "/CAM_R0/" in rp:
+                got[rp] = data
+        stream = opener(url, head_bytes)
+        try:
+            inv = scan(stream, None, handler)
+        finally:
+            if hasattr(stream, "close"):
+                stream.close()
+        try:
+            h = head_fn(url)
+        except Exception as e:
+            h = {"size": None, "sha256": None, "error": str(e)}
+        cams = inv["camera_counts"]
+        sizes = {}
+        for rp, data in list(got.items())[:3]:
+            im = decode_rgb(data); sizes[rp.split("/")[1]] = list(im.shape[:2])
+        rec = {"n_members": inv["n_members"], "logs_seen": inv["logs"][:5], "n_logs_seen": len(inv["logs"]), "camera_counts": cams,
+               "has_F0_L0_R0": all(c in cams for c in ("CAM_F0", "CAM_L0", "CAM_R0")), "image_hw_examples": sizes,
+               "truncated_stream_expected": inv["truncated"], "archive_size_bytes": h.get("size"),
+               "published_sha256_available": h.get("sha256") is not None, "head_error": h.get("error")}
+        res["archives"][name] = rec
+        ok &= rec["has_F0_L0_R0"] and all(hw == [1080, 1920] for hw in sizes.values()) and len(sizes) > 0 and h.get("size") is not None
+        jpgs[name] = got
+    res["pass"] = bool(ok)
+    res["criteria"] = "CAM_F0, CAM_L0, CAM_R0 present in each listed archive head; sampled images are 1080x1920; the server reports each archive's size"
+    return res, jpgs
+
+
 def item3_metadata(meta_dir, filter_yaml, expected, n_check=20, seed=0):
     import yaml
     flt = yaml.safe_load(open(filter_yaml))
@@ -153,8 +193,8 @@ def item5_preprocessing_tests(repo_root, drivejepa_dir):
             "criteria": "tests/test_archive_preprocess.py passes (including equality with the upstream front-only builder)"}
 
 
-def write_report(out: Path, stats: dict):
-    lines = ["# Job 1, Step 0 report", "", f"Overall: **{'PASS' if stats['pass'] else 'FAIL'}**", "", "| Item | Result |", "|---|---|"]
+def write_report(out: Path, stats: dict, title: str = "Job 1, Step 0 report"):
+    lines = [f"# {title}", "", f"Overall: **{'PASS' if stats['pass'] else 'FAIL'}**", "", "| Item | Result |", "|---|---|"]
     for k in ("item1_encoder", "item2_archives", "item3_metadata", "item4_side_crops", "item5_preprocessing"):
         if k in stats:
             lines.append(f"| {k} | {'PASS' if stats[k].get('pass') else 'FAIL'} |")
@@ -171,19 +211,23 @@ def write_report(out: Path, stats: dict):
 
 
 def run_step0(rel, arch, meta_dir, filter_yaml, drivejepa_dir, out: Path, base_url=HF, pair=1, head_bytes=300_000_000,
-              expected_scenes=EXPECTED_NAVTRAIN_SCENES, opener=None, repo_root=None):
+              expected_scenes=EXPECTED_NAVTRAIN_SCENES, opener=None, repo_root=None, archive_heads=None,
+              report_title: str = "Job 1, Step 0 report"):
     from tools.extract_features import curl_stream
     opener = opener or curl_stream
     repo_root = repo_root or str(Path(__file__).resolve().parents[1])
     stats = {"time_utc": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())}
     stats["item1_encoder"] = item1_encoder(rel, arch)
     stats["item3_metadata"] = item3_metadata(meta_dir, filter_yaml, expected_scenes)
-    r2, jpgs = item2_archives(base_url, pair, head_bytes, opener)
+    if archive_heads is not None:
+        r2, jpgs = item2_named_archives(archive_heads, head_bytes, opener)
+    else:
+        r2, jpgs = item2_archives(base_url, pair, head_bytes, opener)
     stats["item2_archives"] = r2
     stats["item4_side_crops"] = item4_side_crops(rel, meta_dir, jpgs)
     stats["item5_preprocessing"] = item5_preprocessing_tests(repo_root, drivejepa_dir)
     stats["pass"] = all(stats[k]["pass"] for k in stats if k.startswith("item"))
-    write_report(out, stats)
+    write_report(out, stats, title=report_title)
     return stats
 
 

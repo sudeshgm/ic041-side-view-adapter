@@ -75,3 +75,21 @@ def test_preprocessing_equals_upstream_front_only_builder():
     t1, t2 = m.DriveJEPAFeatureDIBuilder(front_only=True)._get_camera_feature(types.SimpleNamespace(cameras=[cam(f_prev), cam(f_cur)]))
     mine = P.to_model_input(P.crop_resize(f_prev), P.crop_resize(f_cur))  # [3, 2, H, W]
     assert np.array_equal(mine[:, 1], t1.numpy()) and np.array_equal(mine[:, 0], t2.numpy())
+
+
+@pytest.mark.parametrize("top", [
+    "openscene-v1.1/sensor_blobs/test",
+    "openscene-v1.1/sensor_blobs/test/",
+])
+def test_relpath_strips_openscene_test_prefix(top):
+    name = f"{top.rstrip('/')}/2021.06.03.13.55.17_veh-35_02419_02561/CAM_F0/eb29ca79f96851e1.jpg"
+    assert relpath(name) == "2021.06.03.13.55.17_veh-35_02419_02561/CAM_F0/eb29ca79f96851e1.jpg"
+
+
+def test_scan_selects_needed_members_under_openscene_test_prefix(tmp_path):
+    p = _targz(tmp_path, "openscene-v1.1/sensor_blobs/test")
+    got = {}
+    with open(p, "rb") as f:
+        inv = scan(f, {"logA/CAM_F0/h1.jpg", "logB/CAM_L0/h0.jpg"}, lambda r, b: got.__setitem__(r, len(b)))
+    assert inv["logs"] == ["logA", "logB"] and inv["hits"] == 2
+    assert set(got) == {"logA/CAM_F0/h1.jpg", "logB/CAM_L0/h0.jpg"}

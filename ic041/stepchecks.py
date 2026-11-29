@@ -116,3 +116,28 @@ def window_matching_report(window_logs: Sequence[str], logs_in_current: Sequence
         fr = sorted(c / max(n, 1) for c, n in complete_per_log.values())
         rep["per_log_complete_fraction"] = {"min": fr[0], "median": fr[len(fr) // 2], "logs_with_zero_complete": sum(1 for c, _ in complete_per_log.values() if c == 0)}
     return rep
+
+
+def navtest_completeness_report(expected_logs: Sequence[str], seen_logs: Sequence[str], n_complete: int,
+                                n_candidate_scenes: int, complete_per_log: Optional[Dict[str, Tuple[int, int]]] = None) -> Dict:
+    """Completeness of the full navtest filter (frozen pre-registration §5: every navtest scene, no change to the eval set).
+
+    N1: every navtest-filter log is seen in some verified archive.
+    N2: every navtest-filter scene is complete (all six frames of F0, L0, R0 at t and t−1 found).
+    Both must hold; a shortfall is a failed check, not a reason to drop scenes from the eval set.
+    """
+    W, S = list(expected_logs), set(seen_logs)
+    n_matched = sum(1 for l in W if l in S)
+    p1 = n_matched / max(len(W), 1)
+    p2 = n_complete / max(n_candidate_scenes, 1)
+    crit = {"N1_all_navtest_logs_seen": bool(n_matched == len(W) and len(W) > 0),
+            "N2_all_navtest_scenes_complete": bool(n_complete == n_candidate_scenes and n_candidate_scenes > 0)}
+    rep = {"navtest_logs": len(W), "navtest_logs_seen": n_matched, "log_fraction": p1,
+           "n_complete_scenes": int(n_complete), "n_candidate_scenes": int(n_candidate_scenes),
+           "complete_fraction": p2, "missing_logs_first_20": [l for l in W if l not in S][:20],
+           "criteria": crit, "pass": bool(all(crit.values()))}
+    if complete_per_log:
+        fr = sorted(c / max(n, 1) for c, n in complete_per_log.values())
+        rep["per_log_complete_fraction"] = {"min": fr[0] if fr else 0.0, "median": fr[len(fr) // 2] if fr else 0.0,
+                                            "logs_with_zero_complete": sum(1 for c, _ in complete_per_log.values() if c == 0)}
+    return rep

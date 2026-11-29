@@ -1,0 +1,763 @@
+{
+ "rule": {
+  "text": "Every camera shard of OpenScene navtest (openscene_sensor_test_camera_{0..31}.tgz) is streamed once. The official shard-to-log index and the navtest scene filter fix the list; no shard is dropped, and the eval set is the full 12,146-token navtest filter (frozen pre-registration \u00a75)."
+ },
+ "filter": "navtest",
+ "navtest_logs": 136,
+ "navtest_tokens": 12146,
+ "navtest_yaml_bytes": 285660,
+ "navtest_yaml_sha256": "46a60ff79c4bee40da8a6234c7dde2f4e77fac882cf332445427dc5bbeffa6e2",
+ "index_logs_total": 147,
+ "n_pieces": 32,
+ "bytes_archives": 127882665618,
+ "pieces": [
+  {
+   "kind": "test_camera",
+   "n": 0,
+   "filename": "openscene_sensor_test_camera_0.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_0.tgz",
+   "size": 3684746149,
+   "sha256_lfs": "fd8e8b7a52dc48f25ce5d4d0fd05e5771c1fcbf87df20691912b3b51cf8998c9",
+   "logs": [
+    "2021.05.25.14.26.37_veh-27_04122_04279",
+    "2021.06.28.16.29.11_veh-38_01415_01821",
+    "2021.08.30.16.16.44_veh-40_01099_01351",
+    "2021.08.30.14.54.34_veh-40_00885_00986",
+    "2021.05.25.14.16.10_veh-35_02482_02649"
+   ],
+   "navtest_logs": [
+    "2021.05.25.14.26.37_veh-27_04122_04279",
+    "2021.06.28.16.29.11_veh-38_01415_01821",
+    "2021.08.30.16.16.44_veh-40_01099_01351",
+    "2021.08.30.14.54.34_veh-40_00885_00986",
+    "2021.05.25.14.16.10_veh-35_02482_02649"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 1,
+   "filename": "openscene_sensor_test_camera_1.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_1.tgz",
+   "size": 3370355258,
+   "sha256_lfs": "9ad4064370c510c4d157a678d6f9ef98ffa0e9d44a3cf880d77fc1773f78c734",
+   "logs": [
+    "2021.09.09.19.10.24_veh-39_00148_00372",
+    "2021.06.28.16.29.11_veh-38_00022_00368",
+    "2021.05.25.14.16.10_veh-35_03373_03550",
+    "2021.05.25.14.24.08_veh-25_00934_01067",
+    "2021.09.29.14.44.26_veh-28_00238_00320"
+   ],
+   "navtest_logs": [
+    "2021.06.28.16.29.11_veh-38_00022_00368",
+    "2021.05.25.14.16.10_veh-35_03373_03550",
+    "2021.05.25.14.24.08_veh-25_00934_01067",
+    "2021.09.29.14.44.26_veh-28_00238_00320"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 2,
+   "filename": "openscene_sensor_test_camera_2.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_2.tgz",
+   "size": 3626083094,
+   "sha256_lfs": "820027919f132a8e0f67aac61d66bcbe59f0fdb2d55e5a8523830fafcbb8df54",
+   "logs": [
+    "2021.09.29.14.44.26_veh-28_01059_01191",
+    "2021.09.16.19.12.04_veh-42_00289_00398",
+    "2021.05.25.18.38.25_veh-25_04058_04186",
+    "2021.06.28.16.57.59_veh-26_00016_00484",
+    "2021.09.29.19.02.14_veh-28_00273_00514"
+   ],
+   "navtest_logs": [
+    "2021.09.29.14.44.26_veh-28_01059_01191",
+    "2021.09.16.19.12.04_veh-42_00289_00398",
+    "2021.05.25.18.38.25_veh-25_04058_04186",
+    "2021.06.28.16.57.59_veh-26_00016_00484",
+    "2021.09.29.19.02.14_veh-28_00273_00514"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 3,
+   "filename": "openscene_sensor_test_camera_3.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_3.tgz",
+   "size": 8642383588,
+   "sha256_lfs": "78558917eb6710cc571121bb85fa269e9aeeb6401d9b9d5fb22d6a19008074b4",
+   "logs": [
+    "2021.09.16.19.27.01_veh-45_00472_00711",
+    "2021.10.06.08.16.17_veh-52_01949_02501",
+    "2021.09.16.19.27.01_veh-45_01749_03230",
+    "2021.08.30.13.45.25_veh-40_01116_01336",
+    "2021.09.16.14.39.34_veh-42_00032_00186"
+   ],
+   "navtest_logs": [
+    "2021.09.16.19.27.01_veh-45_00472_00711",
+    "2021.10.06.08.16.17_veh-52_01949_02501",
+    "2021.09.16.19.27.01_veh-45_01749_03230",
+    "2021.08.30.13.45.25_veh-40_01116_01336",
+    "2021.09.16.14.39.34_veh-42_00032_00186"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 4,
+   "filename": "openscene_sensor_test_camera_4.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_4.tgz",
+   "size": 5459880010,
+   "sha256_lfs": "e9a901b93fa37ed4efbdfe8fb5ae1bb82989235b912cca208595b7e290f2580e",
+   "logs": [
+    "2021.05.25.14.24.08_veh-25_04059_04203",
+    "2021.06.03.17.06.58_veh-35_00712_00855",
+    "2021.09.09.19.10.24_veh-39_01746_01868",
+    "2021.06.28.18.03.27_veh-14_00620_01581",
+    "2021.06.03.13.55.17_veh-35_00789_00999"
+   ],
+   "navtest_logs": [
+    "2021.05.25.14.24.08_veh-25_04059_04203",
+    "2021.06.03.17.06.58_veh-35_00712_00855",
+    "2021.06.28.18.03.27_veh-14_00620_01581",
+    "2021.06.03.13.55.17_veh-35_00789_00999"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 5,
+   "filename": "openscene_sensor_test_camera_5.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_5.tgz",
+   "size": 5654176410,
+   "sha256_lfs": "0573da0557f7575afc902357a81c974a9560dba8959ee85fb4ed7c11d90afa93",
+   "logs": [
+    "2021.09.09.18.29.25_veh-39_00569_00903",
+    "2021.08.30.14.54.34_veh-40_00439_00835",
+    "2021.06.28.21.47.53_veh-35_00280_00424",
+    "2021.06.03.13.55.17_veh-35_02866_03582",
+    "2021.09.09.18.29.25_veh-39_00427_00556"
+   ],
+   "navtest_logs": [
+    "2021.09.09.18.29.25_veh-39_00569_00903",
+    "2021.08.30.14.54.34_veh-40_00439_00835",
+    "2021.06.28.21.47.53_veh-35_00280_00424",
+    "2021.06.03.13.55.17_veh-35_02866_03582",
+    "2021.09.09.18.29.25_veh-39_00427_00556"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 6,
+   "filename": "openscene_sensor_test_camera_6.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_6.tgz",
+   "size": 6213453844,
+   "sha256_lfs": "f38cb7566c3a979508b60320ffcd94c2a42633dab50ff46260aa43cd64641f35",
+   "logs": [
+    "2021.09.09.14.18.22_veh-48_00322_00895",
+    "2021.06.28.15.10.57_veh-16_02438_02580",
+    "2021.06.03.17.06.58_veh-35_02943_03220",
+    "2021.09.16.19.49.00_veh-42_00990_01609",
+    "2021.05.25.14.24.08_veh-25_03764_04034"
+   ],
+   "navtest_logs": [
+    "2021.09.09.14.18.22_veh-48_00322_00895",
+    "2021.06.28.15.10.57_veh-16_02438_02580",
+    "2021.06.03.17.06.58_veh-35_02943_03220",
+    "2021.09.16.19.49.00_veh-42_00990_01609",
+    "2021.05.25.14.24.08_veh-25_03764_04034"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 7,
+   "filename": "openscene_sensor_test_camera_7.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_7.tgz",
+   "size": 3361021387,
+   "sha256_lfs": "59ebb3f65f63499f9da3b26d9c430e5d6253e9d7bc5f4b1bcf86b3d9a911e5eb",
+   "logs": [
+    "2021.09.16.15.12.03_veh-42_01037_01434",
+    "2021.09.16.13.53.10_veh-42_00180_00342",
+    "2021.09.16.17.40.09_veh-45_02539_02745",
+    "2021.09.29.14.44.26_veh-28_01509_01628",
+    "2021.09.29.19.02.14_veh-28_03198_03360"
+   ],
+   "navtest_logs": [
+    "2021.09.16.15.12.03_veh-42_01037_01434",
+    "2021.09.16.13.53.10_veh-42_00180_00342",
+    "2021.09.16.17.40.09_veh-45_02539_02745",
+    "2021.09.29.14.44.26_veh-28_01509_01628",
+    "2021.09.29.19.02.14_veh-28_03198_03360"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 8,
+   "filename": "openscene_sensor_test_camera_8.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_8.tgz",
+   "size": 2737174084,
+   "sha256_lfs": "9f026e4a78d7ff73e1389b84c568d9af17b802d2df5fd4e2fe91a7412299e543",
+   "logs": [
+    "2021.09.09.19.10.24_veh-39_01406_01487",
+    "2021.09.16.19.12.04_veh-42_01088_01192",
+    "2021.09.16.14.39.34_veh-42_01111_01448",
+    "2021.10.06.07.26.10_veh-52_00772_00917",
+    "2021.10.06.08.16.17_veh-52_01430_01579"
+   ],
+   "navtest_logs": [
+    "2021.09.16.19.12.04_veh-42_01088_01192",
+    "2021.09.16.14.39.34_veh-42_01111_01448",
+    "2021.10.06.07.26.10_veh-52_00772_00917",
+    "2021.10.06.08.16.17_veh-52_01430_01579"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 9,
+   "filename": "openscene_sensor_test_camera_9.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_9.tgz",
+   "size": 3668289945,
+   "sha256_lfs": "5113f4bfb1f4ea235c41879e59ad523ae09784662de7a1030b8cdd5e1a0c8bdf",
+   "logs": [
+    "2021.09.09.14.18.22_veh-48_01503_01761",
+    "2021.09.09.14.18.22_veh-48_00960_01115",
+    "2021.06.03.13.55.17_veh-35_00073_00426",
+    "2021.09.16.14.39.34_veh-42_01609_01687",
+    "2021.06.03.18.47.39_veh-35_00257_00492"
+   ],
+   "navtest_logs": [
+    "2021.09.09.14.18.22_veh-48_01503_01761",
+    "2021.09.09.14.18.22_veh-48_00960_01115",
+    "2021.06.03.13.55.17_veh-35_00073_00426",
+    "2021.09.16.14.39.34_veh-42_01609_01687",
+    "2021.06.03.18.47.39_veh-35_00257_00492"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 10,
+   "filename": "openscene_sensor_test_camera_10.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_10.tgz",
+   "size": 4163706067,
+   "sha256_lfs": "918e9d698173056d54e73c97625cbffb89bf3b81627cbbb139850753a44491d7",
+   "logs": [
+    "2021.09.09.17.18.51_veh-48_00098_00328",
+    "2021.09.09.17.18.51_veh-48_00657_00876",
+    "2021.09.29.14.44.26_veh-28_00528_00992",
+    "2021.09.16.13.53.10_veh-42_00630_00818",
+    "2021.06.03.12.02.06_veh-35_01100_01227"
+   ],
+   "navtest_logs": [
+    "2021.09.09.17.18.51_veh-48_00098_00328",
+    "2021.09.09.17.18.51_veh-48_00657_00876",
+    "2021.09.29.14.44.26_veh-28_00528_00992",
+    "2021.09.16.13.53.10_veh-42_00630_00818",
+    "2021.06.03.12.02.06_veh-35_01100_01227"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 11,
+   "filename": "openscene_sensor_test_camera_11.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_11.tgz",
+   "size": 4335721652,
+   "sha256_lfs": "880c50e61c6a60870260b464ae4359a32998dfe7f90efe46e40ce34dc34ee8ec",
+   "logs": [
+    "2021.09.09.17.18.51_veh-48_01248_01450",
+    "2021.08.30.16.16.44_veh-40_00256_00716",
+    "2021.09.29.18.19.40_veh-28_00844_01218",
+    "2021.09.09.17.18.51_veh-48_00574_00646",
+    "2021.09.09.18.29.25_veh-39_00969_01184"
+   ],
+   "navtest_logs": [
+    "2021.09.09.17.18.51_veh-48_01248_01450",
+    "2021.08.30.16.16.44_veh-40_00256_00716",
+    "2021.09.29.18.19.40_veh-28_00844_01218",
+    "2021.09.09.17.18.51_veh-48_00574_00646",
+    "2021.09.09.18.29.25_veh-39_00969_01184"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 12,
+   "filename": "openscene_sensor_test_camera_12.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_12.tgz",
+   "size": 3293538547,
+   "sha256_lfs": "405d964e3a1e8c5b7a3b020d5b16c7aa86095784fbe551277fd2172b55d17a5e",
+   "logs": [
+    "2021.05.25.15.59.03_veh-30_03499_03671",
+    "2021.05.25.17.54.41_veh-35_04967_05098",
+    "2021.10.06.08.16.17_veh-52_00032_00170",
+    "2021.10.06.08.16.17_veh-52_00922_01296",
+    "2021.09.09.18.04.06_veh-40_01340_01425"
+   ],
+   "navtest_logs": [
+    "2021.05.25.15.59.03_veh-30_03499_03671",
+    "2021.05.25.17.54.41_veh-35_04967_05098",
+    "2021.10.06.08.16.17_veh-52_00032_00170",
+    "2021.10.06.08.16.17_veh-52_00922_01296",
+    "2021.09.09.18.04.06_veh-40_01340_01425"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 13,
+   "filename": "openscene_sensor_test_camera_13.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_13.tgz",
+   "size": 3190680624,
+   "sha256_lfs": "0a6d3ad333940da3d93788d86a97966cad075dace309fd2c1c23a91ba9e4c4b9",
+   "logs": [
+    "2021.09.16.13.53.10_veh-42_00860_01069",
+    "2021.08.30.13.45.25_veh-40_00878_01104",
+    "2021.09.29.14.44.26_veh-28_01331_01485",
+    "2021.06.03.17.06.58_veh-35_02571_02742",
+    "2021.06.28.13.53.26_veh-26_00492_00696"
+   ],
+   "navtest_logs": [
+    "2021.09.16.13.53.10_veh-42_00860_01069",
+    "2021.08.30.13.45.25_veh-40_00878_01104",
+    "2021.09.29.14.44.26_veh-28_01331_01485",
+    "2021.06.03.17.06.58_veh-35_02571_02742",
+    "2021.06.28.13.53.26_veh-26_00492_00696"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 14,
+   "filename": "openscene_sensor_test_camera_14.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_14.tgz",
+   "size": 5727484174,
+   "sha256_lfs": "b10787ea10b6a6876e9f7e05d23bb9f1df66e4bb202c4bec3cb8c8a5d38efce5",
+   "logs": [
+    "2021.09.29.14.44.26_veh-28_01640_01743",
+    "2021.05.25.14.16.10_veh-35_00083_00485",
+    "2021.09.29.19.02.14_veh-28_00964_01689",
+    "2021.06.28.20.24.43_veh-38_00369_00601",
+    "2021.09.09.18.38.12_veh-40_01247_01425"
+   ],
+   "navtest_logs": [
+    "2021.09.29.14.44.26_veh-28_01640_01743",
+    "2021.05.25.14.16.10_veh-35_00083_00485",
+    "2021.09.29.19.02.14_veh-28_00964_01689",
+    "2021.06.28.20.24.43_veh-38_00369_00601"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 15,
+   "filename": "openscene_sensor_test_camera_15.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_15.tgz",
+   "size": 2333261608,
+   "sha256_lfs": "95aee422d6129bc51ef4f99b6e1049b2d86d0e0b33587fa925259949fdcbb5ef",
+   "logs": [
+    "2021.08.16.14.23.37_veh-45_00015_00132",
+    "2021.09.29.14.44.26_veh-28_01202_01296",
+    "2021.05.25.16.37.23_veh-25_00005_00217",
+    "2021.09.09.18.38.12_veh-40_00015_00156",
+    "2021.09.16.21.13.37_veh-42_00172_00347"
+   ],
+   "navtest_logs": [
+    "2021.08.16.14.23.37_veh-45_00015_00132",
+    "2021.09.29.14.44.26_veh-28_01202_01296",
+    "2021.05.25.16.37.23_veh-25_00005_00217",
+    "2021.09.16.21.13.37_veh-42_00172_00347"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 16,
+   "filename": "openscene_sensor_test_camera_16.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_16.tgz",
+   "size": 3245595071,
+   "sha256_lfs": "269b6a3bdce8126ee422b4661418d3ebb3d50528defaf135a1366bcc41ff3096",
+   "logs": [
+    "2021.09.29.18.19.40_veh-28_01268_01685",
+    "2021.06.03.18.47.39_veh-35_00503_00777",
+    "2021.08.30.13.45.25_veh-40_00520_00595",
+    "2021.09.29.19.02.14_veh-28_02911_03005",
+    "2021.08.30.14.54.34_veh-40_00334_00419"
+   ],
+   "navtest_logs": [
+    "2021.09.29.18.19.40_veh-28_01268_01685",
+    "2021.06.03.18.47.39_veh-35_00503_00777",
+    "2021.09.29.19.02.14_veh-28_02911_03005",
+    "2021.08.30.14.54.34_veh-40_00334_00419"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 17,
+   "filename": "openscene_sensor_test_camera_17.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_17.tgz",
+   "size": 3752496368,
+   "sha256_lfs": "ce430b5ab0679cddf596ae8d2c8b41c945677016e835bc41b08ac079166773d3",
+   "logs": [
+    "2021.05.25.15.59.03_veh-30_01478_01643",
+    "2021.09.29.18.19.40_veh-28_00438_00833",
+    "2021.05.25.17.54.41_veh-35_01654_01850",
+    "2021.05.25.15.59.03_veh-30_04027_04200",
+    "2021.09.09.18.29.25_veh-39_01622_01766"
+   ],
+   "navtest_logs": [
+    "2021.05.25.15.59.03_veh-30_01478_01643",
+    "2021.09.29.18.19.40_veh-28_00438_00833",
+    "2021.05.25.17.54.41_veh-35_01654_01850",
+    "2021.05.25.15.59.03_veh-30_04027_04200",
+    "2021.09.09.18.29.25_veh-39_01622_01766"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 5
+  },
+  {
+   "kind": "test_camera",
+   "n": 18,
+   "filename": "openscene_sensor_test_camera_18.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_18.tgz",
+   "size": 4301359960,
+   "sha256_lfs": "5816fb5216c2e07844ee80a0dd072ae88f60d454659709ba08c0943523f0bf5c",
+   "logs": [
+    "2021.09.29.18.19.40_veh-28_00331_00426",
+    "2021.09.09.19.10.24_veh-39_01125_01324",
+    "2021.09.09.17.18.51_veh-48_00889_01147",
+    "2021.06.03.12.02.06_veh-35_00233_00609",
+    "2021.10.06.07.26.10_veh-52_00422_00728"
+   ],
+   "navtest_logs": [
+    "2021.09.29.18.19.40_veh-28_00331_00426",
+    "2021.09.09.17.18.51_veh-48_00889_01147",
+    "2021.06.03.12.02.06_veh-35_00233_00609",
+    "2021.10.06.07.26.10_veh-52_00422_00728"
+   ],
+   "n_logs": 5,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 19,
+   "filename": "openscene_sensor_test_camera_19.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_19.tgz",
+   "size": 2062047425,
+   "sha256_lfs": "c13da2ba74d77c85a847b0a5767b524ce793d7f45021cc520c3aa46c45860c16",
+   "logs": [
+    "2021.09.16.19.12.04_veh-42_01438_01677",
+    "2021.08.30.13.45.25_veh-40_00610_00771",
+    "2021.09.09.14.18.22_veh-48_01298_01492",
+    "2021.09.09.14.18.22_veh-48_00221_00299"
+   ],
+   "navtest_logs": [
+    "2021.09.16.19.12.04_veh-42_01438_01677",
+    "2021.08.30.13.45.25_veh-40_00610_00771",
+    "2021.09.09.14.18.22_veh-48_01298_01492",
+    "2021.09.09.14.18.22_veh-48_00221_00299"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 20,
+   "filename": "openscene_sensor_test_camera_20.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_20.tgz",
+   "size": 8611642334,
+   "sha256_lfs": "7e28641f24ae96b7398a71afa5e144348e6b741f1d096fb76349490ed79e5832",
+   "logs": [
+    "2021.05.25.14.16.10_veh-35_01690_02183",
+    "2021.10.06.08.16.17_veh-52_01590_01725",
+    "2021.06.28.20.24.43_veh-38_03385_04952",
+    "2021.05.25.17.54.41_veh-35_04111_04288"
+   ],
+   "navtest_logs": [
+    "2021.05.25.14.16.10_veh-35_01690_02183",
+    "2021.10.06.08.16.17_veh-52_01590_01725",
+    "2021.06.28.20.24.43_veh-38_03385_04952",
+    "2021.05.25.17.54.41_veh-35_04111_04288"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 21,
+   "filename": "openscene_sensor_test_camera_21.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_21.tgz",
+   "size": 3229214091,
+   "sha256_lfs": "89fa3ad24a4e26d7767c91afa89adc2091e8ebaec864cb9f06c1aeaafb029f71",
+   "logs": [
+    "2021.06.28.15.02.02_veh-38_02398_02848",
+    "2021.09.16.13.53.10_veh-42_00077_00153",
+    "2021.05.25.15.59.03_veh-30_00625_00855",
+    "2021.10.06.08.16.17_veh-52_00612_00782"
+   ],
+   "navtest_logs": [
+    "2021.06.28.15.02.02_veh-38_02398_02848",
+    "2021.09.16.13.53.10_veh-42_00077_00153",
+    "2021.05.25.15.59.03_veh-30_00625_00855",
+    "2021.10.06.08.16.17_veh-52_00612_00782"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 22,
+   "filename": "openscene_sensor_test_camera_22.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_22.tgz",
+   "size": 3930542795,
+   "sha256_lfs": "07ca5eeadfa1fd823c8795fb71e99dd96f95f9c7c910888a7bd319ee7ff7e2e8",
+   "logs": [
+    "2021.09.09.19.10.24_veh-39_00664_01059",
+    "2021.09.29.15.23.04_veh-28_00814_01101",
+    "2021.08.30.13.45.25_veh-40_00784_00867",
+    "2021.10.06.08.16.17_veh-52_00181_00574"
+   ],
+   "navtest_logs": [
+    "2021.09.29.15.23.04_veh-28_00814_01101",
+    "2021.08.30.13.45.25_veh-40_00784_00867",
+    "2021.10.06.08.16.17_veh-52_00181_00574"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 3
+  },
+  {
+   "kind": "test_camera",
+   "n": 23,
+   "filename": "openscene_sensor_test_camera_23.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_23.tgz",
+   "size": 2703126184,
+   "sha256_lfs": "3044d9c1d453984ffff8bf60ccea6a18c21787127138304a71bc148cc752ce9f",
+   "logs": [
+    "2021.06.03.18.47.39_veh-35_00123_00246",
+    "2021.09.29.15.23.04_veh-28_00601_00802",
+    "2021.06.28.21.16.05_veh-14_00957_01198",
+    "2021.10.06.07.26.10_veh-52_00953_01126"
+   ],
+   "navtest_logs": [
+    "2021.06.03.18.47.39_veh-35_00123_00246",
+    "2021.09.29.15.23.04_veh-28_00601_00802",
+    "2021.06.28.21.16.05_veh-14_00957_01198",
+    "2021.10.06.07.26.10_veh-52_00953_01126"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 24,
+   "filename": "openscene_sensor_test_camera_24.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_24.tgz",
+   "size": 5514880549,
+   "sha256_lfs": "7073eee2cab714da5bd213cf3d875fa71b20452bc6ae414ec5b4990303665d4b",
+   "logs": [
+    "2021.09.16.14.39.34_veh-42_00297_00935",
+    "2021.05.25.17.54.41_veh-35_02723_02902",
+    "2021.09.29.19.02.14_veh-28_02451_02708",
+    "2021.05.25.14.16.10_veh-35_01100_01664"
+   ],
+   "navtest_logs": [
+    "2021.09.16.14.39.34_veh-42_00297_00935",
+    "2021.05.25.17.54.41_veh-35_02723_02902",
+    "2021.09.29.19.02.14_veh-28_02451_02708",
+    "2021.05.25.14.16.10_veh-35_01100_01664"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 25,
+   "filename": "openscene_sensor_test_camera_25.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_25.tgz",
+   "size": 2119074450,
+   "sha256_lfs": "ed3c301fea5c95731cd2ea1146bca5f8157ecb6dd4e6edb24ea1b927d57bdebb",
+   "logs": [
+    "2021.09.09.18.04.06_veh-40_00743_01071",
+    "2021.09.29.19.02.14_veh-28_01717_01824",
+    "2021.09.29.18.19.40_veh-28_01727_01833",
+    "2021.09.09.14.18.22_veh-48_01775_01866"
+   ],
+   "navtest_logs": [
+    "2021.09.09.18.04.06_veh-40_00743_01071",
+    "2021.09.29.19.02.14_veh-28_01717_01824",
+    "2021.09.29.18.19.40_veh-28_01727_01833"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 3
+  },
+  {
+   "kind": "test_camera",
+   "n": 26,
+   "filename": "openscene_sensor_test_camera_26.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_26.tgz",
+   "size": 3777609783,
+   "sha256_lfs": "7f48e0934e7d79276c142b463e7eaa812d83f5a5b61819e20150a3d2759cccea",
+   "logs": [
+    "2021.05.25.14.16.10_veh-35_04097_04328",
+    "2021.09.09.18.38.12_veh-40_01437_01622",
+    "2021.06.28.16.29.11_veh-38_03263_03766",
+    "2021.06.03.12.02.06_veh-35_03526_03712"
+   ],
+   "navtest_logs": [
+    "2021.05.25.14.16.10_veh-35_04097_04328",
+    "2021.06.28.16.29.11_veh-38_03263_03766",
+    "2021.06.03.12.02.06_veh-35_03526_03712"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 3
+  },
+  {
+   "kind": "test_camera",
+   "n": 27,
+   "filename": "openscene_sensor_test_camera_27.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_27.tgz",
+   "size": 2879193968,
+   "sha256_lfs": "4f5c3af2e109d3b0279164b39ef1f247cea6f1030639b4c6003ba62cb4bc8ee5",
+   "logs": [
+    "2021.09.09.18.04.06_veh-40_00555_00731",
+    "2021.09.16.15.47.30_veh-45_01199_01391",
+    "2021.06.03.13.55.17_veh-35_02572_02855",
+    "2021.10.06.07.26.10_veh-52_02208_02394"
+   ],
+   "navtest_logs": [
+    "2021.09.09.18.04.06_veh-40_00555_00731",
+    "2021.09.16.15.47.30_veh-45_01199_01391",
+    "2021.06.03.13.55.17_veh-35_02572_02855",
+    "2021.10.06.07.26.10_veh-52_02208_02394"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 28,
+   "filename": "openscene_sensor_test_camera_28.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_28.tgz",
+   "size": 3788614736,
+   "sha256_lfs": "77279f8b5fe68a3e538d45d19091a06f891a4cdeb018047db1ef78349546ff96",
+   "logs": [
+    "2021.05.25.17.54.41_veh-35_01905_02121",
+    "2021.09.29.19.02.14_veh-28_00540_00917",
+    "2021.09.09.17.18.51_veh-48_01462_01552",
+    "2021.10.06.07.26.10_veh-52_00006_00398"
+   ],
+   "navtest_logs": [
+    "2021.05.25.17.54.41_veh-35_01905_02121",
+    "2021.09.29.19.02.14_veh-28_00540_00917",
+    "2021.09.09.17.18.51_veh-48_01462_01552",
+    "2021.10.06.07.26.10_veh-52_00006_00398"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 29,
+   "filename": "openscene_sensor_test_camera_29.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_29.tgz",
+   "size": 2410521159,
+   "sha256_lfs": "d60b46a46318cf34254b48905b862fb2fc43d4f25d1e6aa43f105fd562242361",
+   "logs": [
+    "2021.09.16.13.53.10_veh-42_01510_01591",
+    "2021.05.25.16.37.23_veh-25_03311_03550",
+    "2021.09.16.16.20.27_veh-08_02435_02525",
+    "2021.08.30.16.16.44_veh-40_00779_01088"
+   ],
+   "navtest_logs": [
+    "2021.09.16.13.53.10_veh-42_01510_01591",
+    "2021.05.25.16.37.23_veh-25_03311_03550",
+    "2021.09.16.16.20.27_veh-08_02435_02525",
+    "2021.08.30.16.16.44_veh-40_00779_01088"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 4
+  },
+  {
+   "kind": "test_camera",
+   "n": 30,
+   "filename": "openscene_sensor_test_camera_30.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_30.tgz",
+   "size": 1629921998,
+   "sha256_lfs": "67a9c6ca0cb7ed650e93e2790425f8676f4749125e72f6f9f9f003eedfc36c57",
+   "logs": [
+    "2021.09.16.19.12.04_veh-42_01221_01380",
+    "2021.09.09.17.18.51_veh-48_01173_01237",
+    "2021.05.25.15.59.03_veh-30_04463_04606",
+    "2021.09.09.19.10.24_veh-39_00489_00629"
+   ],
+   "navtest_logs": [
+    "2021.09.16.19.12.04_veh-42_01221_01380",
+    "2021.09.09.17.18.51_veh-48_01173_01237",
+    "2021.05.25.15.59.03_veh-30_04463_04606"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 3
+  },
+  {
+   "kind": "test_camera",
+   "n": 31,
+   "filename": "openscene_sensor_test_camera_31.tgz",
+   "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_31.tgz",
+   "size": 4464868306,
+   "sha256_lfs": "037b398a105be48ac09b77d56ac875748b8dfdbaa3cf62ebd431efebcff67626",
+   "logs": [
+    "2021.10.06.07.26.10_veh-52_01245_02064",
+    "2021.09.29.14.44.26_veh-28_00337_00504",
+    "2021.06.03.17.06.58_veh-35_03860_03992",
+    "2021.06.03.13.55.17_veh-35_02419_02561"
+   ],
+   "navtest_logs": [
+    "2021.10.06.07.26.10_veh-52_01245_02064",
+    "2021.09.29.14.44.26_veh-28_00337_00504",
+    "2021.06.03.17.06.58_veh-35_03860_03992",
+    "2021.06.03.13.55.17_veh-35_02419_02561"
+   ],
+   "n_logs": 4,
+   "n_navtest_logs": 4
+  }
+ ],
+ "budget": {
+  "study_cap_gb": 295.0,
+  "job1_streamed_gb": 160.8,
+  "remaining_gb": 134.2,
+  "job2_stream_limit_gb": 134.0,
+  "bytes_archives": 127882665618,
+  "bytes_metadata": 476034809,
+  "metadata_sha256": "871ba786da584e03f5151924674ab006e83782f796a979ee5dd144b5c6dca1ab",
+  "bytes_checkpoint": 3720285081,
+  "checkpoint_sha256": "982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237",
+  "bytes_step0_heads": 600000000,
+  "n_step0_heads": 2,
+  "head_bytes_each": 300000000,
+  "bytes_expected_stream": 132678985508,
+  "bytes_expected_stream_gb": 132.678985508,
+  "note": "metric_cache.tar and the nuPlan maps are not part of this job (PDM scoring is later). Step 0 reads the first 300 MB of the first two shards, then those shards are streamed in full."
+ }
+}

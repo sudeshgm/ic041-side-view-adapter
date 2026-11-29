@@ -63,7 +63,15 @@ def _close_and_verify(rec, head, stream, inv):
 
 
 def piece_name(p):
-    return f"navtrain_{p['kind']}_{p['n']}.tgz"
+    """File name of one archive. Navtrain pieces use ``kind`` and ``n``; navtest pieces set ``filename``."""
+    return p.get("filename") or f"navtrain_{p['kind']}_{p['n']}.tgz"
+
+
+def piece_url(p, base_url: str) -> str:
+    """Absolute URL of one archive. A piece may give ``url``; otherwise ``base_url/filename``."""
+    if p.get("url"):
+        return p["url"]
+    return f"{base_url.rstrip('/')}/{piece_name(p)}"
 
 
 def stream_piece(piece, base_url, engine, store, opener, head_fn, max_attempts, retry_wait, budget_left=None):
@@ -76,7 +84,7 @@ def stream_piece(piece, base_url, engine, store, opener, head_fn, max_attempts, 
             time.sleep(retry_wait)
         ta = time.time()
         store.rollback()
-        head, stream, rec = _open(f"{base_url}/{name}", opener, head_fn)
+        head, stream, rec = _open(piece_url(piece, base_url), opener, head_fn)
         rec.update(attempt=attempt, archive=name)
         attempts.append(rec)
         if stream is None:
@@ -105,11 +113,23 @@ def stream_piece(piece, base_url, engine, store, opener, head_fn, max_attempts, 
 
 
 def layout_diagnostics(piece, inv):
-    """Does the archive look as the layout evidence says (first log, ascending log order, logs inside [first, next first])?"""
+    """Does the archive look as the layout evidence says?
+
+    Navtrain pieces record ``first_log`` / ``next_first_log`` (sorted-run slices). Navtest pieces record the official
+    log list of the shard (``logs``); the check is membership, not tar order.
+    """
     order = inv["log_order"]
-    lo, hi = piece["first_log"], piece.get("next_first_log")
-    return {"first_log_as_planned": bool(order and order[0] == lo), "logs_ascending": order == sorted(order),
-            "n_logs": len(order), "n_logs_outside_expected_range": sum(1 for l in order if l < lo or (hi is not None and l > hi))}
+    out = {"n_logs": len(order), "logs_ascending": order == sorted(order)}
+    if "first_log" in piece:
+        lo, hi = piece["first_log"], piece.get("next_first_log")
+        out["first_log_as_planned"] = bool(order and order[0] == lo)
+        out["n_logs_outside_expected_range"] = sum(1 for l in order if l < lo or (hi is not None and l > hi))
+    if "logs" in piece:
+        planned, seen = set(piece["logs"]), set(order)
+        out["logs_planned"] = len(planned)
+        out["logs_seen_in_plan"] = len(seen & planned)
+        out["logs_unexpected"] = sorted(seen - planned)
+    return out
 
 
 def _plan_hash(pieces, recs):
@@ -119,7 +139,7 @@ def _plan_hash(pieces, recs):
 
 def run_pass(pieces, recs, rel, out: Path, scratch: Path, small: Path = None, base_url: str = HF, n_c1: int = 64, max_attempts: int = 3,
              retry_wait: float = 10.0, budget_bytes=None, opener=curl_stream, head_fn=head_info, should_stop=None, log=print,
-             history_needed=None, shard_size: int = 1000):
+             history_needed=None, shard_size: int = 1000, report: str = "windows"):
     """Stream every archive of ``pieces`` once, match frames across archives, write shards of the complete scenes.
     ``recs``: scene records of the window logs. ``should_stop(piece, bytes_streamed) -> reason|None`` is asked before each archive.
     Returns (meta, c1_inputs|None); ``meta['stopped']`` is a reason string when the pass ended before all archives were done
@@ -195,14 +215,26 @@ def run_pass(pieces, recs, rel, out: Path, scratch: Path, small: Path = None, ba
     per_log = {}
     for r, m in zip(recs, mask):
         c, n = per_log.get(r["log_name"], (0, 0)); per_log[r["log_name"]] = (c + int(m), n + 1)
-    if history_needed is None:
-        history_needed = history_needed_by_log(recs)
-    matching = window_matching_report(wlogs, cur_logs, hist_logs, history_needed, int(mask.sum()), S, per_log)
+    if report == "navtest":
+        from ic041.stepchecks import navtest_completeness_report
+        seen = set()
+        for r in state["pieces"].values():
+            seen.update(r["logs"])
+        matching = navtest_completeness_report(wlogs, seen, int(mask.sum()), S, per_log)
+    else:
+        if history_needed is None:
+            history_needed = history_needed_by_log(recs)
+        matching = window_matching_report(wlogs, cur_logs, hist_logs, history_needed, int(mask.sum()), S, per_log)
     matching["missing"] = engine.missing_summary()
-    matching["layout_check"] = {"archives_checked": len(state["pieces"]),
-                                "first_log_as_planned": sum(r["layout"]["first_log_as_planned"] for r in state["pieces"].values()),
-                                "logs_ascending": sum(r["layout"]["logs_ascending"] for r in state["pieces"].values()),
-                                "logs_outside_expected_range": sum(r["layout"]["n_logs_outside_expected_range"] for r in state["pieces"].values())}
+    lc = {"archives_checked": len(state["pieces"]),
+          "logs_ascending": sum(r["layout"].get("logs_ascending", False) for r in state["pieces"].values())}
+    if any("first_log_as_planned" in r.get("layout", {}) for r in state["pieces"].values()):
+        lc["first_log_as_planned"] = sum(r["layout"].get("first_log_as_planned", False) for r in state["pieces"].values())
+        lc["logs_outside_expected_range"] = sum(r["layout"].get("n_logs_outside_expected_range", 0) for r in state["pieces"].values())
+    if any("logs_unexpected" in r.get("layout", {}) for r in state["pieces"].values()):
+        lc["logs_seen_in_plan"] = sum(r["layout"].get("logs_seen_in_plan", 0) for r in state["pieces"].values())
+        lc["n_unexpected"] = sum(len(r["layout"].get("logs_unexpected") or []) for r in state["pieces"].values())
+    matching["layout_check"] = lc
     json.dump({"note": "logs seen in the streamed archives (all logs listed in each archive, not only window logs)", "archives_streamed": sorted(state["pieces"]),
                "log_to_archives": {l: sorted(v) for l, v in sorted(amap.items())}}, open(small / "log_archive_map.json", "w"), indent=0)
     idx = [i for i in range(S) if mask[i]]

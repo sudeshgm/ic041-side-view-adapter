@@ -1,0 +1,354 @@
+[
+ {
+  "type": "file",
+  "oid": "2b2ee9b819b8494b3b256898f688564e62787ad5",
+  "size": 3684746149,
+  "lfs": {
+   "oid": "fd8e8b7a52dc48f25ce5d4d0fd05e5771c1fcbf87df20691912b3b51cf8998c9",
+   "size": 3684746149,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_0.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "8cbe7a7172a36f8c6847a999c4af76fc3cb8decd",
+  "size": 3370355258,
+  "lfs": {
+   "oid": "9ad4064370c510c4d157a678d6f9ef98ffa0e9d44a3cf880d77fc1773f78c734",
+   "size": 3370355258,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_1.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "66e7ac581087a59a9dd81974a1b8e1c18b3d142b",
+  "size": 4163706067,
+  "lfs": {
+   "oid": "918e9d698173056d54e73c97625cbffb89bf3b81627cbbb139850753a44491d7",
+   "size": 4163706067,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_10.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "1388fa162784a09b97253c492c29e2267de462dd",
+  "size": 4335721652,
+  "lfs": {
+   "oid": "880c50e61c6a60870260b464ae4359a32998dfe7f90efe46e40ce34dc34ee8ec",
+   "size": 4335721652,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_11.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "a1a830333cc3cf4608d1e5010af414aaca039513",
+  "size": 3293538547,
+  "lfs": {
+   "oid": "405d964e3a1e8c5b7a3b020d5b16c7aa86095784fbe551277fd2172b55d17a5e",
+   "size": 3293538547,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_12.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "dc051739b214cdb55024fb5aa11849b19de3a6ce",
+  "size": 3190680624,
+  "lfs": {
+   "oid": "0a6d3ad333940da3d93788d86a97966cad075dace309fd2c1c23a91ba9e4c4b9",
+   "size": 3190680624,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_13.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "0bf6d0b7e428c26256713788444936aed8d9d779",
+  "size": 5727484174,
+  "lfs": {
+   "oid": "b10787ea10b6a6876e9f7e05d23bb9f1df66e4bb202c4bec3cb8c8a5d38efce5",
+   "size": 5727484174,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_14.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "2e05bac153a43f612a458eaa2ae22b26bd89bff0",
+  "size": 2333261608,
+  "lfs": {
+   "oid": "95aee422d6129bc51ef4f99b6e1049b2d86d0e0b33587fa925259949fdcbb5ef",
+   "size": 2333261608,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_15.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "e7a4e3ce5eadd83d14c7d0e2eed8dc85659b9aa3",
+  "size": 3245595071,
+  "lfs": {
+   "oid": "269b6a3bdce8126ee422b4661418d3ebb3d50528defaf135a1366bcc41ff3096",
+   "size": 3245595071,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_16.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "8511985f9b9a90c549cc854abfce525fe6e61071",
+  "size": 3752496368,
+  "lfs": {
+   "oid": "ce430b5ab0679cddf596ae8d2c8b41c945677016e835bc41b08ac079166773d3",
+   "size": 3752496368,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_17.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "6666e76839117f00e38d3724fa0dc92c41d8599a",
+  "size": 4301359960,
+  "lfs": {
+   "oid": "5816fb5216c2e07844ee80a0dd072ae88f60d454659709ba08c0943523f0bf5c",
+   "size": 4301359960,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_18.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "7dbca9c9c0159988db71d69244ffaee9d9218df3",
+  "size": 2062047425,
+  "lfs": {
+   "oid": "c13da2ba74d77c85a847b0a5767b524ce793d7f45021cc520c3aa46c45860c16",
+   "size": 2062047425,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_19.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "58af928b2349d7bc3e8ec3a46cd2f047782e5899",
+  "size": 3626083094,
+  "lfs": {
+   "oid": "820027919f132a8e0f67aac61d66bcbe59f0fdb2d55e5a8523830fafcbb8df54",
+   "size": 3626083094,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_2.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "d605ac2812ab5c51f24ef7c904ffb4d15eb9011f",
+  "size": 8611642334,
+  "lfs": {
+   "oid": "7e28641f24ae96b7398a71afa5e144348e6b741f1d096fb76349490ed79e5832",
+   "size": 8611642334,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_20.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "79bb602bb04718d69361b0ca50f41c3d3fc5ee43",
+  "size": 3229214091,
+  "lfs": {
+   "oid": "89fa3ad24a4e26d7767c91afa89adc2091e8ebaec864cb9f06c1aeaafb029f71",
+   "size": 3229214091,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_21.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "deafa0d2116b8a1ec8cc654c5fed4e0f97685569",
+  "size": 3930542795,
+  "lfs": {
+   "oid": "07ca5eeadfa1fd823c8795fb71e99dd96f95f9c7c910888a7bd319ee7ff7e2e8",
+   "size": 3930542795,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_22.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "9b8564c58867bbb9cd4a532d8c996720458b19ab",
+  "size": 2703126184,
+  "lfs": {
+   "oid": "3044d9c1d453984ffff8bf60ccea6a18c21787127138304a71bc148cc752ce9f",
+   "size": 2703126184,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_23.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "85a70d61d47346170691d211d8875aa074e807c4",
+  "size": 5514880549,
+  "lfs": {
+   "oid": "7073eee2cab714da5bd213cf3d875fa71b20452bc6ae414ec5b4990303665d4b",
+   "size": 5514880549,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_24.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "5661ffd5ac020a636809e5749a4cd24e58920c3a",
+  "size": 2119074450,
+  "lfs": {
+   "oid": "ed3c301fea5c95731cd2ea1146bca5f8157ecb6dd4e6edb24ea1b927d57bdebb",
+   "size": 2119074450,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_25.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "a61b8cdd4b24dfb6f932a0cfee9dd2f82176fbca",
+  "size": 3777609783,
+  "lfs": {
+   "oid": "7f48e0934e7d79276c142b463e7eaa812d83f5a5b61819e20150a3d2759cccea",
+   "size": 3777609783,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_26.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "0fafea7b75d407bcbed3880ab5650c684adc3063",
+  "size": 2879193968,
+  "lfs": {
+   "oid": "4f5c3af2e109d3b0279164b39ef1f247cea6f1030639b4c6003ba62cb4bc8ee5",
+   "size": 2879193968,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_27.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "ee3faf8e3835ae749221a4f53c73db90c061c8f6",
+  "size": 3788614736,
+  "lfs": {
+   "oid": "77279f8b5fe68a3e538d45d19091a06f891a4cdeb018047db1ef78349546ff96",
+   "size": 3788614736,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_28.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "724c21f17c67aebb1ffa2428bd027337a5b438c3",
+  "size": 2410521159,
+  "lfs": {
+   "oid": "d60b46a46318cf34254b48905b862fb2fc43d4f25d1e6aa43f105fd562242361",
+   "size": 2410521159,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_29.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "8acaae61400bb66a03b637481ffdb6be1be058d7",
+  "size": 8642383588,
+  "lfs": {
+   "oid": "78558917eb6710cc571121bb85fa269e9aeeb6401d9b9d5fb22d6a19008074b4",
+   "size": 8642383588,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_3.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "b457c2753a698eeb2c182cfda4eaf8449d3fa99a",
+  "size": 1629921998,
+  "lfs": {
+   "oid": "67a9c6ca0cb7ed650e93e2790425f8676f4749125e72f6f9f9f003eedfc36c57",
+   "size": 1629921998,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_30.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "38fa849110b343b047955b4562c2d47f5ecdf90d",
+  "size": 4464868306,
+  "lfs": {
+   "oid": "037b398a105be48ac09b77d56ac875748b8dfdbaa3cf62ebd431efebcff67626",
+   "size": 4464868306,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_31.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "15490067fc3ab37ccf47a30a9d925232ae8e5d08",
+  "size": 5459880010,
+  "lfs": {
+   "oid": "e9a901b93fa37ed4efbdfe8fb5ae1bb82989235b912cca208595b7e290f2580e",
+   "size": 5459880010,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_4.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "7b948aa7ba325bf8ee6c569c27df23df3474ccec",
+  "size": 5654176410,
+  "lfs": {
+   "oid": "0573da0557f7575afc902357a81c974a9560dba8959ee85fb4ed7c11d90afa93",
+   "size": 5654176410,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_5.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "21d0f2edeea99ba1224fd347bb183b78f36d1f2c",
+  "size": 6213453844,
+  "lfs": {
+   "oid": "f38cb7566c3a979508b60320ffcd94c2a42633dab50ff46260aa43cd64641f35",
+   "size": 6213453844,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_6.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "003c7b92e9e72e014c627e5525ae7af9affc1f46",
+  "size": 3361021387,
+  "lfs": {
+   "oid": "59ebb3f65f63499f9da3b26d9c430e5d6253e9d7bc5f4b1bcf86b3d9a911e5eb",
+   "size": 3361021387,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_7.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "3c7e5171228143319cf7415432be7de3f5c91623",
+  "size": 2737174084,
+  "lfs": {
+   "oid": "9f026e4a78d7ff73e1389b84c568d9af17b802d2df5fd4e2fe91a7412299e543",
+   "size": 2737174084,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_8.tgz"
+ },
+ {
+  "type": "file",
+  "oid": "934eccdb08900da436bc683f87a9b2b841c004bd",
+  "size": 3668289945,
+  "lfs": {
+   "oid": "5113f4bfb1f4ea235c41879e59ad523ae09784662de7a1030b8cdd5e1a0c8bdf",
+   "size": 3668289945,
+   "pointerSize": 135
+  },
+  "path": "openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_9.tgz"
+ }
+]

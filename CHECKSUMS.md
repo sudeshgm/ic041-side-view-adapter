@@ -23,5 +23,11 @@ The 64 Hugging Face archives list LFS SHA-256 oids in `evidence/hf_navsim_tree.j
 | `small_outputs.tar.gz` (not stored here; contents in `evidence/job1_v3/`) | 409,907 | `09f191db9ab2be7ad7c13385af6c7aeca0f9c7480fc240c7c6e2065dfc73ada6` |
 The 29 streamed archives (149,461,503,521 bytes in total) each matched the Hub's size and SHA-256 on the first attempt (`evidence/job1_v3/pass01_meta.json`). SHA-256 values of the 38 feature shards (not stored in this repository) are in `evidence/job1_v3/SHA256SUMS.txt`. The checkpoint hash recorded by the run (`evidence/job1_v3/ckpt_sha256.txt`) equals the one above.
 
+
+## Navtest camera archives (29 Nov 2026)
+32 files `openscene_sensor_test_camera_{0..31}.tgz`, **127,882,665,618 B** in total. Per-file sizes and Hugging Face LFS SHA-256 oids are in `evidence/navtest_plan.json` (source tree: `evidence/hf_openscene_test_camera_tree.json`; shard-to-log index: `evidence/openscene_sensor_test_0-31.json`). Job 2 hashes every streamed archive and requires the SHA-256 and byte count to equal the Hub's (and the plan's).
+
+The pinned NAVSIM `navtest.yaml` (136 logs, 12,146 tokens) is 285,660 B, SHA-256 `46a60ff79c4bee40da8a6234c7dde2f4e77fac882cf332445427dc5bbeffa6e2` (already listed above). Job 2 checks this hash before any archive is streamed.
+
 ## Source commits
 Drive-JEPA `548bb8215e3aae18e162a0f12f1ba83b4d3eb57e`; NAVSIM `0a380a9063d7162ec93d0f51e9990ebac585f720`.

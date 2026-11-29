@@ -5,10 +5,10 @@ Each job is a self-contained specification: inputs, pinned versions, steps, stop
 | Spec | What | Est. T4 time (estimate) |
 |---|---|---|
 | `extract_features_train.md` | Job 1: Step 0 checks, then frozen-encoder token features (front, left, right) for the 20k-scene training subset and the 2k validation subset, in one pass over the 29 archives that hold four fixed log windows (frames matched across archives; continues after the last verified archive within a session). Self-contained free-Kaggle notebook recipe with one entry point, `tools/run_job1.py` | ≈ 3–4 T4-h wall time; stream-limited (≈ 150 GB of archives, ≈ 161 GB in total; limit 240 GB) |
-| (to be written) | Job 2: navtest token features and A0 trajectories | ≈ 1.5–2.5 T4-h |
+| `extract_features_navtest.md` | Job 2: Step 0 checks on navtest, then frozen-encoder token features (front, left, right) for all 12,146 navtest scenes, in one pass over the 32 camera archives. Self-contained free-Kaggle notebook recipe, `tools/run_job2.py`. Feature shards stay in the private notebook output. | ≈ 1.5–2.5 T4-h wall time; stream-limited (127.88 GB of archives, 132.68 GB expected in total; hard cap 134 GB; study cap 295 GB with job 1’s 160.8 GB already used) |
 | (to be written) | Job 3: arm training on cached features (A1–A5, seeds) | ≈ 2–5 T4-h |
 
-Pre-registration: `PREREG_DRAFT.md` (draft; the frozen file and its hash will be named here once committed).
+Pre-registration: `PREREG.md` (frozen; commit hash in `PREREG.githash`).
 
 ## Rules for all jobs
 - Raw OpenScene images and per-scene features are licence-restricted (non-commercial). Keep them in private storage of the compute environment and **never commit them**. Only manifests, checksums, logs and aggregate scores come back.

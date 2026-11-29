@@ -7,10 +7,17 @@ from typing import Callable, Dict, Iterable, Iterator, Optional, Set, Tuple
 
 
 def relpath(member_name: str) -> str:
-    """Archive members look like ``<top>/<log>/<CAM>/<hash>.jpg`` (``current_split_1``, ``history_split_1``,
-    ``navtrain_current_4`` ...). The metadata paths are ``<log>/<CAM>/<hash>.jpg``: drop the top-level directory."""
-    parts = member_name.split("/", 1)
-    return parts[1] if len(parts) == 2 else ""
+    """Map an archive member name to the metadata path ``<log>/<CAM>/<hash>.jpg``.
+
+    Navtrain members are ``<top>/<log>/<CAM>/<hash>.jpg`` (``navtrain_current_4``, ``current_split_1``, ...).
+    Navtest camera members are ``openscene-v1.1/sensor_blobs/test/<log>/<CAM>/<hash>.jpg``. The camera directory
+    starts with ``CAM_``; the log name is the path component immediately before it.
+    """
+    parts = [p for p in member_name.split("/") if p]
+    for i, p in enumerate(parts):
+        if p.startswith("CAM_") and i >= 1 and i + 1 < len(parts):
+            return "/".join(parts[i - 1 :])
+    return parts[1] if len(parts) >= 2 else (parts[0] if parts else "")
 
 
 def scan(fileobj, needed: Optional[Set[str]] = None, handler: Optional[Callable[[str, bytes], None]] = None,
