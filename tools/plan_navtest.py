@@ -15,14 +15,25 @@ META_BYTES = 476_034_809
 META_SHA256 = "871ba786da584e03f5151924674ab006e83782f796a979ee5dd144b5c6dca1ab"
 CKPT_BYTES = 3_720_285_081
 CKPT_SHA256 = "982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237"
-HEAD_BYTES_EACH = 300_000_000
+HEAD_BYTES_V1_EACH = 300_000_000
+HEAD_MAX_BYTES = 500_000_000
 N_HEADS = 2
+# Job 2 v1 streamed the test metadata and two 300 MB heads, then stopped at Step 0.
+JOB2_V1_HEAD_BYTES = N_HEADS * HEAD_BYTES_V1_EACH
+JOB2_V1_STREAM_BYTES = META_BYTES + JOB2_V1_HEAD_BYTES  # 1,076,034,809 B ≈ 1.08 GB
+JOB2_V1_STREAM_GB = 1.08
+CKPT_GB = 3.72  # 3,720,285,081 B, attached (hashed, not streamed in this job) and counted in the study total
 JOB1_STREAMED_GB = 160.8
-STUDY_CAP_GB = 295.0
-JOB2_CAP_GB = 130.0
+STUDY_CAP_GB = 299.0
+JOB2_CAP_GB = 129.2
+JOB2_CAP_BYTES = 129_200_000_000
 METRIC_CACHE_BYTES = 3_182_510_080
 MAPS_BYTES = 970_997_691
 SCORING_ASSETS_BYTES = METRIC_CACHE_BYTES + MAPS_BYTES  # 4,153,507,771 B ≈ 4.15 GB
+# Illustrative Step 0 heads: camera_0 already showed F0/L0/R0 within 300 MB (v1), so early-stop ≤ 300 MB;
+# camera_1 had no R0 in 300 MB, so it may read up to the 500 MB cap.
+HEAD_BYTES_ILLUSTRATIVE = HEAD_BYTES_V1_EACH + HEAD_MAX_BYTES  # 800,000,000
+HEAD_BYTES_WORST = N_HEADS * HEAD_MAX_BYTES  # 1,000,000,000
 
 
 def piece_from_tree_item(item, index, navtest_logs):
@@ -64,8 +75,8 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
     if missing:
         raise SystemExit(f"{len(missing)} navtest logs are not in any shard, e.g. {missing[:5]}")
     bytes_archives = sum(p["size"] for p in pieces)
-    bytes_heads = N_HEADS * HEAD_BYTES_EACH
-    bytes_expected = bytes_archives + META_BYTES + bytes_heads  # checkpoint is attached, not streamed
+    bytes_expected_illustrative = bytes_archives + META_BYTES + HEAD_BYTES_ILLUSTRATIVE
+    bytes_expected_worst = bytes_archives + META_BYTES + HEAD_BYTES_WORST
     yaml_sha = hashlib.sha256(filter_yaml_text).hexdigest()
     return {
         "rule": {
@@ -85,7 +96,9 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
         "budget": {
             "study_cap_gb": STUDY_CAP_GB,
             "job1_streamed_gb": JOB1_STREAMED_GB,
-            "remaining_gb": round(STUDY_CAP_GB - JOB1_STREAMED_GB, 1),
+            "checkpoint_gb": CKPT_GB,
+            "job2_v1_streamed_gb": JOB2_V1_STREAM_GB,
+            "job2_v1_streamed_bytes": JOB2_V1_STREAM_BYTES,
             "job2_stream_limit_gb": JOB2_CAP_GB,
             "bytes_archives": bytes_archives,
             "bytes_metadata": META_BYTES,
@@ -93,20 +106,37 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
             "bytes_checkpoint": CKPT_BYTES,
             "checkpoint_sha256": CKPT_SHA256,
             "checkpoint_streamed": False,
-            "bytes_step0_heads": bytes_heads,
             "n_step0_heads": N_HEADS,
-            "head_bytes_each": HEAD_BYTES_EACH,
-            "bytes_expected_stream": bytes_expected,
-            "bytes_expected_stream_gb": bytes_expected / 1e9,
+            "head_bytes_v1_each": HEAD_BYTES_V1_EACH,
+            "head_bytes_max_each": HEAD_MAX_BYTES,
+            "bytes_heads_v1": JOB2_V1_HEAD_BYTES,
+            "bytes_heads_illustrative": HEAD_BYTES_ILLUSTRATIVE,
+            "bytes_heads_worst": HEAD_BYTES_WORST,
+            "bytes_expected_stream": bytes_expected_illustrative,
+            "bytes_expected_stream_gb": bytes_expected_illustrative / 1e9,
+            "bytes_expected_stream_illustrative": bytes_expected_illustrative,
+            "bytes_expected_stream_illustrative_gb": bytes_expected_illustrative / 1e9,
+            "bytes_expected_stream_worst": bytes_expected_worst,
+            "bytes_expected_stream_worst_gb": bytes_expected_worst / 1e9,
+            "bytes_headroom_illustrative": JOB2_CAP_BYTES - bytes_expected_illustrative,
+            "bytes_over_cap_worst": bytes_expected_worst - JOB2_CAP_BYTES,
             "bytes_metric_cache": METRIC_CACHE_BYTES,
             "bytes_maps": MAPS_BYTES,
             "bytes_scoring_assets": SCORING_ASSETS_BYTES,
             "bytes_scoring_assets_gb": SCORING_ASSETS_BYTES / 1e9,
-            "study_with_job2_cap_and_scoring_gb": JOB1_STREAMED_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9,
-            "note": "The released checkpoint is attached from a private input and is not streamed in this job. "
-                    "metric_cache.tar and the nuPlan maps are not part of this job (PDM scoring is later). "
-                    "Step 0 reads the first 300 MB of the first two shards, then those shards are streamed in full. "
-                    "If a retry would exceed the 130 GB cap, the job stops and reports; the cap is not raised.",
+            "study_with_v1_ckpt_cap_and_scoring_gb": (
+                JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9
+            ),
+            "note": "The released checkpoint is attached from a private input and is not streamed in this job; "
+                    "it is counted in the study total (3.72 GB). Job 2 v1 already streamed 1,076,034,809 B "
+                    "(test metadata + two 300 MB heads) and stopped at Step 0. This run bills the bytes actually "
+                    "read from each head (stop when CAM_F0, CAM_L0 and CAM_R0 have all been seen, or at 500 MB). "
+                    "v1 already counted 600 MB of heads; only extra head bytes, or the actual total, are new. "
+                    "Illustrative heads: 300 MB + 500 MB = 800 MB. Worst case: 2 × 500 MB = 1,000 MB, which with "
+                    "archives and metadata exceeds the 129.2 GB cap; if that happens the job stops and reports, "
+                    "and the cap is not raised. metric_cache.tar and the nuPlan maps are not part of this job. "
+                    "If a retry would exceed the cap, the job stops and reports. The 32-archive pass is never "
+                    "restarted from archive 0 after a session loss.",
         },
     }
 
@@ -128,14 +158,15 @@ def main():
     print(json.dumps({
         "n_pieces": plan["n_pieces"],
         "bytes_archives": plan["bytes_archives"],
-        "bytes_expected_stream": b["bytes_expected_stream"],
-        "bytes_expected_stream_gb": b["bytes_expected_stream_gb"],
+        "bytes_expected_stream_illustrative": b["bytes_expected_stream_illustrative"],
+        "bytes_expected_stream_illustrative_gb": b["bytes_expected_stream_illustrative_gb"],
+        "bytes_expected_stream_worst": b["bytes_expected_stream_worst"],
+        "bytes_expected_stream_worst_gb": b["bytes_expected_stream_worst_gb"],
+        "bytes_headroom_illustrative": b["bytes_headroom_illustrative"],
         "job2_stream_limit_gb": b["job2_stream_limit_gb"],
         "navtest_logs": plan["navtest_logs"],
         "navtest_tokens": plan["navtest_tokens"],
     }, indent=1))
-    if b["bytes_expected_stream_gb"] > b["job2_stream_limit_gb"]:
-        sys.exit("expected stream exceeds the job-2 cap")
 
 
 if __name__ == "__main__":

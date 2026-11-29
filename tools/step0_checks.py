@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ic041.archive import scan
+from ic041.archive import scan, scan_until_cameras, BoundedStream
 from ic041.preprocess import crop_resize, decode_rgb, to_model_input
 from ic041.scene_meta import iter_scenes, load_log
 from ic041.stepchecks import pick_consecutive_clips, token_stats
@@ -77,43 +77,89 @@ def item2_archives(base_url, pair, head_bytes, opener, head_fn=None):
     return res, jpgs
 
 
-def item2_named_archives(archives, head_bytes, opener, head_fn=None):
-    """Scan the first ``head_bytes`` of each archive in ``archives`` (list of ``{name, url}``).
+NEEDED_HEAD_CAMS = ("CAM_F0", "CAM_L0", "CAM_R0")
+KEEP_HEAD_FRAMES_PER_CAMERA = 32
 
-    Used for navtest, where there is no current/history pair: the listed shards are the ones later streamed in full.
+
+def actual_head_bytes(step0_stats: dict) -> int:
+    """Sum of bytes actually read from Step 0 named-archive heads (0 if those fields are absent)."""
+    i2 = (step0_stats or {}).get("item2_archives") or {}
+    archives = i2.get("archives") or {}
+    if archives:
+        return sum(int(rec.get("bytes_read") or 0) for rec in archives.values())
+    return int(i2.get("bytes_read") or 0)
+
+
+def item2_named_archives(archives, head_bytes, opener, head_fn=None, needed_cams=NEEDED_HEAD_CAMS):
+    """Scan each archive in ``archives`` (list of ``{name, url}``) until CAM_F0, CAM_L0 and CAM_R0 have all
+    been seen, or until ``head_bytes`` (the maximum) have been read, whichever comes first.
+
+    A clean decode of sampled frames at 1080×1920 and a matching server size are still required. If any of
+    the three cameras is missing at the cap (in particular if CAM_R0 is absent), the item fails; the camera
+    counts, first-seen byte offsets and bytes actually read are recorded, and the 32-archive pass must not start.
     """
     from ic041.netstream import head_info
     head_fn = head_fn or head_info
-    res, jpgs = {"head_bytes": head_bytes, "n_archives": len(archives), "archives": {}}, {}
+    needed_cams = tuple(needed_cams)
+    res, jpgs = {"head_bytes_max": head_bytes, "n_archives": len(archives), "archives": {}, "bytes_read": 0}, {}
     ok = True
     for spec in archives:
-        name, url, got = spec["name"], spec["url"], {}
-        def handler(rp, data, got=got):
-            if "/CAM_F0/" in rp or "/CAM_L0/" in rp or "/CAM_R0/" in rp:
+        name, url = spec["name"], spec["url"]
+        kept = {c: 0 for c in needed_cams}
+        got = {}
+        def handler(rp, data, got=got, kept=kept):
+            cam = None
+            for part in rp.split("/"):
+                if part.startswith("CAM_"):
+                    cam = part
+                    break
+            if cam in kept and kept[cam] < KEEP_HEAD_FRAMES_PER_CAMERA:
                 got[rp] = data
-        stream = opener(url, head_bytes)
+                kept[cam] += 1
+        raw = opener(url, head_bytes)
+        stream = raw if getattr(raw, "max_bytes", None) == head_bytes else BoundedStream(raw, head_bytes)
         try:
-            inv = scan(stream, None, handler)
+            inv = scan_until_cameras(stream, needed=needed_cams, max_bytes=head_bytes, handler=handler)
         finally:
+            # Close without draining (do not pull the rest of a 500 MB range once all three cameras are seen).
             if hasattr(stream, "close"):
                 stream.close()
+            elif hasattr(raw, "close"):
+                raw.close()
         try:
             h = head_fn(url)
         except Exception as e:
             h = {"size": None, "sha256": None, "error": str(e)}
         cams = inv["camera_counts"]
         sizes = {}
-        for rp, data in list(got.items())[:3]:
-            im = decode_rgb(data); sizes[rp.split("/")[1]] = list(im.shape[:2])
-        rec = {"n_members": inv["n_members"], "logs_seen": inv["logs"][:5], "n_logs_seen": len(inv["logs"]), "camera_counts": cams,
-               "has_F0_L0_R0": all(c in cams for c in ("CAM_F0", "CAM_L0", "CAM_R0")), "image_hw_examples": sizes,
-               "truncated_stream_expected": inv["truncated"], "archive_size_bytes": h.get("size"),
+        for rp, data in got.items():
+            cam = next((part for part in rp.split("/") if part.startswith("CAM_")), None)
+            if cam in needed_cams and cam not in sizes:
+                im = decode_rgb(data)
+                sizes[cam] = list(im.shape[:2])
+        has_all = all(c in inv.get("first_offset", {}) or cams.get(c, 0) > 0 for c in needed_cams)
+        rec = {"n_members": inv["n_members"], "logs_seen": inv["logs"][:5], "n_logs_seen": len(inv["logs"]),
+               "camera_counts": cams, "has_F0_L0_R0": bool(has_all),
+               "first_offset": {k: int(v) for k, v in (inv.get("first_offset") or {}).items()},
+               "bytes_read": int(inv.get("bytes_read") or 0),
+               "stopped_reason": inv.get("stopped_reason"),
+               "image_hw_examples": sizes,
+               "truncated_stream_expected": inv["truncated"] or inv.get("stopped_reason") != "eof",
+               "archive_size_bytes": h.get("size"),
                "published_sha256_available": h.get("sha256") is not None, "head_error": h.get("error")}
         res["archives"][name] = rec
-        ok &= rec["has_F0_L0_R0"] and all(hw == [1080, 1920] for hw in sizes.values()) and len(sizes) > 0 and h.get("size") is not None
+        hw_ok = len(sizes) > 0 and all(hw == [1080, 1920] for hw in sizes.values())
+        # If a needed camera was seen, it must have a clean 1080x1920 sample. Missing R0 is a failure, not waived.
+        ok &= rec["has_F0_L0_R0"] and hw_ok and h.get("size") is not None
+        if rec["has_F0_L0_R0"] and any(c not in sizes for c in needed_cams):
+            ok = False
         jpgs[name] = got
+    res["bytes_read"] = sum(int(r.get("bytes_read") or 0) for r in res["archives"].values())
     res["pass"] = bool(ok)
-    res["criteria"] = "CAM_F0, CAM_L0, CAM_R0 present in each listed archive head; sampled images are 1080x1920; the server reports each archive's size"
+    res["criteria"] = ("CAM_F0, CAM_L0 and CAM_R0 all seen in each listed archive head within the byte cap; "
+                       "sampled images are 1080x1920; the server reports each archive's size. "
+                       "Reading stops when all three cameras have been seen, or at the cap, whichever is first. "
+                       "If CAM_R0 is not found within the cap, this item fails and the 32-archive pass does not start.")
     return res, jpgs
 
 
@@ -198,6 +244,17 @@ def write_report(out: Path, stats: dict, title: str = "Job 1, Step 0 report"):
     for k in ("item1_encoder", "item2_archives", "item3_metadata", "item4_side_crops", "item5_preprocessing"):
         if k in stats:
             lines.append(f"| {k} | {'PASS' if stats[k].get('pass') else 'FAIL'} |")
+    i2 = stats.get("item2_archives", {})
+    if i2.get("archives"):
+        lines += ["", "## Archive heads (bytes actually read)", "",
+                  "| Archive | bytes_read | stopped | F0 offset | L0 offset | R0 offset | cameras |",
+                  "|---|---:|---|---:|---:|---:|---|"]
+        for name, rec in i2["archives"].items():
+            fo = rec.get("first_offset") or {}
+            lines.append(f"| {name} | {rec.get('bytes_read')} | {rec.get('stopped_reason')} | "
+                         f"{fo.get('CAM_F0', '')} | {fo.get('CAM_L0', '')} | {fo.get('CAM_R0', '')} | "
+                         f"{rec.get('camera_counts')} |")
+        lines.append(f"Total head bytes read: {i2.get('bytes_read')}.")
     i4 = stats.get("item4_side_crops", {})
     if "criteria" in i4 and isinstance(i4.get("criteria"), dict):
         lines += ["", "## Side-crop criteria ([VERIFY] side crops)", "", "| Criterion | Pass |", "|---|---|"]

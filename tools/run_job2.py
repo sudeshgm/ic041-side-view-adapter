@@ -32,7 +32,7 @@ META_URL = "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/
 META_BYTES = 476_034_809
 META_SHA256 = "871ba786da584e03f5151924674ab006e83782f796a979ee5dd144b5c6dca1ab"
 EXPECTED_NAVTEST_SCENES = 12_146
-STREAM_LIMIT_GB = 130.0
+STREAM_LIMIT_GB = 129.2
 
 
 class HashingReader:
@@ -201,8 +201,10 @@ def main(argv=None):
                     help="conservative streaming speed used to decide whether the next archive still fits in the session")
     ap.add_argument("--plan", default=str(REPO / "evidence/navtest_plan.json"))
     ap.add_argument("--stream-limit-gb", type=float, default=STREAM_LIMIT_GB,
-                    help="total bytes streamed in this job, retried bytes included; 160.8 (job 1) + 130 (this cap) + 4.15 (later scoring assets) = 294.95 <= 295")
-    ap.add_argument("--head-mb", type=int, default=300); ap.add_argument("--expected-scenes", type=int, default=EXPECTED_NAVTEST_SCENES)
+                    help="total bytes streamed in this job, retried bytes included; 160.8 + 3.72 (checkpoint) + 1.08 (job 2 v1) + 129.2 (this cap) + 4.15 (later scoring assets) = 298.95 <= 299")
+    ap.add_argument("--head-mb", type=int, default=500,
+                    help="maximum MB read from each Step 0 test-shard head; reading stops earlier once CAM_F0, CAM_L0 and CAM_R0 have all been seen")
+    ap.add_argument("--expected-scenes", type=int, default=EXPECTED_NAVTEST_SCENES)
     ap.add_argument("--allow-cpu", action="store_true"); ap.add_argument("--min-free-gb", type=float, default=15.0)
     ap.add_argument("--min-scratch-gb", type=float, default=60.0)
     ap.add_argument("--max-attempts", type=int, default=3, help="attempts per archive before stopping with truncated_stream")
@@ -223,7 +225,7 @@ def main(argv=None):
     write_status(small, final="running")
     filt = Path(a.filter_yaml or Path(a.navsim_dir) / "navsim/planning/script/config/common/train_test_split/scene_filter/navtest.yaml")
     meta_dir = Path(a.meta_dir or scratch / "meta/test")
-    stream_limit = int(a.stream_limit_gb * 1e9)
+    stream_limit = int(round(a.stream_limit_gb * 1e9))
     plan = json.load(open(a.plan))
     done = json.load(open(small / "status.json")).get("phases_done", []) if (small / "status.json").exists() else []
 
@@ -311,16 +313,17 @@ def main(argv=None):
     if "step0" in done and s0p.exists() and json.load(open(s0p)).get("pass"):
         log("Step 0 already passed (resume)")
     else:
-        from tools.step0_checks import run_step0
+        from tools.step0_checks import run_step0, actual_head_bytes
         log("Step 0")
         heads = [{"name": p["filename"], "url": p["url"]} for p in plan["pieces"][:2]]
         st = run_step0(rel, a.arch, str(meta_dir), str(filt), a.drivejepa_dir, small, "", 1, a.head_mb * 1_000_000,
                        a.expected_scenes, repo_root=str(REPO), archive_heads=heads,
                        report_title="Job 2, Step 0 report (navtest)")
-        log("Step 0", "PASS" if st["pass"] else "FAIL")
-        streamed += 2 * a.head_mb * 10**6
+        head_b = actual_head_bytes(st)
+        streamed += head_b
+        log("Step 0", "PASS" if st["pass"] else "FAIL", f"head_bytes_read={head_b}")
         if not st["pass"]:
-            return stop("stopped:step0_failed", "see step0_report.md", 1)
+            return stop("stopped:step0_failed", "see step0_report.md (the 32-archive pass does not start)", 1)
         done.append("step0"); write_status(small, phases_done=done)
 
     # ---- single pass over the 32 navtest camera archives

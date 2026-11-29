@@ -1,5 +1,5 @@
 """CPU tests for the navtest plan, completeness report, and job-2 pass over OpenScene-prefixed archives."""
-import hashlib, io, json, tarfile
+import hashlib, io, json, os, tarfile
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +11,11 @@ from PIL import Image
 from ic041.archive import scan, relpath
 from ic041.extract import FrameStore, WindowEngine, VIEWS
 from ic041.stepchecks import navtest_completeness_report
-from tools.plan_navtest import make_plan, JOB1_STREAMED_GB, JOB2_CAP_GB, STUDY_CAP_GB, META_BYTES, SCORING_ASSETS_BYTES
+from tools.plan_navtest import (
+    make_plan, JOB1_STREAMED_GB, JOB2_CAP_GB, JOB2_CAP_BYTES, STUDY_CAP_GB, META_BYTES,
+    SCORING_ASSETS_BYTES, CKPT_GB, JOB2_V1_STREAM_GB, JOB2_V1_STREAM_BYTES, HEAD_BYTES_ILLUSTRATIVE,
+    HEAD_BYTES_WORST, HEAD_MAX_BYTES, JOB2_V1_HEAD_BYTES,
+)
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -26,17 +30,27 @@ def test_committed_navtest_plan_covers_the_filter_and_fits_the_cap():
     assert sum(p["n_navtest_logs"] for p in plan["pieces"]) == 136
     assert all(p["sha256_lfs"] and p["url"].endswith(p["filename"]) and p["kind"] == "test_camera" for p in plan["pieces"])
     b = plan["budget"]
-    expect = plan["bytes_archives"] + META_BYTES + 2 * 300_000_000  # checkpoint is attached, not streamed
-    assert expect == 128_958_700_427
+    expect = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_ILLUSTRATIVE  # checkpoint attached, not streamed
+    assert expect == 129_158_700_427
     assert b["bytes_expected_stream"] == expect
+    assert b["bytes_expected_stream_illustrative"] == expect
     assert b["bytes_expected_stream_gb"] == expect / 1e9
+    assert b["bytes_heads_illustrative"] == 800_000_000
+    assert b["bytes_heads_worst"] == 1_000_000_000
+    assert b["bytes_heads_v1"] == JOB2_V1_HEAD_BYTES == 600_000_000
+    assert b["job2_v1_streamed_bytes"] == JOB2_V1_STREAM_BYTES == 1_076_034_809
     assert b["checkpoint_streamed"] is False
-    assert b["bytes_expected_stream_gb"] <= JOB2_CAP_GB == 130.0
-    assert b["job2_stream_limit_gb"] == JOB2_CAP_GB
-    assert JOB1_STREAMED_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9 <= STUDY_CAP_GB
-    assert abs((STUDY_CAP_GB - JOB1_STREAMED_GB) - b["remaining_gb"]) < 1e-6
-    # 160.8 + 130 + 4.153507771 = 294.953507771 <= 295
-    assert abs((JOB1_STREAMED_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9) - 294.953507771) < 1e-9
+    assert b["job2_stream_limit_gb"] == JOB2_CAP_GB == 129.2
+    assert b["bytes_headroom_illustrative"] == JOB2_CAP_BYTES - expect == 41_299_573
+    worst = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_WORST
+    assert worst == 129_358_700_427
+    assert b["bytes_expected_stream_worst"] == worst
+    assert b["bytes_over_cap_worst"] == worst - JOB2_CAP_BYTES == 158_700_427
+    assert expect <= JOB2_CAP_BYTES < worst
+    assert STUDY_CAP_GB == 299.0
+    # Rounded identity: 160.8 + 3.72 + 1.08 + 129.2 + 4.15 = 298.95 <= 299
+    assert abs((JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_CAP_GB + 4.15) - 298.95) < 1e-9
+    assert JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_CAP_GB + 4.15 <= STUDY_CAP_GB
 
 
 def test_make_plan_rejects_a_missing_navtest_log(tmp_path):
@@ -312,3 +326,218 @@ def test_missing_checkpoint_does_not_download(tmp_path, monkeypatch):
     assert (work / "small" / "small_outputs.tar.gz").is_file()
     assert not any("curl" in str(c) for c in calls)
 
+
+class _UrandomReader:
+    """File-like source of ``n`` incompressible bytes, generated in chunks so a large member is not held twice."""
+
+    def __init__(self, n):
+        self.n = int(n)
+        self.pos = 0
+
+    def read(self, k=-1):
+        if self.pos >= self.n:
+            return b""
+        left = self.n - self.pos
+        if k is None or k < 0:
+            k = left
+        k = min(int(k), left)
+        self.pos += k
+        return os.urandom(k)
+
+
+def _cam_major_tgz(path, jpeg_fn, *, pad_before_r0=0, include_r0=True, extra_after=0,
+                   prefix="openscene-v1.1/sensor_blobs/test", log="logA"):
+    """Camera-major test archive: F0, L0, optional incompressible padding, optional R0, optional tail."""
+    with tarfile.open(path, "w:gz", compresslevel=1) as tf:
+        def add(name, data):
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+
+        def add_pad(name, n):
+            if n <= 0:
+                return
+            ti = tarfile.TarInfo(name)
+            ti.size = int(n)
+            tf.addfile(ti, _UrandomReader(n))
+
+        add(f"{prefix}/{log}/CAM_F0/a.jpg", jpeg_fn(10))
+        add(f"{prefix}/{log}/CAM_L0/b.jpg", jpeg_fn(40))
+        add_pad(f"{prefix}/{log}/padding.bin", pad_before_r0)
+        if include_r0:
+            add(f"{prefix}/{log}/CAM_R0/c.jpg", jpeg_fn(80))
+        add_pad(f"{prefix}/{log}/tail.bin", extra_after)
+
+
+def _file_head_opener(root: Path):
+    """Open a local archive as a file (not a fully buffered BytesIO) so 500 MB heads stay on disk."""
+    from ic041.archive import BoundedStream
+
+    def opener(url, nbytes=None):
+        path = root / url.rsplit("/", 1)[-1]
+        f = open(path, "rb")
+        return BoundedStream(f, nbytes) if nbytes is not None else f
+
+    def head_fn(url):
+        path = root / url.rsplit("/", 1)[-1]
+        return {"size": path.stat().st_size, "sha256": "ab" * 32}
+
+    return opener, head_fn
+
+
+def test_item2_early_stop_once_f0_l0_r0_are_seen(tmp_path):
+    from tools.step0_checks import item2_named_archives, actual_head_bytes
+    path = tmp_path / "openscene_sensor_test_camera_0.tgz"
+    extra = 20 * 10**6
+    _cam_major_tgz(path, _jpeg, include_r0=True, extra_after=extra)
+    file_size = path.stat().st_size
+    opener, head_fn = _file_head_opener(tmp_path)
+    res, _ = item2_named_archives(
+        [{"name": path.name, "url": "http://local/" + path.name}],
+        500_000_000, opener, head_fn=head_fn,
+    )
+    rec = res["archives"][path.name]
+    assert res["pass"] and rec["has_F0_L0_R0"]
+    assert rec["stopped_reason"] == "all_cameras_seen"
+    assert rec["bytes_read"] < file_size
+    assert rec["bytes_read"] < extra  # did not read the 20 MB tail
+    assert rec["first_offset"]["CAM_R0"] <= rec["bytes_read"]
+    assert rec["image_hw_examples"]["CAM_F0"] == [1080, 1920]
+    assert rec["image_hw_examples"]["CAM_L0"] == [1080, 1920]
+    assert rec["image_hw_examples"]["CAM_R0"] == [1080, 1920]
+    assert actual_head_bytes({"item2_archives": res}) == rec["bytes_read"] == res["bytes_read"]
+
+
+def test_item2_r0_after_300mb_before_500mb_passes_and_records_offset(tmp_path):
+    from tools.step0_checks import item2_named_archives, actual_head_bytes
+    path = tmp_path / "openscene_sensor_test_camera_1.tgz"
+    pad = 350_000_000
+    _cam_major_tgz(path, _jpeg, pad_before_r0=pad, include_r0=True, extra_after=8_000_000)
+    opener, head_fn = _file_head_opener(tmp_path)
+    res, _ = item2_named_archives(
+        [{"name": path.name, "url": "http://local/" + path.name}],
+        500_000_000, opener, head_fn=head_fn,
+    )
+    rec = res["archives"][path.name]
+    assert res["pass"] and rec["has_F0_L0_R0"]
+    assert rec["stopped_reason"] == "all_cameras_seen"
+    r0 = rec["first_offset"]["CAM_R0"]
+    assert r0 > 300_000_000
+    assert r0 < 500_000_000
+    assert 300_000_000 < rec["bytes_read"] < 500_000_000
+    assert rec["bytes_read"] >= r0
+    assert rec["image_hw_examples"]["CAM_R0"] == [1080, 1920]
+    assert actual_head_bytes({"item2_archives": res}) == rec["bytes_read"]
+
+
+def test_item2_r0_absent_at_500mb_fails(tmp_path):
+    from tools.step0_checks import item2_named_archives, actual_head_bytes
+    path = tmp_path / "openscene_sensor_test_camera_1.tgz"
+    _cam_major_tgz(path, _jpeg, pad_before_r0=520_000_000, include_r0=False)
+    opener, head_fn = _file_head_opener(tmp_path)
+    res, _ = item2_named_archives(
+        [{"name": path.name, "url": "http://local/" + path.name}],
+        500_000_000, opener, head_fn=head_fn,
+    )
+    rec = res["archives"][path.name]
+    assert not res["pass"]
+    assert not rec["has_F0_L0_R0"]
+    assert rec["camera_counts"].get("CAM_R0", 0) == 0
+    assert "CAM_R0" not in rec["first_offset"]
+    assert rec["stopped_reason"] == "max_bytes"
+    assert rec["bytes_read"] == 500_000_000 or rec["bytes_read"] >= 500_000_000 - 1024
+    assert rec["bytes_read"] <= 500_000_000
+    assert rec["camera_counts"].get("CAM_F0", 0) >= 1
+    assert rec["camera_counts"].get("CAM_L0", 0) >= 1
+    assert actual_head_bytes({"item2_archives": res}) == rec["bytes_read"]
+
+
+def test_item2_fail_does_not_start_the_pass_and_bills_actual_bytes(tmp_path, monkeypatch):
+    """A failing item 2 stops the orchestrator before run_pass; actual head bytes are billed."""
+    calls = _guard_curl(monkeypatch)
+    yaml_path = tmp_path / "navtest.yaml"
+    yaml_path.write_bytes(b"log_names: []\ntokens: []\n")
+    sha = hashlib.sha256(yaml_path.read_bytes()).hexdigest()
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps({
+        "navtest_yaml_sha256": sha,
+        "pieces": [
+            {"filename": "openscene_sensor_test_camera_0.tgz", "url": "http://local/a", "n": 0, "size": 10, "logs": []},
+            {"filename": "openscene_sensor_test_camera_1.tgz", "url": "http://local/b", "n": 1, "size": 10, "logs": []},
+        ],
+        "n_pieces": 2,
+        "bytes_archives": 20,
+    }))
+    ckpt = tmp_path / "drive_jepa_perception_free_agent_vitl.ckpt"
+    ckpt.write_bytes(b"dummy-weights")
+    want = hashlib.sha256(ckpt.read_bytes()).hexdigest()
+    work = tmp_path / "work"
+    meta_dir = tmp_path / "meta"
+    meta_dir.mkdir()
+    (meta_dir / "logA.pkl").write_bytes(b"placeholder")
+
+    fail_stats = {
+        "pass": False,
+        "item2_archives": {
+            "pass": False,
+            "bytes_read": 800_000_123,
+            "archives": {
+                "openscene_sensor_test_camera_0.tgz": {
+                    "bytes_read": 300_000_000,
+                    "has_F0_L0_R0": True,
+                    "camera_counts": {"CAM_F0": 1, "CAM_L0": 1, "CAM_R0": 1},
+                    "first_offset": {"CAM_F0": 10, "CAM_L0": 20, "CAM_R0": 30},
+                },
+                "openscene_sensor_test_camera_1.tgz": {
+                    "bytes_read": 500_000_123,
+                    "has_F0_L0_R0": False,
+                    "camera_counts": {"CAM_F0": 1, "CAM_L0": 1},
+                    "first_offset": {"CAM_F0": 10, "CAM_L0": 20},
+                    "stopped_reason": "max_bytes",
+                },
+            },
+        },
+    }
+
+    import tools.run_job2 as run_job2
+    import tools.step0_checks as step0_checks
+    import ic041.released as released
+
+    monkeypatch.setattr(released, "load_released", lambda *a, **k: object())
+
+    def fake_step0(*a, **k):
+        out = Path(a[5]) if len(a) > 5 else k.get("out")
+        if out is not None:
+            Path(out).mkdir(parents=True, exist_ok=True)
+            (Path(out) / "step0_stats.json").write_text(json.dumps(fail_stats))
+        return fail_stats
+
+    monkeypatch.setattr(step0_checks, "run_step0", fake_step0)
+
+    pass_called = []
+
+    def fake_pass(*a, **k):
+        pass_called.append(True)
+        raise AssertionError("the 32-archive pass must not start after item 2 fails")
+
+    monkeypatch.setattr(run_job2, "run_pass", fake_pass)
+
+    from tools.run_job2 import main
+    rc = main([
+        "--work", str(work), "--drivejepa-dir", str(tmp_path),
+        "--allow-cpu", "--no-internet-check", "--min-free-gb", "0", "--min-scratch-gb", "0",
+        "--scratch", str(tmp_path / "scratch"),
+        "--plan", str(plan_path), "--filter-yaml", str(yaml_path),
+        "--checkpoint-path", str(ckpt), "--ckpt-sha256", want,
+        "--meta-dir", str(meta_dir),
+        "--expected-scenes", "0",
+    ])
+    assert rc == 1
+    assert pass_called == []
+    status = json.loads((work / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:step0_failed"
+    log = (work / "small" / "log.txt").read_text()
+    assert "head_bytes_read=800000123" in log
+    assert "the 32-archive pass does not start" in log
+    assert (work / "small" / "small_outputs.tar.gz").is_file()
+    assert not any("curl" in str(c) for c in calls)
