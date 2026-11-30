@@ -386,7 +386,7 @@ def main(argv=None):
             meta, c1 = run_pass(pieces, recs, rel, private, scratch, small, a.base_url or "",
                                 max_attempts=a.max_attempts, retry_wait=a.retry_wait,
                                 budget_bytes=stream_limit - streamed, should_stop=should_stop, log=log,
-                                report="navtest")
+                                report="navtest", retry_budget_uses_plan_size=True)
         except TruncatedStream as e:
             streamed += getattr(e, "bytes_total_pass", e.bytes_streamed)
             json.dump({"piece": e.piece, "reason": e.reason, "bytes_streamed": getattr(e, "bytes_total_pass", e.bytes_streamed),

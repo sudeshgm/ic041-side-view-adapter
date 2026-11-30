@@ -74,13 +74,23 @@ def piece_url(p, base_url: str) -> str:
     return f"{base_url.rstrip('/')}/{piece_name(p)}"
 
 
-def stream_piece(piece, base_url, engine, store, opener, head_fn, max_attempts, retry_wait, budget_left=None):
-    """Stream one archive (<= max_attempts attempts). Returns (record, inventory); frames are committed only when verified."""
+def stream_piece(piece, base_url, engine, store, opener, head_fn, max_attempts, retry_wait, budget_left=None,
+                 retry_budget_uses_plan_size=False):
+    """Stream one archive (<= max_attempts attempts). Returns (record, inventory); frames are committed only when verified.
+
+    Before a retry, if ``budget_left`` is set, a further attempt is not started when it would exceed the remaining
+    budget. The default estimate (Job 1) is the size of the failed attempt. When ``retry_budget_uses_plan_size`` is
+    true (Job 2), the check is ``(bytes already read on this archive, failed attempts included) + piece["size"]``.
+    """
     name, attempts, total = piece_name(piece), [], 0
     for attempt in range(1, max_attempts + 1):
         if attempt > 1:
-            if budget_left is not None and total + attempts[-1].get("bytes", 0) > budget_left:
-                raise TruncatedStream(name, attempts, total, "stream_limit")
+            if budget_left is not None:
+                if retry_budget_uses_plan_size:
+                    if total + int(piece["size"]) > budget_left:
+                        raise TruncatedStream(name, attempts, total, "stream_limit")
+                elif total + attempts[-1].get("bytes", 0) > budget_left:
+                    raise TruncatedStream(name, attempts, total, "stream_limit")
             time.sleep(retry_wait)
         ta = time.time()
         store.rollback()
@@ -139,7 +149,7 @@ def _plan_hash(pieces, recs):
 
 def run_pass(pieces, recs, rel, out: Path, scratch: Path, small: Path = None, base_url: str = HF, n_c1: int = 64, max_attempts: int = 3,
              retry_wait: float = 10.0, budget_bytes=None, opener=curl_stream, head_fn=head_info, should_stop=None, log=print,
-             history_needed=None, shard_size: int = 1000, report: str = "windows"):
+             history_needed=None, shard_size: int = 1000, report: str = "windows", retry_budget_uses_plan_size=False):
     """Stream every archive of ``pieces`` once, match frames across archives, write shards of the complete scenes.
     ``recs``: scene records of the window logs. ``should_stop(piece, bytes_streamed) -> reason|None`` is asked before each archive.
     Returns (meta, c1_inputs|None); ``meta['stopped']`` is a reason string when the pass ended before all archives were done
@@ -179,7 +189,8 @@ def run_pass(pieces, recs, rel, out: Path, scratch: Path, small: Path = None, ba
                     stopped = why; break
             budget_left = None if budget_bytes is None else budget_bytes - state["bytes_streamed"]
             try:
-                rec, inv = stream_piece(p, base_url, engine, store, opener, head_fn, max_attempts, retry_wait, budget_left)
+                rec, inv = stream_piece(p, base_url, engine, store, opener, head_fn, max_attempts, retry_wait, budget_left,
+                                        retry_budget_uses_plan_size=retry_budget_uses_plan_size)
             except TruncatedStream as e:
                 state["bytes_streamed"] += e.bytes_streamed
                 e.bytes_total_pass = state["bytes_streamed"]   # every attempt of every archive so far

@@ -655,3 +655,100 @@ def test_item2_fail_does_not_start_the_pass_and_bills_actual_bytes(tmp_path, mon
     assert "the 32-archive pass does not start" in log
     assert (work / "small" / "small_outputs.tar.gz").is_file()
     assert not any("curl" in str(c) for c in calls)
+
+
+def test_job2_retry_guard_stops_before_a_retry_that_would_exceed_plan_size_budget(tmp_path):
+    """Hole in the Job 1 retry estimate: a short failed attempt plus a full-size retry can exceed the remaining budget.
+
+    With the Job 2 guard on, that retry must not start. With the guard off (Job 1 default), the same case still starts the retry.
+    """
+    from ic041.extract import FrameStore
+    from tools.extract_features import stream_piece, TruncatedStream
+
+    log = "logA"
+    prefix = "openscene-v1.1/sensor_blobs/test"
+    members = {}
+    for v in VIEWS:
+        members[f"{prefix}/{log}/CAM_{v}/a.jpg"] = _jpeg(40)
+    # Incompressible padding so the archive is larger than twice the partial-read size.
+    members[f"{prefix}/{log}/pad.bin"] = os.urandom(8_000)
+    fn = "openscene_sensor_test_camera_0.tgz"
+    _tgz(tmp_path / fn, members)
+    size = (tmp_path / fn).stat().st_size
+    x = 300
+    assert 0 < 2 * x <= size
+    budget_left = size  # first attempt may start; X + size exceeds; X + X does not
+    assert x + x <= budget_left < x + size
+
+    piece = {"kind": "test_camera", "n": 0, "filename": fn, "url": "http://local/" + fn,
+             "size": size, "sha256_lfs": None, "logs": [log]}
+    raw = (tmp_path / fn).read_bytes()
+
+    class _Engine:
+        needed = None
+        handler = staticmethod(lambda rp, data: None)
+
+    def _open_count(fail_first=True):
+        calls = []
+
+        def opener(url, nbytes=None):
+            calls.append(url)
+            data = raw
+            if nbytes is not None:
+                data = data[:nbytes]
+            if fail_first and len(calls) == 1:
+                return _MemStream(data[:x])
+            return _MemStream(data)
+
+        def head_fn(url):
+            return {"size": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+        return opener, head_fn, calls
+
+    def _store():
+        d = tmp_path / f"store_{len(list(tmp_path.glob('store_*')))}"
+        d.mkdir()
+        return FrameStore(str(d / "frames.u8"))
+
+    # Guard on: do not start the retry.
+    opener, head_fn, calls = _open_count()
+    store = _store()
+    try:
+        with pytest.raises(TruncatedStream) as err:
+            stream_piece(piece, "http://local", _Engine(), store, opener, head_fn,
+                         max_attempts=3, retry_wait=0, budget_left=budget_left,
+                         retry_budget_uses_plan_size=True)
+    finally:
+        store.close()
+    e = err.value
+    assert e.reason == "stream_limit"
+    assert len(e.attempts) == 1
+    assert len(calls) == 1
+    assert e.bytes_streamed == e.attempts[0]["bytes"] == x
+    assert e.attempts[0]["bytes"] + size > budget_left
+    assert e.attempts[0]["bytes"] + e.attempts[0]["bytes"] <= budget_left
+
+    # Guard off (Job 1 default): the same case still starts the retry (old check uses the failed attempt's bytes).
+    opener, head_fn, calls = _open_count()
+    store = _store()
+    try:
+        rec, _ = stream_piece(piece, "http://local", _Engine(), store, opener, head_fn,
+                              max_attempts=3, retry_wait=0, budget_left=budget_left)
+    finally:
+        store.close()
+    assert len(calls) >= 2
+    assert rec["verified"] and len(rec["attempts"]) == 2
+    assert rec["attempts"][0]["bytes"] == x
+    assert rec["bytes"] == x + size
+
+    # Guard on, but remaining room for a full-size retry: the retry is allowed to start.
+    opener, head_fn, calls = _open_count()
+    store = _store()
+    try:
+        rec, _ = stream_piece(piece, "http://local", _Engine(), store, opener, head_fn,
+                              max_attempts=3, retry_wait=0, budget_left=size + x,
+                              retry_budget_uses_plan_size=True)
+    finally:
+        store.close()
+    assert len(calls) == 2
+    assert rec["verified"] and rec["bytes"] == x + size
