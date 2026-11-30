@@ -13,8 +13,9 @@ from ic041.extract import FrameStore, WindowEngine, VIEWS
 from ic041.stepchecks import navtest_completeness_report
 from tools.plan_navtest import (
     make_plan, JOB1_STREAMED_GB, JOB2_CAP_GB, JOB2_CAP_BYTES, STUDY_CAP_GB, META_BYTES,
-    SCORING_ASSETS_BYTES, CKPT_GB, JOB2_V1_STREAM_GB, JOB2_V1_STREAM_BYTES, HEAD_BYTES_ILLUSTRATIVE,
-    HEAD_BYTES_WORST, HEAD_MAX_BYTES, JOB2_V1_HEAD_BYTES,
+    SCORING_ASSETS_BYTES, CKPT_GB, JOB2_V1_STREAM_GB, JOB2_V1_STREAM_BYTES, JOB2_V2_STREAM_BYTES,
+    JOB2_V2_STREAM_GB, HEAD_BYTES_ILLUSTRATIVE, HEAD_BYTES_WORST, HEAD_MAX_BYTES, JOB2_V1_HEAD_BYTES,
+    HEAD_BYTES_EXPECTED,
 )
 
 REPO = Path(__file__).resolve().parents[1]
@@ -30,27 +31,60 @@ def test_committed_navtest_plan_covers_the_filter_and_fits_the_cap():
     assert sum(p["n_navtest_logs"] for p in plan["pieces"]) == 136
     assert all(p["sha256_lfs"] and p["url"].endswith(p["filename"]) and p["kind"] == "test_camera" for p in plan["pieces"])
     b = plan["budget"]
-    expect = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_ILLUSTRATIVE  # checkpoint attached, not streamed
-    assert expect == 129_158_700_427
-    assert b["bytes_expected_stream"] == expect
-    assert b["bytes_expected_stream_illustrative"] == expect
-    assert b["bytes_expected_stream_gb"] == expect / 1e9
+    illustrative = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_ILLUSTRATIVE  # checkpoint attached, not streamed
+    assert illustrative == 129_158_700_427
+    assert b["bytes_expected_stream_illustrative"] == illustrative
     assert b["bytes_heads_illustrative"] == 800_000_000
     assert b["bytes_heads_worst"] == 1_000_000_000
     assert b["bytes_heads_v1"] == JOB2_V1_HEAD_BYTES == 600_000_000
     assert b["job2_v1_streamed_bytes"] == JOB2_V1_STREAM_BYTES == 1_076_034_809
+    assert b["job2_v2_streamed_bytes"] == JOB2_V2_STREAM_BYTES == 1_053_366_009
     assert b["checkpoint_streamed"] is False
-    assert b["job2_stream_limit_gb"] == JOB2_CAP_GB == 129.2
-    assert b["bytes_headroom_illustrative"] == JOB2_CAP_BYTES - expect == 41_299_573
+    assert JOB2_CAP_BYTES == 129_197_091_411
+    assert b["job2_stream_limit_bytes"] == JOB2_CAP_BYTES == 129_197_091_411
+    assert b["job2_stream_limit_gb"] == JOB2_CAP_GB == JOB2_CAP_BYTES / 1e9 == 129.197091411
+    this_run = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_EXPECTED
+    assert this_run == 128_948_031_627
+    assert b["bytes_expected_stream"] == this_run == b["bytes_expected_stream_this_run"]
+    assert b["bytes_heads_expected"] == 589_331_200
+    assert b["bytes_headroom_this_run"] == JOB2_CAP_BYTES - this_run == 249_059_784
+    assert b["bytes_headroom_illustrative"] == JOB2_CAP_BYTES - illustrative == 38_390_984
     worst = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_WORST
     assert worst == 129_358_700_427
     assert b["bytes_expected_stream_worst"] == worst
-    assert b["bytes_over_cap_worst"] == worst - JOB2_CAP_BYTES == 158_700_427
-    assert expect <= JOB2_CAP_BYTES < worst
-    assert STUDY_CAP_GB == 299.0
-    # Rounded identity: 160.8 + 3.72 + 1.08 + 129.2 + 4.15 = 298.95 <= 299
-    assert abs((JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_CAP_GB + 4.15) - 298.95) < 1e-9
-    assert JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_CAP_GB + 4.15 <= STUDY_CAP_GB
+    assert b["bytes_over_cap_worst"] == worst - JOB2_CAP_BYTES == 161_609_016
+    assert this_run <= JOB2_CAP_BYTES < worst
+    assert STUDY_CAP_GB == 300.0
+    # 160.8 + 3.72 + 1.076034809 + 1.053366009 + 129.197091411 + 4.153507771 = 300.000
+    assert 160.8e9 + 3.72e9 + 1_076_034_809 + 1_053_366_009 + 129_197_091_411 + 4_153_507_771 == 300_000_000_000
+    assert abs((JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_V2_STREAM_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9) - 300.0) < 1e-9
+    assert b["study_identity_gb"] == 300.0
+    assert JOB2_CAP_GB != 129.2 and JOB2_CAP_BYTES != 129_200_000_000
+
+
+def test_orchestrator_default_stream_limit_is_exact_byte_constant():
+    """The enforced default is 129197091411, not a rounded GB value."""
+    from tools.run_job2 import STREAM_LIMIT_BYTES, STREAM_LIMIT_GB, resolve_stream_limit_bytes
+    from tools.plan_navtest import JOB2_CAP_BYTES, JOB2_CAP_GB
+    assert STREAM_LIMIT_BYTES == 129_197_091_411
+    assert STREAM_LIMIT_BYTES != 129_197_000_000
+    assert STREAM_LIMIT_BYTES != 129_200_000_000
+    # int(round(129.197 * 1e9)) is 91,411 B short of the cap; int(round(129.2 * 1e9)) is over it.
+    assert int(round(129.197 * 1e9)) == 129_197_000_000
+    assert int(round(129.2 * 1e9)) == 129_200_000_000
+    assert resolve_stream_limit_bytes() == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=None, stream_limit_bytes=None) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=STREAM_LIMIT_GB) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=129.197091411) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=float("129.197091411")) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_bytes=129_197_091_411) == STREAM_LIMIT_BYTES
+    # An explicit --stream-limit-bytes wins.
+    assert resolve_stream_limit_bytes(stream_limit_gb=129.2, stream_limit_bytes=129_197_091_411) == STREAM_LIMIT_BYTES
+    assert JOB2_CAP_BYTES == STREAM_LIMIT_BYTES
+    assert JOB2_CAP_GB == STREAM_LIMIT_GB == STREAM_LIMIT_BYTES / 1e9
+    # The default is not obtained by rounding the display GB value, even if that product is close.
+    assert resolve_stream_limit_bytes() != int(round(129.197 * 1e9))
+    assert resolve_stream_limit_bytes() != int(round(129.2 * 1e9))
 
 
 def test_make_plan_rejects_a_missing_navtest_log(tmp_path):

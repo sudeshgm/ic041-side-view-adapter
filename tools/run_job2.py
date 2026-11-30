@@ -32,7 +32,23 @@ META_URL = "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/
 META_BYTES = 476_034_809
 META_SHA256 = "871ba786da584e03f5151924674ab006e83782f796a979ee5dd144b5c6dca1ab"
 EXPECTED_NAVTEST_SCENES = 12_146
-STREAM_LIMIT_GB = 129.2
+STREAM_LIMIT_BYTES = 129_197_091_411
+STREAM_LIMIT_GB = STREAM_LIMIT_BYTES / 1e9  # 129.197091411; display only — enforcement uses STREAM_LIMIT_BYTES
+
+
+def resolve_stream_limit_bytes(stream_limit_gb=None, stream_limit_bytes=None) -> int:
+    """Return the integer byte cap.
+
+    The documented default is ``STREAM_LIMIT_BYTES`` exactly. It is not obtained by
+    ``int(round(gb * 1e9))`` (that path maps 129.197 to 129_197_000_000 and 129.2 to 129_200_000_000).
+    The display value 129.197091411 and ``STREAM_LIMIT_GB`` also resolve to the same integer.
+    """
+    if stream_limit_bytes is not None:
+        return int(stream_limit_bytes)
+    if stream_limit_gb is None or stream_limit_gb == STREAM_LIMIT_GB or stream_limit_gb == float("129.197091411"):
+        return STREAM_LIMIT_BYTES
+    return int(round(stream_limit_gb * 1e9))
+
 
 
 class HashingReader:
@@ -200,8 +216,12 @@ def main(argv=None):
     ap.add_argument("--assumed-mb-per-s", type=float, default=30.0,
                     help="conservative streaming speed used to decide whether the next archive still fits in the session")
     ap.add_argument("--plan", default=str(REPO / "evidence/navtest_plan.json"))
-    ap.add_argument("--stream-limit-gb", type=float, default=STREAM_LIMIT_GB,
-                    help="total bytes streamed in this job, retried bytes included; 160.8 + 3.72 (checkpoint) + 1.08 (job 2 v1) + 129.2 (this cap) + 4.15 (later scoring assets) = 298.95 <= 299")
+    ap.add_argument("--stream-limit-bytes", type=int, default=None,
+                    help="hard cap in bytes; default 129197091411. Preferred. The default is this exact integer, not a rounded GB value.")
+    ap.add_argument("--stream-limit-gb", type=float, default=None,
+                    help="cap in GB (optional). If this and --stream-limit-bytes are omitted, the cap is 129197091411 B (129.197091411 GB). "
+                         "The display value 129.197091411 is recognised and enforces that same integer. "
+                         "160.8 + 3.72 + 1.076034809 + 1.053366009 + 129.197091411 + 4.153507771 = 300.000")
     ap.add_argument("--head-mb", type=int, default=500,
                     help="maximum MB read from each Step 0 test-shard head; reading stops earlier once 32 frames of each of CAM_F0, CAM_L0 and CAM_R0 have been stored")
     ap.add_argument("--expected-scenes", type=int, default=EXPECTED_NAVTEST_SCENES)
@@ -225,7 +245,7 @@ def main(argv=None):
     write_status(small, final="running")
     filt = Path(a.filter_yaml or Path(a.navsim_dir) / "navsim/planning/script/config/common/train_test_split/scene_filter/navtest.yaml")
     meta_dir = Path(a.meta_dir or scratch / "meta/test")
-    stream_limit = int(round(a.stream_limit_gb * 1e9))
+    stream_limit = resolve_stream_limit_bytes(getattr(a, 'stream_limit_gb', None), getattr(a, 'stream_limit_bytes', None))
     plan = json.load(open(a.plan))
     done = json.load(open(small / "status.json")).get("phases_done", []) if (small / "status.json").exists() else []
 
@@ -272,6 +292,9 @@ def main(argv=None):
 
     # ---- C. metadata (size and SHA-256 of the whole stream, then keep the 136 navtest pickles)
     if not (meta_dir.exists() and len(list(meta_dir.glob("*.pkl"))) >= 1):
+        if streamed + META_BYTES > stream_limit:
+            return stop("stopped:stream_limit",
+                        f"test metadata {META_BYTES} B would bring the stream over the {stream_limit} byte cap", 1)
         import yaml
         from tools.fetch_navtrain_meta import extract
         keep = set(yaml.safe_load(open(filt))["log_names"])
@@ -315,13 +338,21 @@ def main(argv=None):
     else:
         from tools.step0_checks import run_step0, actual_head_bytes
         log("Step 0")
+        head_max = a.head_mb * 1_000_000
+        # Do not shrink the 500 MB item-2 window; if a head at that maximum would exceed the cap, stop.
+        if streamed + head_max > stream_limit:
+            return stop("stopped:stream_limit",
+                        f"a Step 0 head of at most {head_max} B would bring the stream over the {stream_limit} byte cap", 1)
         heads = [{"name": p["filename"], "url": p["url"]} for p in plan["pieces"][:2]]
-        st = run_step0(rel, a.arch, str(meta_dir), str(filt), a.drivejepa_dir, small, "", 1, a.head_mb * 1_000_000,
+        st = run_step0(rel, a.arch, str(meta_dir), str(filt), a.drivejepa_dir, small, "", 1, head_max,
                        a.expected_scenes, repo_root=str(REPO), archive_heads=heads,
                        report_title="Job 2, Step 0 report (navtest)")
         head_b = actual_head_bytes(st)
         streamed += head_b
         log("Step 0", "PASS" if st["pass"] else "FAIL", f"head_bytes_read={head_b}")
+        if streamed > stream_limit:
+            return stop("stopped:stream_limit",
+                        f"Step 0 heads brought the stream to {streamed} B, over the {stream_limit} byte cap", 1)
         if not st["pass"]:
             return stop("stopped:step0_failed", "see step0_report.md (the 32-archive pass does not start)", 1)
         done.append("step0"); write_status(small, phases_done=done)
@@ -347,7 +378,7 @@ def main(argv=None):
             if left < est + a.reserve_seconds:
                 return f"time (left {left:.0f}s < estimate {est:.0f}s + reserve)"
             if streamed + bytes_so_far + p["size"] > stream_limit:
-                return f"stream_limit ({(streamed + bytes_so_far + p['size']) / 1e9:.1f} GB > {a.stream_limit_gb:.0f} GB)"
+                return (f"stream_limit ({streamed + bytes_so_far + p['size']} B > {stream_limit} B)")
             if free_gb(scratch) < 5:
                 return f"low_scratch ({free_gb(scratch)} GB free in {scratch})"
             return None
