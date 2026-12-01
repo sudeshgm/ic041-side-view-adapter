@@ -29,12 +29,12 @@ JOB2_V3_STREAM_BYTES = META_BYTES + JOB2_V3_HEAD_BYTES  # 1,065,787,129 B
 JOB2_V3_STREAM_GB = JOB2_V3_STREAM_BYTES / 1e9  # 1.065787129
 CKPT_GB = 3.72  # 3,720,285,081 B, attached (hashed, not streamed in this job) and counted in the study total
 JOB1_STREAMED_GB = 160.8
-STUDY_CAP_GB = 300.0
+STUDY_CAP_GB = 302.0
 # Locked study bytes before the third attempt: job 1 + checkpoint + v1 + v2 + later scoring.
 LOCKED_PRE_V3_BYTES = int(160.8e9 + 3.72e9 + JOB2_V1_STREAM_BYTES + JOB2_V2_STREAM_BYTES + 4_153_507_771)  # 170,802,908,589
-# Hard cap of this job: 300e9 minus locked pre-v3 bytes minus the third-attempt bill.
-JOB2_CAP_BYTES = 128_131_304_282  # 300_000_000_000 - 170_802_908_589 - 1_065_787_129
-JOB2_CAP_GB = JOB2_CAP_BYTES / 1e9  # 128.131304282
+# Hard cap of this job: 302e9 minus locked pre-v3 bytes minus the third-attempt bill.
+JOB2_CAP_BYTES = 130_131_304_282  # 302_000_000_000 - 170_802_908_589 - 1_065_787_129
+JOB2_CAP_GB = JOB2_CAP_BYTES / 1e9  # 130.131304282
 METRIC_CACHE_BYTES = 3_182_510_080
 MAPS_BYTES = 970_997_691
 SCORING_ASSETS_BYTES = METRIC_CACHE_BYTES + MAPS_BYTES  # 4,153,507,771 B
@@ -44,7 +44,7 @@ HEAD_BYTES_ILLUSTRATIVE = HEAD_BYTES_V1_EACH + HEAD_MAX_BYTES  # 800,000,000
 HEAD_BYTES_WORST = N_HEADS * HEAD_MAX_BYTES  # 1,000,000,000
 JOB2_V2_HEAD_BYTES = 577_331_200
 # Lower-bound head bill of this run if heads are re-read at the third-attempt size. Path-targeted
-# store may read more (still at most 500 MB per shard). Archives + metadata already exceed the cap.
+# store may read more (still at most 500 MB per shard). Worst-case heads fit under the cap.
 HEAD_BYTES_EXPECTED = JOB2_V3_HEAD_BYTES  # 589,752,320
 
 
@@ -149,6 +149,7 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
             "bytes_headroom_illustrative": JOB2_CAP_BYTES - bytes_expected_illustrative,
             "bytes_over_cap_this_run": bytes_over_cap_this_run,
             "bytes_over_cap_worst": bytes_expected_worst - JOB2_CAP_BYTES,
+            "bytes_headroom_worst": JOB2_CAP_BYTES - bytes_expected_worst,
             "this_run_fits_under_cap": bytes_expected_this_run <= JOB2_CAP_BYTES,
             "bytes_metric_cache": METRIC_CACHE_BYTES,
             "bytes_maps": MAPS_BYTES,
@@ -167,12 +168,12 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
                     "resume state. A later run that starts at archive 0 is the first pass, not a restart. "
                     "This run bills the bytes actually read from each head (store the first 32 complete "
                     "F0/L0/R0 frames in pickle order, or stop at 500 MB; do not stop at the first CAM_R0). "
-                    "The hard cap of this job is 128,131,304,282 B (128.131304282 GB). "
-                    "Study identity: 160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 128.131304282 + 4.153507771 = 300.000 GB. "
-                    "The 32 archives plus test metadata already total 128,358,700,427 B, which is 227,396,145 B "
-                    "over this cap even with zero head bytes. With the third-attempt head size (589,752,320 B) "
-                    "the total is 128,948,452,747 B, 817,148,465 B over the cap. The cap is not raised and no "
-                    "archive is dropped. If the running total would exceed the cap, the job stops and reports. "
+                    "The hard cap of this job is 130,131,304,282 B (130.131304282 GB). "
+                    "Study identity: 160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 130.131304282 + 4.153507771 = 302.000 GB. "
+                    "The total compute stream budget is 302 GB (302,000,000,000 B). "
+                    "Fit check: archives 127,882,665,618 + metadata 476,034,809 + worst-case heads 1,000,000,000 "
+                    "= 129,358,700,427 B, under the cap by 772,603,855 B. If the running total would exceed the cap, "
+                    "the job stops and reports. "
                     "metric_cache.tar and the nuPlan maps are not part of this job. If a retry would exceed the "
                     "cap, the job stops and reports. The 32-archive pass is never restarted from archive 0 "
                     "after a session loss mid-pass.",

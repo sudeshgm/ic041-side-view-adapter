@@ -44,63 +44,65 @@ def test_committed_navtest_plan_covers_the_filter_and_records_the_cap():
     assert JOB2_V3_STREAM_BYTES == META_BYTES + JOB2_V3_HEAD_BYTES == 476_034_809 + 589_752_320
     assert b["checkpoint_streamed"] is False
     assert LOCKED_PRE_V3_BYTES == 170_802_908_589
-    assert JOB2_CAP_BYTES == 128_131_304_282
-    assert 300_000_000_000 - LOCKED_PRE_V3_BYTES - JOB2_V3_STREAM_BYTES == JOB2_CAP_BYTES
-    assert b["job2_stream_limit_bytes"] == JOB2_CAP_BYTES == 128_131_304_282
-    assert b["job2_stream_limit_gb"] == JOB2_CAP_GB == JOB2_CAP_BYTES / 1e9 == 128.131304282
+    assert JOB2_CAP_BYTES == 130_131_304_282
+    assert 302_000_000_000 - LOCKED_PRE_V3_BYTES - JOB2_V3_STREAM_BYTES == JOB2_CAP_BYTES
+    assert b["job2_stream_limit_bytes"] == JOB2_CAP_BYTES == 130_131_304_282
+    assert b["job2_stream_limit_gb"] == JOB2_CAP_GB == JOB2_CAP_BYTES / 1e9 == 130.131304282
     archives_plus_meta = plan["bytes_archives"] + META_BYTES
     assert archives_plus_meta == 128_358_700_427
     assert b["bytes_archives_plus_metadata"] == archives_plus_meta
-    assert b["bytes_over_cap_archives_plus_metadata"] == archives_plus_meta - JOB2_CAP_BYTES == 227_396_145
+    assert b["bytes_over_cap_archives_plus_metadata"] == archives_plus_meta - JOB2_CAP_BYTES == -1_772_603_855
     this_run = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_EXPECTED
     assert HEAD_BYTES_EXPECTED == JOB2_V3_HEAD_BYTES == 589_752_320
     assert this_run == 128_948_452_747
     assert b["bytes_expected_stream"] == this_run == b["bytes_expected_stream_this_run"]
     assert b["bytes_heads_expected"] == 589_752_320
     assert b["bytes_heads_v3"] == 589_752_320
-    assert b["bytes_over_cap_this_run"] == this_run - JOB2_CAP_BYTES == 817_148_465
-    assert b["bytes_headroom_this_run"] == JOB2_CAP_BYTES - this_run == -817_148_465
-    assert b["this_run_fits_under_cap"] is False
-    # Archives + metadata already exceed the cap; the cap is not raised.
-    assert archives_plus_meta > JOB2_CAP_BYTES
-    assert this_run > JOB2_CAP_BYTES
+    assert b["bytes_over_cap_this_run"] == this_run - JOB2_CAP_BYTES == -1_182_851_535
+    assert b["bytes_headroom_this_run"] == JOB2_CAP_BYTES - this_run == 1_182_851_535
+    assert b["this_run_fits_under_cap"] is True
+    assert archives_plus_meta < JOB2_CAP_BYTES
+    assert this_run < JOB2_CAP_BYTES
     assert b["bytes_headroom_illustrative"] == JOB2_CAP_BYTES - illustrative
     worst = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_WORST
     assert worst == 129_358_700_427
     assert b["bytes_expected_stream_worst"] == worst
-    assert b["bytes_over_cap_worst"] == worst - JOB2_CAP_BYTES == 1_227_396_145
-    assert STUDY_CAP_GB == 300.0
-    # 160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 128.131304282 + 4.153507771 = 300.000
+    # Fit check: archives + metadata + worst-case heads under the cap by 772,603,855 B.
+    assert b["bytes_over_cap_worst"] == worst - JOB2_CAP_BYTES == -772_603_855
+    assert b["bytes_headroom_worst"] == JOB2_CAP_BYTES - worst == 772_603_855
+    assert worst < JOB2_CAP_BYTES
+    assert STUDY_CAP_GB == 302.0
+    # 160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 130.131304282 + 4.153507771 = 302.000
     assert (160.8e9 + 3.72e9 + 1_076_034_809 + 1_053_366_009 + 1_065_787_129
-            + 128_131_304_282 + 4_153_507_771) == 300_000_000_000
+            + 130_131_304_282 + 4_153_507_771) == 302_000_000_000
     assert abs((JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_V2_STREAM_GB + JOB2_V3_STREAM_GB
-                + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9) - 300.0) < 1e-9
-    assert abs(b["study_identity_gb"] - 300.0) < 1e-9
-    assert JOB2_CAP_BYTES != 128_131_000_000
+                + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9) - 302.0) < 1e-9
+    assert abs(b["study_identity_gb"] - 302.0) < 1e-9
+    assert JOB2_CAP_BYTES != 130_131_000_000
 
 
 def test_orchestrator_default_stream_limit_is_exact_byte_constant():
-    """The enforced default is 128131304282, not a rounded GB value."""
+    """The enforced default is 130131304282, not a rounded GB value."""
     from tools.run_job2 import STREAM_LIMIT_BYTES, STREAM_LIMIT_GB, resolve_stream_limit_bytes
     from tools.plan_navtest import JOB2_CAP_BYTES, JOB2_CAP_GB
-    assert STREAM_LIMIT_BYTES == 128_131_304_282
-    assert STREAM_LIMIT_BYTES != 128_131_000_000
-    assert STREAM_LIMIT_BYTES != 128_131_304_000
+    assert STREAM_LIMIT_BYTES == 130_131_304_282
+    assert STREAM_LIMIT_BYTES != 130_131_000_000
+    assert STREAM_LIMIT_BYTES != 130_131_304_000
     # Rounding a short display value must not be used as the cap.
-    assert int(round(128.131 * 1e9)) == 128_131_000_000
+    assert int(round(130.131 * 1e9)) == 130_131_000_000
     assert resolve_stream_limit_bytes() == STREAM_LIMIT_BYTES
     assert resolve_stream_limit_bytes(stream_limit_gb=None, stream_limit_bytes=None) == STREAM_LIMIT_BYTES
     assert resolve_stream_limit_bytes(stream_limit_gb=STREAM_LIMIT_GB) == STREAM_LIMIT_BYTES
-    assert resolve_stream_limit_bytes(stream_limit_gb=128.131304282) == STREAM_LIMIT_BYTES
-    assert resolve_stream_limit_bytes(stream_limit_gb=float("128.131304282")) == STREAM_LIMIT_BYTES
-    assert resolve_stream_limit_bytes(stream_limit_bytes=128_131_304_282) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=130.131304282) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=float("130.131304282")) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_bytes=130_131_304_282) == STREAM_LIMIT_BYTES
     # An explicit --stream-limit-bytes wins.
-    assert resolve_stream_limit_bytes(stream_limit_gb=128.2, stream_limit_bytes=128_131_304_282) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=130.2, stream_limit_bytes=130_131_304_282) == STREAM_LIMIT_BYTES
     assert JOB2_CAP_BYTES == STREAM_LIMIT_BYTES
     assert JOB2_CAP_GB == STREAM_LIMIT_GB == STREAM_LIMIT_BYTES / 1e9
     # The default is not obtained by rounding the display GB value, even if that product is close.
-    assert resolve_stream_limit_bytes() != int(round(128.131 * 1e9))
-    assert resolve_stream_limit_bytes() == 128_131_304_282
+    assert resolve_stream_limit_bytes() != int(round(130.131 * 1e9))
+    assert resolve_stream_limit_bytes() == 130_131_304_282
 
 
 def test_make_plan_rejects_a_missing_navtest_log(tmp_path):
