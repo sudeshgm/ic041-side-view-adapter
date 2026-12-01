@@ -15,6 +15,7 @@ from tools.plan_navtest import (
 from tools.run_job3 import (
     JOB3_STREAM_LIMIT_BYTES as RUN_CAP, TRAIN_ARMS, SEEDS, METRIC_CACHE_SHA256,
     METRIC_CACHE_BYTES as RUN_CACHE_BYTES, MAPS_BYTES as RUN_MAPS_BYTES,
+    JOB3_V1_STREAM_BYTES, STUDY_CAP_BYTES, STUDY_CAP_BYTES_AFTER_V5,
     PREREG_S7_READING_RULE, PREREG_S7_VERDICT_CLAUSE,
     attach_analysis, gate_before_training, main,
     make_job3_stream_hook, parse_args, resolve_feature_dir, resolve_stream_limit_bytes,
@@ -42,6 +43,12 @@ def test_job3_byte_constants_keep_the_study_at_304_gb():
     assert b["job2_v5_streamed_bytes"] == JOB2_V5_STREAM_BYTES
     assert b["job3_stream_limit_bytes"] == JOB3_STREAM_LIMIT_BYTES
     assert abs(b["study_identity_after_v5_gb"] - 304.0) < 1e-9
+    # Job 3 v1 billed the scoring assets once (no retries). The per-run cap is unchanged;
+    # the study total rises by that measured bill.
+    assert JOB3_V1_STREAM_BYTES == 4_153_507_771 == SCORING_ASSETS_BYTES
+    assert STUDY_CAP_BYTES_AFTER_V5 == 304_000_000_000
+    assert STUDY_CAP_BYTES == 304_000_000_000 + JOB3_V1_STREAM_BYTES == 308_153_507_771
+    assert RUN_CAP == JOB3_STREAM_LIMIT_BYTES == 6_410_358_417
     # A full extra metric_cache after a fully billed failed attempt does not also leave room for the maps.
     assert METRIC_CACHE_BYTES + MAPS_BYTES + METRIC_CACHE_BYTES > JOB3_STREAM_LIMIT_BYTES
 
@@ -471,3 +478,25 @@ def test_prereg_s7_sentence_is_verbatim():
     prereg = (REPO / "PREREG.md").read_text()
     assert PREREG_S7_READING_RULE in prereg
     assert PREREG_S7_VERDICT_CLAUSE in PREREG_S7_READING_RULE
+
+
+
+def test_uncaught_exception_still_writes_status_and_tarball(tmp_path, monkeypatch):
+    """A crash after setup still becomes stopped:error and packs small_outputs.tar.gz."""
+    args = _args(tmp_path, n=32, skip_stream=True)
+
+    def boom(*_a, **_k):
+        raise RuntimeError("injected failure for the top-level handler")
+
+    monkeypatch.setattr("tools.run_job3.run_v0", boom)
+    rc = run(args, core=_core(), check_ckpt=False, expected_scenes=32, n_v0=8)
+    assert rc == 1
+    small = tmp_path / "work" / "small"
+    status = json.loads((small / "status.json").read_text())
+    assert status["final"] == "stopped:error"
+    assert (tmp_path / "work" / "small_outputs.tar.gz").is_file()
+    log = (small / "log.txt").read_text()
+    assert "injected failure for the top-level handler" in log
+    assert "Traceback" in log
+    assert status["streamed_bytes"] == 0
+    assert (small / "run_meta.json").is_file()

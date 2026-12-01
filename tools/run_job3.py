@@ -48,7 +48,9 @@ MAPS_BYTES = 970_997_691
 MAPS_URL = "https://motional-nuplan.s3-ap-northeast-1.amazonaws.com/public/nuplan-v1.1/nuplan-maps-v1.1.zip"
 SCORING_ASSETS_BYTES = METRIC_CACHE_BYTES + MAPS_BYTES  # 4,153,507,771
 JOB2_V5_STREAM_BYTES = 129_081_644_427
-STUDY_CAP_BYTES = 304_000_000_000
+STUDY_CAP_BYTES_AFTER_V5 = 304_000_000_000  # identity after Job 2 v5, before Job 3 v1
+JOB3_V1_STREAM_BYTES = 4_153_507_771  # measured v1 bill (no retries): metric_cache + maps
+STUDY_CAP_BYTES = STUDY_CAP_BYTES_AFTER_V5 + JOB3_V1_STREAM_BYTES  # 308,153,507,771
 STUDY_REMAINING_BYTES = 2_256_850_646
 JOB3_PLANNED_STREAM_BYTES = SCORING_ASSETS_BYTES
 JOB3_STREAM_LIMIT_BYTES = 6_410_358_417  # planned scoring + remaining under 304 GB
@@ -510,391 +512,400 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         print(msg, flush=True)
         (small / "log.txt").write_text("\n".join(log_lines) + "\n")
 
-    # HEAD pin
-    ic041_dir = Path(args.ic041_dir) if args.ic041_dir else REPO
-    head = None
     try:
-        import subprocess
-        head = subprocess.check_output(["git", "-C", str(ic041_dir), "rev-parse", "HEAD"], text=True).strip()
-    except Exception as e:
+        # HEAD pin
+        ic041_dir = Path(args.ic041_dir) if args.ic041_dir else REPO
         head = None
-        log(f"git rev-parse failed: {e}")
-    want = args.assert_head or JOB3_HEAD
-    if not args.allow_cpu:
-        if not want:
-            return stop("stopped:head_pin",
-                        "--assert-head must be passed and must equal the final pushed cpu-agent commit "
-                        f"(git rev-parse HEAD is {head})", 1)
-    if want:
-        if head != want:
-            return stop("stopped:head_mismatch",
-                        f"ic041 HEAD {head} does not match asserted {want}", 1)
-    navtest_slug = getattr(args, "navtest_kernel_slug", None)
-    train_slug = getattr(args, "train_kernel_slug", None)
-    if not args.allow_cpu and (not navtest_slug or not train_slug):
-        return stop("stopped:kernel_slug",
-                    "--navtest-kernel-slug and --train-kernel-slug must be filled in "
-                    "(Kaggle kernel slugs of the v5 and job 1 extraction outputs) and are written to run_meta", 1)
-    log(f"ic041 HEAD={head} asserted={want} stream_cap={cap}")
-    log(f"inputs navtest_kernel_slug={navtest_slug} train_kernel_slug={train_slug}")
-    write_json(small / "run_meta.json", {
-        "git": {"ic041_repo": head, "asserted_head": want or None},
-        "inputs": {
-            "navtest_kernel_slug": navtest_slug,
-            "train_kernel_slug": train_slug,
-            "navtest_features": str(args.navtest_features),
-            "train_features": str(args.train_features),
-            "checkpoint_path": str(args.checkpoint_path),
-        },
-        "stream_limit_bytes": cap,
-    })
-
-    # Resolve and verify both feature dirs and SHA256SUMS before any scoring-asset stream,
-    # so a missing or ambiguous mount bills 0 bytes.
-    try:
-        nav_dir = resolve_feature_dir(args.navtest_features, navtest_slug, "navtest")
-        train_dir = resolve_feature_dir(args.train_features, train_slug, "train")
-        nav_man = verify_shard_manifest(nav_dir, NAVTEST_FEATURE_GLOBS)
-        train_man = verify_shard_manifest(train_dir, TRAIN_FEATURE_GLOBS)
-    except ValueError as e:
-        if "ambiguous" in str(e).lower():
-            return stop("stopped:features_ambiguous", str(e), 1)
-        return stop("stopped:features_missing", str(e), 1)
-    except FileNotFoundError as e:
-        return stop("stopped:features_missing", str(e), 1)
-    log(f"navtest feature dir={nav_dir}")
-    log(f"train feature dir={train_dir}")
-    if nav_man:
-        log(f"navtest shard manifest checked {nav_man['n_shards']} shards from {nav_man['manifest']}")
-    if train_man:
-        log(f"train shard manifest checked {train_man['n_shards']} shards from {train_man['manifest']}")
-
-    ckpt = Path(args.checkpoint_path)
-    ckpt_hash = None
-    if check_ckpt:
-        if not ckpt.is_file():
-            return stop("stopped:ckpt_missing", f"checkpoint missing: {ckpt}", 1)
-        ckpt_hash = sha256_file(ckpt)
-        (small / "ckpt_sha256.txt").write_text(f"{ckpt_hash}  {ckpt.name}\n")
-        if ckpt_hash != CKPT_SHA256:
-            return stop("stopped:ckpt_hash", f"checkpoint SHA-256 {ckpt_hash} != {CKPT_SHA256}", 1)
-        log("checkpoint hash matches CHECKSUMS.md (attached, not streamed)")
-    else:
-        log("checkpoint hash check skipped (injected core in tests)")
-
-    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
-    if device == "cpu" and not args.allow_cpu:
-        return stop("stopped:no_gpu", "no GPU visible and --allow-cpu was not set", 1)
-    log(f"device={device} session_seconds={args.session_seconds}")
-
-    # Stream scoring assets (or bill via hook). Features and the checkpoint are attached.
-    assets = [
-        ("metric_cache.tar", args.metric_cache_url, METRIC_CACHE_BYTES, METRIC_CACHE_SHA256),
-        ("nuplan-maps-v1.1.zip", args.maps_url, MAPS_BYTES, None),  # size pinned; SHA recorded after download
-    ]
-    scratch = Path(args.scratch)
-    scratch.mkdir(parents=True, exist_ok=True)
-    asset_paths = {}
-    if stream_hook is None and not args.skip_stream:
-        stream_hook = make_job3_stream_hook(cap)
-    if not args.skip_stream:
-        for i, (name, url, size, sha) in enumerate(assets):
-            reserved_after = sum(assets[j][2] for j in range(i + 1, len(assets)))
-            if not stream_allows(streamed, size + reserved_after, cap):
-                return stop("stopped:stream_limit",
-                            f"{name} {size} B would bring the stream from {streamed} to {streamed + size}, "
-                            f"over the {cap} byte cap", 1)
-            dest = scratch / name
-            try:
-                billed = _call_stream_hook(stream_hook, url, dest, size, sha,
-                                           already_streamed=streamed, reserved_after=reserved_after)
-                streamed += int(billed)
-            except StreamLimitExceeded as e:
-                streamed += int(e.billed)
-                return stop("stopped:stream_limit",
-                            f"{name}: {e} (billed {e.billed} B on failed attempts; total {streamed} B)", 1)
-            except CurlError as e:
-                extra = int((e.info or {}).get("bytes") or 0)
-                streamed += extra
-                return stop("stopped:stream_verify",
-                            f"{name} failed verification after billed attempts ({extra} B this asset, "
-                            f"total {streamed} B): {e}", 1)
-            if streamed > cap:
-                return stop("stopped:stream_limit",
-                            f"streaming {name} brought the total to {streamed} B, over the {cap} byte cap", 1)
-            if dest.is_file():
-                got = sha256_file(dest)
-                if name.startswith("nuplan-maps"):
-                    (small / "maps_sha256.txt").write_text(f"{got}  {name}\n")
-                    pin = args.maps_sha256 or load_maps_pin_from_repo(REPO)
-                    log(f"maps sha256={got} pin={pin}")
-                    if pin and got != pin:
-                        return stop("stopped:maps_hash",
-                                    f"{name} SHA-256 {got} != pinned {pin}", 1)
-                elif sha:
-                    if got != sha:
-                        return stop("stopped:asset_hash", f"{name} SHA-256 {got} != {sha}", 1)
-            asset_paths[name] = str(dest)
-            log(f"streamed {name} billed_total={streamed}")
-            flush()
-        # Unpack so the official loader and NUPLAN_MAPS_ROOT match the eval scripts.
-        cache_root = Path(args.metric_cache_dir) if args.metric_cache_dir else extract_metric_cache_tar(
-            Path(asset_paths["metric_cache.tar"]), scratch / "metric_cache_extract")
-        rewrite_metric_cache_metadata(cache_root)
-        maps_root = Path(args.maps_dir) if args.maps_dir else extract_maps_zip(
-            Path(asset_paths["nuplan-maps-v1.1.zip"]), scratch / "maps_extract")
-        log(f"extracted metric_cache={cache_root} maps_root={maps_root}")
-        status["phases_done"].append("scoring_assets")
-        flush()
-    else:
-        log("skip-stream set (tests only); scoring assets were not downloaded")
-        cache_root = Path(args.metric_cache_dir) if args.metric_cache_dir else None
-        maps_root = Path(args.maps_dir) if args.maps_dir else None
-
-    if time.time() - t_start > args.session_seconds - args.reserve_seconds:
-        return stop("stopped:session",
-                    "session budget exhausted before V0; do not restart in a new session that re-streams billed assets", 1)
-
-    # Load attached features already resolved and verified (never copied off the host; never committed).
-    navtest = load_shards(str(nav_dir / NAVTEST_FEATURE_GLOBS[0]))
-    n_nav = len(navtest["status"])
-    log(f"navtest scenes loaded: {n_nav}")
-
-    if core is None:
-        core = _load_core_from_ckpt(ckpt)
-    core.to(device)
-
-    # ----- V0 (before the navtest scene-count stop) -----
-    try:
-        v0 = v0_override if v0_override is not None else run_v0(core, navtest, device=device, n_scenes=n_v0)
-    except ValueError as e:
-        write_json(small / "v0.json", {"pass": False, "reason": str(e), "n_scenes": n_nav, "expected_scenes": n_v0})
-        return stop("stopped:V0", f"V0 could not run: {e}", 1)
-    write_json(small / "v0.json", v0)
-    status["phases_done"].append("V0")
-    log(f"V0 pass={v0['pass']} max_abs_A2={v0['max_abs_diff_a2']} max_abs_A3={v0['max_abs_diff_a3']}")
-    flush()
-    if stop_after == "V0" or not v0["pass"]:
-        gate = gate_before_training(v0["pass"], None if stop_after == "V0" else False)
-        write_json(small / "validity.json", {"V0": v0["pass"], "V2": None, "gate": gate})
-        pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
-        if not v0["pass"]:
-            return stop("stopped:V0", f"V0 failed: {v0['reason']}", 1)
-        return 0
-
-    # Wrong scene count is a V2 failure, not a V0 skip: V0 has already run.
-    if n_nav != expected_scenes:
-        v2 = v2_report(float("nan"), n_nav, expected_scenes=expected_scenes)
-        write_json(small / "v2.json", v2)
-        write_json(small / "validity.json", {"V0": v0["pass"], "V2": False, "gate": gate_before_training(v0["pass"], False)})
-        return stop("stopped:V2", f"navtest feature count {n_nav} != {expected_scenes}", 1)
-
-    # ----- preflight, then V2 (A0 PDMS on full navtest) -----
-    if time.time() - t_start > args.session_seconds - args.reserve_seconds:
-        return stop("stopped:session",
-                    "session budget exhausted before V2; do not silently restart", 1)
-    cfg0 = TrainConfig(arm="A0", device=device)
-    a0_model, _ = build_model(core, cfg0)
-    a0_model.to(device)
-    traj_a0 = predict(a0_model, navtest, cfg0)
-    tokens = [str(x) for x in np.asarray(navtest["token"]).tolist()]
-    official = False
-    if scorer is None:
-        if cache_root is None or maps_root is None or not args.drivejepa_dir:
-            return stop("stopped:scorer_paths",
-                        "official PDM scoring needs the extracted metric cache, the maps root, "
-                        "and --drivejepa-dir (navsim_v1); a stand-in is not used on the Job 3 host", 1)
         try:
-            scorer = make_official_scorer(
-                tokens, cache_root=cache_root, maps_root=maps_root,
-                drivejepa_dir=Path(args.drivejepa_dir), expected_scenes=expected_scenes,
-            )
-            official = True
-        except PDMScoreError as e:
-            return stop("stopped:scorer_import", f"official PDM scorer could not be built: {e}", 1)
+            import subprocess
+            head = subprocess.check_output(["git", "-C", str(ic041_dir), "rev-parse", "HEAD"], text=True).strip()
+        except Exception as e:
+            head = None
+            log(f"git rev-parse failed: {e}")
+        want = args.assert_head or JOB3_HEAD
+        if not args.allow_cpu:
+            if not want:
+                return stop("stopped:head_pin",
+                            "--assert-head must be passed and must equal the final pushed cpu-agent commit "
+                            f"(git rev-parse HEAD is {head})", 1)
+        if want:
+            if head != want:
+                return stop("stopped:head_mismatch",
+                            f"ic041 HEAD {head} does not match asserted {want}", 1)
+        navtest_slug = getattr(args, "navtest_kernel_slug", None)
+        train_slug = getattr(args, "train_kernel_slug", None)
+        if not args.allow_cpu and (not navtest_slug or not train_slug):
+            return stop("stopped:kernel_slug",
+                        "--navtest-kernel-slug and --train-kernel-slug must be filled in "
+                        "(Kaggle kernel slugs of the v5 and job 1 extraction outputs) and are written to run_meta", 1)
+        log(f"ic041 HEAD={head} asserted={want} stream_cap={cap}")
+        log(f"inputs navtest_kernel_slug={navtest_slug} train_kernel_slug={train_slug}")
+        write_json(small / "run_meta.json", {
+            "git": {"ic041_repo": head, "asserted_head": want or None},
+            "inputs": {
+                "navtest_kernel_slug": navtest_slug,
+                "train_kernel_slug": train_slug,
+                "navtest_features": str(args.navtest_features),
+                "train_features": str(args.train_features),
+                "checkpoint_path": str(args.checkpoint_path),
+            },
+            "stream_limit_bytes": cap,
+        })
+
+        # Resolve and verify both feature dirs and SHA256SUMS before any scoring-asset stream,
+        # so a missing or ambiguous mount bills 0 bytes.
         try:
-            pre = preflight_official_scorer(
-                traj_a0, tokens, cache_root=cache_root, maps_root=maps_root,
-                drivejepa_dir=Path(args.drivejepa_dir), n=min(PREFLIGHT_N, expected_scenes),
-            )
-            write_json(small / "scorer_preflight.json", {
-                "n_scenes": pre["n_scenes"], "overall_pdms": pre["overall_pdms"],
-                "tokens": pre.get("tokens"),
-            })
-            log(f"scorer preflight pass n={pre['n_scenes']} pdms={pre['overall_pdms']}")
-            status["phases_done"].append("scorer_preflight")
+            nav_dir = resolve_feature_dir(args.navtest_features, navtest_slug, "navtest")
+            train_dir = resolve_feature_dir(args.train_features, train_slug, "train")
+            nav_man = verify_shard_manifest(nav_dir, NAVTEST_FEATURE_GLOBS)
+            train_man = verify_shard_manifest(train_dir, TRAIN_FEATURE_GLOBS)
+        except ValueError as e:
+            if "ambiguous" in str(e).lower():
+                return stop("stopped:features_ambiguous", str(e), 1)
+            return stop("stopped:features_missing", str(e), 1)
+        except FileNotFoundError as e:
+            return stop("stopped:features_missing", str(e), 1)
+        log(f"navtest feature dir={nav_dir}")
+        log(f"train feature dir={train_dir}")
+        if nav_man:
+            log(f"navtest shard manifest checked {nav_man['n_shards']} shards from {nav_man['manifest']}")
+        if train_man:
+            log(f"train shard manifest checked {train_man['n_shards']} shards from {train_man['manifest']}")
+
+        ckpt = Path(args.checkpoint_path)
+        ckpt_hash = None
+        if check_ckpt:
+            if not ckpt.is_file():
+                return stop("stopped:ckpt_missing", f"checkpoint missing: {ckpt}", 1)
+            ckpt_hash = sha256_file(ckpt)
+            (small / "ckpt_sha256.txt").write_text(f"{ckpt_hash}  {ckpt.name}\n")
+            if ckpt_hash != CKPT_SHA256:
+                return stop("stopped:ckpt_hash", f"checkpoint SHA-256 {ckpt_hash} != {CKPT_SHA256}", 1)
+            log("checkpoint hash matches CHECKSUMS.md (attached, not streamed)")
+        else:
+            log("checkpoint hash check skipped (injected core in tests)")
+
+        device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+        if device == "cpu" and not args.allow_cpu:
+            return stop("stopped:no_gpu", "no GPU visible and --allow-cpu was not set", 1)
+        log(f"device={device} session_seconds={args.session_seconds}")
+
+        # Stream scoring assets (or bill via hook). Features and the checkpoint are attached.
+        assets = [
+            ("metric_cache.tar", args.metric_cache_url, METRIC_CACHE_BYTES, METRIC_CACHE_SHA256),
+            ("nuplan-maps-v1.1.zip", args.maps_url, MAPS_BYTES, None),  # size pinned; SHA recorded after download
+        ]
+        scratch = Path(args.scratch)
+        scratch.mkdir(parents=True, exist_ok=True)
+        asset_paths = {}
+        if stream_hook is None and not args.skip_stream:
+            stream_hook = make_job3_stream_hook(cap)
+        if not args.skip_stream:
+            for i, (name, url, size, sha) in enumerate(assets):
+                reserved_after = sum(assets[j][2] for j in range(i + 1, len(assets)))
+                if not stream_allows(streamed, size + reserved_after, cap):
+                    return stop("stopped:stream_limit",
+                                f"{name} {size} B would bring the stream from {streamed} to {streamed + size}, "
+                                f"over the {cap} byte cap", 1)
+                dest = scratch / name
+                try:
+                    billed = _call_stream_hook(stream_hook, url, dest, size, sha,
+                                               already_streamed=streamed, reserved_after=reserved_after)
+                    streamed += int(billed)
+                except StreamLimitExceeded as e:
+                    streamed += int(e.billed)
+                    return stop("stopped:stream_limit",
+                                f"{name}: {e} (billed {e.billed} B on failed attempts; total {streamed} B)", 1)
+                except CurlError as e:
+                    extra = int((e.info or {}).get("bytes") or 0)
+                    streamed += extra
+                    return stop("stopped:stream_verify",
+                                f"{name} failed verification after billed attempts ({extra} B this asset, "
+                                f"total {streamed} B): {e}", 1)
+                if streamed > cap:
+                    return stop("stopped:stream_limit",
+                                f"streaming {name} brought the total to {streamed} B, over the {cap} byte cap", 1)
+                if dest.is_file():
+                    got = sha256_file(dest)
+                    if name.startswith("nuplan-maps"):
+                        (small / "maps_sha256.txt").write_text(f"{got}  {name}\n")
+                        pin = args.maps_sha256 or load_maps_pin_from_repo(REPO)
+                        log(f"maps sha256={got} pin={pin}")
+                        if pin and got != pin:
+                            return stop("stopped:maps_hash",
+                                        f"{name} SHA-256 {got} != pinned {pin}", 1)
+                    elif sha:
+                        if got != sha:
+                            return stop("stopped:asset_hash", f"{name} SHA-256 {got} != {sha}", 1)
+                asset_paths[name] = str(dest)
+                log(f"streamed {name} billed_total={streamed}")
+                flush()
+            # Unpack so the official loader and NUPLAN_MAPS_ROOT match the eval scripts.
+            cache_root = Path(args.metric_cache_dir) if args.metric_cache_dir else extract_metric_cache_tar(
+                Path(asset_paths["metric_cache.tar"]), scratch / "metric_cache_extract")
+            rewrite_metric_cache_metadata(cache_root)
+            maps_root = Path(args.maps_dir) if args.maps_dir else extract_maps_zip(
+                Path(asset_paths["nuplan-maps-v1.1.zip"]), scratch / "maps_extract")
+            log(f"extracted metric_cache={cache_root} maps_root={maps_root}")
+            status["phases_done"].append("scoring_assets")
             flush()
-        except PDMScoreError as e:
-            write_json(small / "scorer_preflight.json", {"pass": False, "reason": str(e)})
-            return stop("stopped:scorer_preflight",
-                        f"official PDM preflight failed before V2: {e}", 1)
-    try:
-        v2 = run_v2(traj_a0, scorer, expected_scenes=expected_scenes)
-    except Exception as e:
-        v2 = v2_report(float("nan"), int(traj_a0.shape[0]), expected_scenes=expected_scenes)
-        v2["reason"] = f"scorer error: {e}"
-        v2["traceback"] = traceback.format_exc()
-        write_json(small / "v2.json", v2)
-        write_json(small / "validity.json", {"V0": True, "V2": False, "gate": gate_before_training(True, False)})
-        return stop("stopped:V2", f"V2 scorer failed: {e}", 1)
-    write_json(small / "v2.json", v2)
-    status["phases_done"].append("V2")
-    log(f"V2 pass={v2['pass']} pdms={v2['overall_pdms']} abs_diff={v2['abs_diff']}")
-    flush()
-    gate = gate_before_training(True, v2["pass"])
-    write_json(small / "validity.json", {"V0": True, "V2": v2["pass"], "gate": gate})
-    if not v2["pass"]:
-        pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
-        return stop("stopped:V2", f"V2 failed: {v2['reason']}", 1)
-    if stop_after == "V2":
-        pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
-        flush(final="gates_passed")
-        return 0
+        else:
+            log("skip-stream set (tests only); scoring assets were not downloaded")
+            cache_root = Path(args.metric_cache_dir) if args.metric_cache_dir else None
+            maps_root = Path(args.maps_dir) if args.maps_dir else None
 
-    # ----- Train A1–A5 (not A6, not A0) -----
-    train_data = load_shards(str(train_dir / "train_*.npz"))
-    val_data = load_shards(str(train_dir / "val_*.npz"))
-    log(f"train scenes={len(train_data['status'])} val scenes={len(val_data['status'])}")
-
-    # Adapter parameter count from an untrained A2, used to pick A1 LoRA rank.
-    probe, probe_params = build_model(core, TrainConfig(arm="A2", seed=0, device="cpu"))
-    adapter_params = int(sum(p.numel() for p in probe_params))
-    del probe
-
-    histories = {}
-    models = {"A0": a0_model}
-    cfgs = {"A0": {0: cfg0}}
-    for arm in TRAIN_ARMS:
         if time.time() - t_start > args.session_seconds - args.reserve_seconds:
             return stop("stopped:session",
-                        f"session budget exhausted before training {arm}; stop and report, do not silently restart", 1)
-        base = TrainConfig(arm=arm, seed=0, epochs=args.epochs, batch_size=args.batch_size,
-                           device=device, amp_bf16=device.startswith("cuda"))
-        lr_rep = select_lr(core, train_data, val_data, base, lrs=LRS, adapter_params=adapter_params)
-        best_lr = lr_rep["best_lr"]
-        best_g = float(lr_rep.get("best_gate_lr_mult", 1.0))
-        write_json(small / f"lr_{arm}.json", {
-            "best_lr": best_lr,
-            "best_gate_lr_mult": best_g,
-            "val_l1_by_lr": {str(k): v for k, v in lr_rep["val_l1_by_lr"].items()},
-            "val_l1_by_hparams": lr_rep.get("val_l1_by_hparams"),
-        })
-        histories[arm] = {}
-        cfgs[arm] = {}
-        models[arm] = {}
-        for seed in SEEDS[arm]:
+                        "session budget exhausted before V0; do not restart in a new session that re-streams billed assets", 1)
+
+        # Load attached features already resolved and verified (never copied off the host; never committed).
+        navtest = load_shards(str(nav_dir / NAVTEST_FEATURE_GLOBS[0]))
+        n_nav = len(navtest["status"])
+        log(f"navtest scenes loaded: {n_nav}")
+
+        if core is None:
+            core = _load_core_from_ckpt(ckpt)
+        core.to(device)
+
+        # ----- V0 (before the navtest scene-count stop) -----
+        try:
+            v0 = v0_override if v0_override is not None else run_v0(core, navtest, device=device, n_scenes=n_v0)
+        except ValueError as e:
+            write_json(small / "v0.json", {"pass": False, "reason": str(e), "n_scenes": n_nav, "expected_scenes": n_v0})
+            return stop("stopped:V0", f"V0 could not run: {e}", 1)
+        write_json(small / "v0.json", v0)
+        status["phases_done"].append("V0")
+        log(f"V0 pass={v0['pass']} max_abs_A2={v0['max_abs_diff_a2']} max_abs_A3={v0['max_abs_diff_a3']}")
+        flush()
+        if stop_after == "V0" or not v0["pass"]:
+            gate = gate_before_training(v0["pass"], None if stop_after == "V0" else False)
+            write_json(small / "validity.json", {"V0": v0["pass"], "V2": None, "gate": gate})
+            pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+            if not v0["pass"]:
+                return stop("stopped:V0", f"V0 failed: {v0['reason']}", 1)
+            return 0
+
+        # Wrong scene count is a V2 failure, not a V0 skip: V0 has already run.
+        if n_nav != expected_scenes:
+            v2 = v2_report(float("nan"), n_nav, expected_scenes=expected_scenes)
+            write_json(small / "v2.json", v2)
+            write_json(small / "validity.json", {"V0": v0["pass"], "V2": False, "gate": gate_before_training(v0["pass"], False)})
+            return stop("stopped:V2", f"navtest feature count {n_nav} != {expected_scenes}", 1)
+
+        # ----- preflight, then V2 (A0 PDMS on full navtest) -----
+        if time.time() - t_start > args.session_seconds - args.reserve_seconds:
+            return stop("stopped:session",
+                        "session budget exhausted before V2; do not silently restart", 1)
+        cfg0 = TrainConfig(arm="A0", device=device)
+        a0_model, _ = build_model(core, cfg0)
+        a0_model.to(device)
+        traj_a0 = predict(a0_model, navtest, cfg0)
+        tokens = [str(x) for x in np.asarray(navtest["token"]).tolist()]
+        official = False
+        if scorer is None:
+            if cache_root is None or maps_root is None or not args.drivejepa_dir:
+                return stop("stopped:scorer_paths",
+                            "official PDM scoring needs the extracted metric cache, the maps root, "
+                            "and --drivejepa-dir (navsim_v1); a stand-in is not used on the Job 3 host", 1)
+            try:
+                scorer = make_official_scorer(
+                    tokens, cache_root=cache_root, maps_root=maps_root,
+                    drivejepa_dir=Path(args.drivejepa_dir), expected_scenes=expected_scenes,
+                )
+                official = True
+            except PDMScoreError as e:
+                return stop("stopped:scorer_import", f"official PDM scorer could not be built: {e}", 1)
+            try:
+                pre = preflight_official_scorer(
+                    traj_a0, tokens, cache_root=cache_root, maps_root=maps_root,
+                    drivejepa_dir=Path(args.drivejepa_dir), n=min(PREFLIGHT_N, expected_scenes),
+                )
+                write_json(small / "scorer_preflight.json", {
+                    "n_scenes": pre["n_scenes"], "overall_pdms": pre["overall_pdms"],
+                    "tokens": pre.get("tokens"),
+                })
+                log(f"scorer preflight pass n={pre['n_scenes']} pdms={pre['overall_pdms']}")
+                status["phases_done"].append("scorer_preflight")
+                flush()
+            except PDMScoreError as e:
+                write_json(small / "scorer_preflight.json", {"pass": False, "reason": str(e)})
+                return stop("stopped:scorer_preflight",
+                            f"official PDM preflight failed before V2: {e}", 1)
+        try:
+            v2 = run_v2(traj_a0, scorer, expected_scenes=expected_scenes)
+        except Exception as e:
+            v2 = v2_report(float("nan"), int(traj_a0.shape[0]), expected_scenes=expected_scenes)
+            v2["reason"] = f"scorer error: {e}"
+            v2["traceback"] = traceback.format_exc()
+            write_json(small / "v2.json", v2)
+            write_json(small / "validity.json", {"V0": True, "V2": False, "gate": gate_before_training(True, False)})
+            return stop("stopped:V2", f"V2 scorer failed: {e}", 1)
+        write_json(small / "v2.json", v2)
+        status["phases_done"].append("V2")
+        log(f"V2 pass={v2['pass']} pdms={v2['overall_pdms']} abs_diff={v2['abs_diff']}")
+        flush()
+        gate = gate_before_training(True, v2["pass"])
+        write_json(small / "validity.json", {"V0": True, "V2": v2["pass"], "gate": gate})
+        if not v2["pass"]:
+            pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+            return stop("stopped:V2", f"V2 failed: {v2['reason']}", 1)
+        if stop_after == "V2":
+            pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+            flush(final="gates_passed")
+            return 0
+
+        # ----- Train A1–A5 (not A6, not A0) -----
+        train_data = load_shards(str(train_dir / "train_*.npz"))
+        val_data = load_shards(str(train_dir / "val_*.npz"))
+        log(f"train scenes={len(train_data['status'])} val scenes={len(val_data['status'])}")
+
+        # Adapter parameter count from an untrained A2, used to pick A1 LoRA rank.
+        probe, probe_params = build_model(core, TrainConfig(arm="A2", seed=0, device="cpu"))
+        adapter_params = int(sum(p.numel() for p in probe_params))
+        del probe
+
+        histories = {}
+        models = {"A0": a0_model}
+        cfgs = {"A0": {0: cfg0}}
+        for arm in TRAIN_ARMS:
             if time.time() - t_start > args.session_seconds - args.reserve_seconds:
                 return stop("stopped:session",
-                            f"session budget exhausted during {arm} seed {seed}; stop and report, do not silently restart", 1)
-            cfg = TrainConfig(arm=arm, seed=seed, lr=best_lr, gate_lr_mult=best_g,
-                              epochs=args.epochs, batch_size=args.batch_size, device=device,
-                              amp_bf16=device.startswith("cuda"))
-            result = train(core, train_data, val_data, cfg, adapter_params=adapter_params)
-            histories[arm][seed] = result["history"]
-            models[arm][seed] = result["model"]
-            cfgs[arm][seed] = cfg
-            log(f"trained {arm} seed={seed} best_epoch={result.get('best_epoch')} n_trainable={result['n_trainable']}")
-        status["phases_done"].append(f"train_{arm}")
-        flush()
+                            f"session budget exhausted before training {arm}; stop and report, do not silently restart", 1)
+            base = TrainConfig(arm=arm, seed=0, epochs=args.epochs, batch_size=args.batch_size,
+                               device=device, amp_bf16=device.startswith("cuda"))
+            lr_rep = select_lr(core, train_data, val_data, base, lrs=LRS, adapter_params=adapter_params)
+            best_lr = lr_rep["best_lr"]
+            best_g = float(lr_rep.get("best_gate_lr_mult", 1.0))
+            write_json(small / f"lr_{arm}.json", {
+                "best_lr": best_lr,
+                "best_gate_lr_mult": best_g,
+                "val_l1_by_lr": {str(k): v for k, v in lr_rep["val_l1_by_lr"].items()},
+                "val_l1_by_hparams": lr_rep.get("val_l1_by_hparams"),
+            })
+            histories[arm] = {}
+            cfgs[arm] = {}
+            models[arm] = {}
+            for seed in SEEDS[arm]:
+                if time.time() - t_start > args.session_seconds - args.reserve_seconds:
+                    return stop("stopped:session",
+                                f"session budget exhausted during {arm} seed {seed}; stop and report, do not silently restart", 1)
+                cfg = TrainConfig(arm=arm, seed=seed, lr=best_lr, gate_lr_mult=best_g,
+                                  epochs=args.epochs, batch_size=args.batch_size, device=device,
+                                  amp_bf16=device.startswith("cuda"))
+                result = train(core, train_data, val_data, cfg, adapter_params=adapter_params)
+                histories[arm][seed] = result["history"]
+                models[arm][seed] = result["model"]
+                cfgs[arm][seed] = cfg
+                log(f"trained {arm} seed={seed} best_epoch={result.get('best_epoch')} n_trainable={result['n_trainable']}")
+            status["phases_done"].append(f"train_{arm}")
+            flush()
 
-    # ----- Score A0 (already have traj) and trained arms; then the decision rule -----
-    if scorer is None:
-        return stop("stopped:scorer_missing", "no scorer available after training", 1)
-    scores = {"A0": {0: None}}
-    a0_raw = dict(scorer(traj_a0))
-    if "per_scene" not in a0_raw:
-        return stop("stopped:scorer_shape", "scorer must return per-scene PDMS for the decision rule", 1)
-    scores["A0"][0] = np.asarray(a0_raw["per_scene"], dtype=np.float64)
-    if len(scores["A0"][0]) != expected_scenes:
-        return stop("stopped:scorer_shape",
-                    f"A0 per-scene PDMS length {len(scores['A0'][0])} != {expected_scenes}", 1)
-    metrics = {
-        "A0": {"0": {"overall_pdms": float(np.mean(scores["A0"][0])),
-                     "n_scenes": expected_scenes,
-                     "components": a0_raw.get("components")}},
-    }
-    for arm in TRAIN_ARMS:
-        metrics[arm] = {}
-        scores[arm] = {}
-        for seed, model in models[arm].items():
-            if time.time() - t_start > args.session_seconds - args.reserve_seconds:
-                return stop("stopped:session",
-                            f"session budget exhausted while scoring {arm}; stop and report", 1)
-            traj = predict(model, navtest, cfgs[arm][seed])
-            raw = dict(scorer(traj))
-            ps = np.asarray(raw["per_scene"], dtype=np.float64)
-            if len(ps) != expected_scenes:
-                return stop("stopped:scorer_shape",
-                            f"{arm} seed {seed} per-scene PDMS length {len(ps)} != {expected_scenes}", 1)
-            scores[arm][seed] = ps
-            metrics[arm][str(seed)] = {
-                "overall_pdms": float(np.mean(ps)),
-                "n_scenes": expected_scenes,
-                "components": raw.get("components"),
-            }
-        status["phases_done"].append(f"score_{arm}")
-        flush()
+        # ----- Score A0 (already have traj) and trained arms; then the decision rule -----
+        if scorer is None:
+            return stop("stopped:scorer_missing", "no scorer available after training", 1)
+        scores = {"A0": {0: None}}
+        a0_raw = dict(scorer(traj_a0))
+        if "per_scene" not in a0_raw:
+            return stop("stopped:scorer_shape", "scorer must return per-scene PDMS for the decision rule", 1)
+        scores["A0"][0] = np.asarray(a0_raw["per_scene"], dtype=np.float64)
+        if len(scores["A0"][0]) != expected_scenes:
+            return stop("stopped:scorer_shape",
+                        f"A0 per-scene PDMS length {len(scores['A0'][0])} != {expected_scenes}", 1)
+        metrics = {
+            "A0": {"0": {"overall_pdms": float(np.mean(scores["A0"][0])),
+                         "n_scenes": expected_scenes,
+                         "components": a0_raw.get("components")}},
+        }
+        for arm in TRAIN_ARMS:
+            metrics[arm] = {}
+            scores[arm] = {}
+            for seed, model in models[arm].items():
+                if time.time() - t_start > args.session_seconds - args.reserve_seconds:
+                    return stop("stopped:session",
+                                f"session budget exhausted while scoring {arm}; stop and report", 1)
+                traj = predict(model, navtest, cfgs[arm][seed])
+                raw = dict(scorer(traj))
+                ps = np.asarray(raw["per_scene"], dtype=np.float64)
+                if len(ps) != expected_scenes:
+                    return stop("stopped:scorer_shape",
+                                f"{arm} seed {seed} per-scene PDMS length {len(ps)} != {expected_scenes}", 1)
+                scores[arm][seed] = ps
+                metrics[arm][str(seed)] = {
+                    "overall_pdms": float(np.mean(ps)),
+                    "n_scenes": expected_scenes,
+                    "components": raw.get("components"),
+                }
+            status["phases_done"].append(f"score_{arm}")
+            flush()
 
-    if labels is None:
-        # Pre-registered kinematic labels (PREREG §6) from the cached ground-truth future poses.
-        labels = label_scenes(navtest["gt"])
-        if expected_scenes == V2_N_SCENES:
-            counts_path = REPO / "out_meta" / "navtest_subset_counts.json"
-            if counts_path.is_file():
-                want = json.loads(counts_path.read_text())
-                got = {"TURN": int((labels == "TURN").sum()), "LCM": int((labels == "LCM").sum()),
-                       "OTHER": int((labels == "OTHER").sum()), "primary_subset": int((labels != "OTHER").sum())}
-                mismatches = {k: (got[k], want[k]) for k in got if got[k] != want[k]}
-                if mismatches:
-                    return stop("stopped:label_counts",
-                                f"relabelled navtest counts {got} do not match {counts_path.name}: {mismatches}", 1)
-    decision = decide(scores, np.asarray(labels), validity={"V0": True, "V2": True})
-    analysis = attach_analysis(scores, np.asarray(labels), navtest, train_data, decision)
-    decision = analysis["decision"]
-    write_label_outputs(small, analysis)
-    write_json(small / "predicted_effects.json", decision["predicted_effects"])
-    write_json(small / "bootstrap_G.json", decision["bootstrap_G"])
-    write_json(small / "stratified.json", decision["stratified"])
-    write_json(small / "metrics.json", {"metrics": metrics, "decision": decision,
-                                        "v0": v0, "v2": v2})
-    write_json(small / "decision.json", decision)
-    # Compact per-scene means only would drop seed structure; store a small npz of PDMS tables.
-    np.savez(small / "scores_pdms.npz",
-             **{f"{arm}_{seed}": np.asarray(scores[arm][seed], dtype=np.float32)
-                for arm in scores for seed in scores[arm]})
-    status["phases_done"].append("decide")
-    meta = {
-        "git": {"ic041_repo": head, "asserted_head": want or None},
-        "inputs": {
-            "navtest_kernel_slug": navtest_slug,
-            "train_kernel_slug": train_slug,
-            "navtest_features": str(args.navtest_features),
-            "train_features": str(args.train_features),
-            "checkpoint_path": str(args.checkpoint_path),
-        },
-        "streamed_bytes": streamed,
-        "stream_limit_bytes": cap,
-        "job2_v5_stream_bytes": JOB2_V5_STREAM_BYTES,
-        "job3_planned_stream_bytes": JOB3_PLANNED_STREAM_BYTES,
-        "study_remaining_bytes": STUDY_REMAINING_BYTES,
-        "study_cap_bytes": STUDY_CAP_BYTES,
-        "checkpoint_sha256": ckpt_hash,
-        "metric_cache_sha256": METRIC_CACHE_SHA256,
-        "maps_sha256": (small / "maps_sha256.txt").read_text().split()[0] if (small / "maps_sha256.txt").is_file() else None,
-        "official_pdm_scorer": official,
-        "drivejepa_dir": str(args.drivejepa_dir) if args.drivejepa_dir else None,
-        "navsim_dir": str(args.navsim_dir) if args.navsim_dir else None,
-        "arms": list(TRAIN_ARMS),
-        "seeds": {a: list(SEEDS[a]) for a in SEEDS},
-        "a6_run": False,
-        "device": device,
-        "decision": decision,
-    }
-    write_json(small / "run_meta.json", meta)
-    flush(final="complete")
-    pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
-    log(f"complete verdict={decision.get('verdict')} streamed={streamed}")
-    return 0
+        if labels is None:
+            # Pre-registered kinematic labels (PREREG §6) from the cached ground-truth future poses.
+            labels = label_scenes(navtest["gt"])
+            if expected_scenes == V2_N_SCENES:
+                counts_path = REPO / "out_meta" / "navtest_subset_counts.json"
+                if counts_path.is_file():
+                    want = json.loads(counts_path.read_text())
+                    got = {"TURN": int((labels == "TURN").sum()), "LCM": int((labels == "LCM").sum()),
+                           "OTHER": int((labels == "OTHER").sum()), "primary_subset": int((labels != "OTHER").sum())}
+                    mismatches = {k: (got[k], want[k]) for k in got if got[k] != want[k]}
+                    if mismatches:
+                        return stop("stopped:label_counts",
+                                    f"relabelled navtest counts {got} do not match {counts_path.name}: {mismatches}", 1)
+        decision = decide(scores, np.asarray(labels), validity={"V0": True, "V2": True})
+        analysis = attach_analysis(scores, np.asarray(labels), navtest, train_data, decision)
+        decision = analysis["decision"]
+        write_label_outputs(small, analysis)
+        write_json(small / "predicted_effects.json", decision["predicted_effects"])
+        write_json(small / "bootstrap_G.json", decision["bootstrap_G"])
+        write_json(small / "stratified.json", decision["stratified"])
+        write_json(small / "metrics.json", {"metrics": metrics, "decision": decision,
+                                            "v0": v0, "v2": v2})
+        write_json(small / "decision.json", decision)
+        # Compact per-scene means only would drop seed structure; store a small npz of PDMS tables.
+        np.savez(small / "scores_pdms.npz",
+                 **{f"{arm}_{seed}": np.asarray(scores[arm][seed], dtype=np.float32)
+                    for arm in scores for seed in scores[arm]})
+        status["phases_done"].append("decide")
+        meta = {
+            "git": {"ic041_repo": head, "asserted_head": want or None},
+            "inputs": {
+                "navtest_kernel_slug": navtest_slug,
+                "train_kernel_slug": train_slug,
+                "navtest_features": str(args.navtest_features),
+                "train_features": str(args.train_features),
+                "checkpoint_path": str(args.checkpoint_path),
+            },
+            "streamed_bytes": streamed,
+            "stream_limit_bytes": cap,
+            "job2_v5_stream_bytes": JOB2_V5_STREAM_BYTES,
+            "job3_planned_stream_bytes": JOB3_PLANNED_STREAM_BYTES,
+            "study_remaining_bytes": STUDY_REMAINING_BYTES,
+            "study_cap_bytes": STUDY_CAP_BYTES,
+            "checkpoint_sha256": ckpt_hash,
+            "metric_cache_sha256": METRIC_CACHE_SHA256,
+            "maps_sha256": (small / "maps_sha256.txt").read_text().split()[0] if (small / "maps_sha256.txt").is_file() else None,
+            "official_pdm_scorer": official,
+            "drivejepa_dir": str(args.drivejepa_dir) if args.drivejepa_dir else None,
+            "navsim_dir": str(args.navsim_dir) if args.navsim_dir else None,
+            "arms": list(TRAIN_ARMS),
+            "seeds": {a: list(SEEDS[a]) for a in SEEDS},
+            "a6_run": False,
+            "device": device,
+            "decision": decision,
+        }
+        write_json(small / "run_meta.json", meta)
+        flush(final="complete")
+        pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+        log(f"complete verdict={decision.get('verdict')} streamed={streamed}")
+        return 0
+    except Exception as e:
+        tb = traceback.format_exc()
+        try:
+            log(tb)
+        except Exception:
+            pass
+        return stop("stopped:error",
+                    f"{type(e).__name__}: {e}", 1)
 
 
 def main(argv=None) -> int:

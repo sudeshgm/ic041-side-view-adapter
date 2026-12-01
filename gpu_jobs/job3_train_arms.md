@@ -13,7 +13,7 @@
 3. **Released checkpoint**, attached from the same private input used by Job 2 v5, typically `/kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt`. 3,720,285,081 B, SHA-256 `982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237`. Hashed before any check. Not streamed. On mismatch: `stopped:ckpt_hash`.
 4. **Scoring assets, streamed under the cap below** (already reserved in the 304 GB study identity; not counted a second time when the first successful stream completes):
    - `metric_cache.tar` from `https://huggingface.co/datasets/LinhanWang/Drive-JEPA/resolve/main/metric_cache.tar`, **3,182,510,080 B**, SHA-256 `9107c2ce88e62e75c2e5cbdcf5d8417a6ebb4acdc4ff1c4caa850a27239d88d5`.
-   - nuPlan maps v1.1 from `https://motional-nuplan.s3-ap-northeast-1.amazonaws.com/public/nuplan-v1.1/nuplan-maps-v1.1.zip`, **970,997,691 B**. Size is pinned. SHA-256 is computed at download and written to `maps_sha256.txt` and `run_meta.json`. If `CHECKSUMS.md` (or `--maps-sha256`) lists a 64-hex pin for `nuplan-maps-v1.1.zip`, the download must match it (`stopped:maps_hash` otherwise). This repository currently has no such pin. After unzip, follow Drive-JEPA `download_maps.sh`: the archive contains `nuplan-maps-v1.0`, which is renamed to `maps` and used as `NUPLAN_MAPS_ROOT`, with `NUPLAN_MAP_VERSION=nuplan-maps-v1.0`.
+   - nuPlan maps v1.1 from `https://motional-nuplan.s3-ap-northeast-1.amazonaws.com/public/nuplan-v1.1/nuplan-maps-v1.1.zip`, **970,997,691 B**. Size is pinned. SHA-256 is computed at download and written to `maps_sha256.txt` and `run_meta.json`. If `CHECKSUMS.md` (or `--maps-sha256`) lists a 64-hex pin for `nuplan-maps-v1.1.zip`, the download must match it (`stopped:maps_hash` otherwise). The pin in `CHECKSUMS.md` is `444860429f9a3bcf89a6459d683fa82eb9219aa259d8d9b8cdefdb37f0b56b05` (recorded from the Job 3 v1 download). After unzip, follow Drive-JEPA `download_maps.sh`: the archive contains `nuplan-maps-v1.0`, which is renamed to `maps` and used as `NUPLAN_MAPS_ROOT`, with `NUPLAN_MAP_VERSION=nuplan-maps-v1.0`.
 5. **Pinned code:** this repository (HEAD pin below), Drive-JEPA `548bb8215e3aae18e162a0f12f1ba83b4d3eb57e`, NAVSIM `0a380a9063d7162ec93d0f51e9990ebac585f720`.
 
 ## Compute, study budget, stream cap
@@ -21,7 +21,7 @@
 Free Kaggle notebook only: one T4 GPU (16 GB), internet on, **$0**. No paid compute is used or required.
 
 ```
-Study cap (whole study):                         304.000 GB = 304,000,000,000 B
+Study cap (whole study):                         308.153507771 GB = 308,153,507,771 B
 Job 1, measured:                                 160.8 GB
 Checkpoint (attached; counted):                    3.72 GB          (3,720,000,000 B in the identity)
 Job 2 v1 (stopped at Step 0):                      1,076,034,809 B
@@ -32,7 +32,11 @@ Job 2 v5 (complete, measured):                   129,081,644,427 B
   metadata                     476,034,809 B
   Step 0 heads                 722,944,000 B
   32 archives              127,882,665,618 B
-Later scoring assets (reserved; streamed here):
+Job 3 v1 (stopped before V0; measured, no retries):
+  metric_cache.tar           3,182,510,080 B
+  nuPlan maps                  970,997,691 B
+  subtotal                   4,153,507,771 B
+Later scoring assets (still required for a later run):
   metric_cache.tar           3,182,510,080 B
   nuPlan maps                  970,997,691 B
   subtotal                   4,153,507,771 B
@@ -40,17 +44,18 @@ Remaining unallocated:           2,256,850,646 B
 ------------------------------------------------
 Study identity:
   160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129
-    + 0.792809209 + 129.081644427 + 4.153507771 + 2.256850646
-    = 304.000 GB
-  = 304,000,000,000 B
+    + 0.792809209 + 129.081644427 + 4.153507771
+    + 4.153507771 + 2.256850646
+    = 308.153507771 GB
+  = 308,153,507,771 B
 
 Job 3 planned stream:            4,153,507,771 B   (scoring assets only)
-Job 3 stream cap:                6,410,358,417 B   (planned + remaining)
+Job 3 stream cap (per run):      6,410,358,417 B   (planned + remaining; unchanged)
   CLI: --stream-limit-bytes 6410358417
   Enforced as that integer, not as a rounded GB value.
 ```
 
-Features and the checkpoint are attached and do not count against this job's stream cap. Extra billed bytes (failed attempts, retries) count toward the 304 GB study total and toward the 6,410,358,417 B cap. If a retry would exceed the cap, the job **stops and reports**; the cap and the 304 GB study total are **not** raised. After a fully billed failed download of `metric_cache.tar` (3,182,510,080 B), a second full copy of that file plus the maps would not fit under the cap; the job must stop and report rather than start a retry that cannot finish both assets. Maps alone (970,997,691 B) fit in the 2,256,850,646 B remainder.
+Features and the checkpoint are attached and do not count against this job's stream cap. Extra billed bytes (failed attempts, retries) count toward the study total and toward the 6,410,358,417 B per-run cap. If a retry would exceed the per-run cap, the job **stops and reports**; the per-run cap is **not** raised. After a fully billed failed download of `metric_cache.tar` (3,182,510,080 B), a second full copy of that file plus the maps would not fit under the per-run cap; the job must stop and report rather than start a retry that cannot finish both assets. Maps alone (970,997,691 B) fit in the 2,256,850,646 B remainder.
 
 The same download checks as Jobs 1 and 2 apply: curl exit code 0, byte count equal to the published size, SHA-256 equal to the pinned value where one exists, archive not truncated; at most 3 attempts per asset, then stop and report. Retried bytes are billed.
 
@@ -90,7 +95,7 @@ Exactly as `PREREG.md` §4, §5, §6, §9, §10 and `ic041/train.py` / `ic041/an
 
 ## Session-loss rule
 
-**If a session is lost partway: stop and report. Do not silently restart.** Same-session continuation of a later phase is allowed when scratch and `status.json` progress remain. Scratch does not survive a new session. A new session must not re-stream scoring assets already billed, must not redo a finished V0/V2, and must not restart training from scratch in a way that would bill a second stream against the 6,410,358,417 B cap or the 304.000 GB study total. The incomplete `small_outputs.tar.gz` is the report. A new session is used only to read a *finished* earlier run (`status.json` `final=complete` or a completed gate stop).
+**If a session is lost partway: stop and report. Do not silently restart.** Same-session continuation of a later phase is allowed when scratch and `status.json` progress remain. Scratch does not survive a new session. A new session must not re-stream scoring assets already billed in that same incomplete run, must not redo a finished V0/V2, and must not restart training from scratch in a way that would bill a second stream against the 6,410,358,417 B per-run cap. The incomplete `small_outputs.tar.gz` is the report. A new session is used only to read a *finished* earlier run (`status.json` `final=complete` or a completed gate stop).
 
 ## Notebook settings
 

@@ -15,7 +15,7 @@ from ic041.pdm_score import (
     TRAJECTORY_NUM_POSES, TRAJECTORY_TIME_HORIZON, PDMScoreError,
     TrajectoryView, aggregate_pdm_rows, drivejepa_navsim_root,
     make_official_scorer, model_sampling, pinned_maps_sha256, poses_to_navsim_trajectory,
-    proposal_sampling, resolve_maps_root, rewrite_metric_cache_metadata,
+    proposal_sampling, resolve_maps_root, index_metric_cache_files, rewrite_metric_cache_metadata,
 )
 
 
@@ -96,6 +96,56 @@ def test_rewrite_metric_cache_metadata_remaps_csv_paths(tmp_path):
     assert (cache / "aaa" / "metric_cache.pkl").is_file()
 
 
+
+
+def test_rewrite_metric_cache_metadata_nested_log_unknown_token_layout(tmp_path):
+    """Released cache layout: <log>/unknown/<token>/metric_cache.pkl, as in Job 3 v1."""
+    cache = tmp_path / "metric_cache"
+    log_name = "2021.09.29.19.02.14_veh-28_03198_03360"
+    tok = "7da6ba784b8b5ff0"
+    tok2 = "aaaaaaaaaaaaaaaa"
+    for token in (tok, tok2):
+        d = cache / log_name / "unknown" / token
+        d.mkdir(parents=True)
+        (d / "metric_cache.pkl").write_bytes(b"x")
+    meta = cache / "metadata"
+    meta.mkdir()
+    csv = meta / "metadata.csv"
+    csv.write_text(
+        "file_name\n"
+        f"/home/linhan/projects/navsim_workspace/exp/metric_cache/{log_name}/unknown/{tok}/metric_cache.pkl\n"
+        f"/home/linhan/projects/navsim_workspace/exp/metric_cache/{log_name}/unknown/{tok2}/metric_cache.pkl\n"
+    )
+    rewrite_metric_cache_metadata(cache)
+    lines = csv.read_text().splitlines()
+    assert lines[0] == "file_name"
+    local1 = cache / log_name / "unknown" / tok / "metric_cache.pkl"
+    local2 = cache / log_name / "unknown" / tok2 / "metric_cache.pkl"
+    assert lines[1] == local1.as_posix()
+    assert lines[2] == local2.as_posix()
+    # Drive-JEPA MetricCacheLoader: token is path.split("/")[-2], then open that path.
+    parsed = {p.split("/")[-2]: p for p in lines[1:]}
+    assert parsed[tok] == local1.as_posix()
+    assert parsed[tok2] == local2.as_posix()
+    assert Path(parsed[tok]).is_file()
+
+
+def test_rewrite_metric_cache_metadata_fails_on_duplicate_token(tmp_path):
+    cache = tmp_path / "metric_cache"
+    for log in ("log-a", "log-b"):
+        d = cache / log / "unknown" / "dupetoken"
+        d.mkdir(parents=True)
+        (d / "metric_cache.pkl").write_bytes(b"x")
+    meta = cache / "metadata"
+    meta.mkdir()
+    (meta / "metadata.csv").write_text(
+        "file_name\n/old/metric_cache/log-a/unknown/dupetoken/metric_cache.pkl\n"
+    )
+    import pytest
+    from ic041.pdm_score import PDMScoreError
+    with pytest.raises(PDMScoreError, match="duplicate metric cache token dupetoken"):
+        rewrite_metric_cache_metadata(cache)
+
 def test_rewrite_metric_cache_metadata_fails_if_a_file_is_missing(tmp_path):
     cache = tmp_path / "metric_cache"
     (cache / "aaa").mkdir(parents=True)
@@ -124,9 +174,9 @@ def test_pinned_maps_sha256_reads_a_hash_only_when_listed():
     h = "ab" * 32
     text = f"| `nuplan-maps-v1.1.zip` | 970,997,691 | `{h}` |"
     assert pinned_maps_sha256(text) == h
-    # Current CHECKSUMS.md has no pin.
+    # CHECKSUMS.md pins the hash recorded from the Job 3 v1 download.
     checksums = Path(__file__).resolve().parents[1] / "CHECKSUMS.md"
-    assert pinned_maps_sha256(checksums.read_text()) is None
+    assert pinned_maps_sha256(checksums.read_text()) == "444860429f9a3bcf89a6459d683fa82eb9219aa259d8d9b8cdefdb37f0b56b05"
 
 
 def _row(token, score, valid=True, **comp):

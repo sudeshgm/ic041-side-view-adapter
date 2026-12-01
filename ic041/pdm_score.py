@@ -188,43 +188,73 @@ def build_simulator_and_scorer(mods: Mapping[str, Any]) -> Tuple[Any, Any]:
     return simulator, scorer
 
 
+def index_metric_cache_files(cache_root: Path, file_name: str = "metric_cache.pkl") -> Dict[str, Path]:
+    """Map token → cache file. The official layout is ``<log>/<scenario_type>/<token>/metric_cache.pkl``.
+
+    Token is the parent directory of the pickle, matching Drive-JEPA navsim_v1
+    ``MetricCacheLoader`` (``path.split("/")[-2]``). A token that appears more than
+    once is an error.
+    """
+    cache_root = Path(cache_root)
+    found: Dict[str, Path] = {}
+    for p in cache_root.rglob(file_name):
+        if not p.is_file():
+            continue
+        token = p.parent.name
+        if token in found:
+            raise PDMScoreError(
+                f"duplicate metric cache token {token}: {found[token]} and {p}"
+            )
+        found[token] = p
+    return found
+
+
 def rewrite_metric_cache_metadata(cache_root: Path) -> Path:
     """Rewrite metadata CSV paths so they point at this extract (Drive-JEPA README step).
 
-    Token is the parent directory of each cache file, as in ``MetricCacheLoader``.
-    Returns the CSV that was rewritten.
+    Paths are resolved by token: find ``<token>/metric_cache.pkl`` at any depth under
+    ``cache_root`` (the released cache uses ``<log>/unknown/<token>/metric_cache.pkl``,
+    not ``cache_root/<token>/metric_cache.pkl``). The rewritten line is the local
+    absolute path, which is what ``MetricCacheLoader._load_metric_cache_paths`` reads
+    (token = ``path.split("/")[-2]``, then ``lzma.open`` of that path). Every CSV
+    under ``metadata/`` is rewritten. Missing or duplicate tokens fail clearly.
+    Returns the last CSV that was rewritten.
     """
     cache_root = Path(cache_root)
     metadata_dir = cache_root / "metadata"
     if not metadata_dir.is_dir():
         raise PDMScoreError(f"metric cache has no metadata/ directory under {cache_root}")
-    csvs = [p for p in metadata_dir.iterdir() if p.suffix == ".csv"]
+    csvs = sorted(p for p in metadata_dir.iterdir() if p.suffix == ".csv")
     if not csvs:
         raise PDMScoreError(f"no metadata CSV in {metadata_dir}")
-    csv_path = csvs[0]
-    lines = csv_path.read_text().splitlines()
-    if not lines:
-        raise PDMScoreError(f"empty metric-cache metadata CSV {csv_path}")
-    header, rows = lines[0], lines[1:]
-    out_rows = []
-    for raw in rows:
-        raw = raw.strip()
-        if not raw:
-            continue
-        # CSV may be a single path column, or path plus other fields.
-        parts = next(csv.reader([raw]))
-        original = parts[0]
-        token = Path(original).parent.name
-        fname = Path(original).name
-        local = cache_root / token / fname
-        if not local.is_file():
-            raise PDMScoreError(
-                f"metric cache file for token {token} is missing at {local} (CSV had {original})"
-            )
-        parts[0] = str(local)
-        out_rows.append(",".join(parts) if len(parts) > 1 else str(local))
-    csv_path.write_text(header + "\n" + "\n".join(out_rows) + ("\n" if out_rows else ""))
-    return csv_path
+    index = index_metric_cache_files(cache_root)
+    last = csvs[0]
+    for csv_path in csvs:
+        lines = csv_path.read_text().splitlines()
+        if not lines:
+            raise PDMScoreError(f"empty metric-cache metadata CSV {csv_path}")
+        header, rows = lines[0], lines[1:]
+        out_rows = []
+        for raw in rows:
+            raw = raw.strip()
+            if not raw:
+                continue
+            # Loader treats each non-header line as a single path
+            # (``f.read().splitlines()[1:]`` then ``path.split("/")[-2]``).
+            parts = next(csv.reader([raw]))
+            original = parts[0]
+            token = Path(original).parent.name
+            local = index.get(token)
+            if local is None or not local.is_file():
+                raise PDMScoreError(
+                    f"metric cache file for token {token} is missing under {cache_root} "
+                    f"(CSV had {original})"
+                )
+            # Forward slashes so MetricCacheLoader's split("/")[-2] is the token.
+            out_rows.append(local.as_posix())
+        csv_path.write_text(header + "\n" + "\n".join(out_rows) + ("\n" if out_rows else ""))
+        last = csv_path
+    return last
 
 
 def resolve_maps_root(extract_dir: Path) -> Path:
