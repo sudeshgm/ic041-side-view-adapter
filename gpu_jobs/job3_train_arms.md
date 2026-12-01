@@ -1,15 +1,15 @@
-# GPU job 3: V0 / V2 gates, then train and score arms A1–A5 (Kaggle notebook recipe)
+# GPU job 3: V0, preflight, V2, then train and score arms A1–A5 (Kaggle notebook recipe)
 
 **What it does.** On a free Kaggle T4, this job first runs the two remaining pre-registered validity checks (PREREG.md §8) on the **cached navtest features from the completed Job 2 v5 extraction**, then — only if both pass — trains arms A1, A1b, A2, A3, A4 and A5 exactly as `PREREG.md` §4 specifies (seeds, learning rates chosen on the validation split by L1 only, subsets, shuffled-view rule) and scores them on navtest. A6 is **not** run. Per-scene features stay in the attached private kernel outputs and are never copied off the host or written into this job's small outputs.
 
 **Why V0 and V2 run here, not on a CPU box.** V0 (identity) needs A0 / A2 / A3 with *g* = 0 on 256 random navtest scenes, hence the private per-scene features. V2 (reproduction) needs A0's PDMS on **all 12,146** navtest scenes, hence those features, the official PDM metric cache, the nuPlan maps, and the Drive-JEPA planner. The scoring assets are 4,153,507,771 B, which is over the 1 GB copy limit of the CPU work box, and per-scene features must not come to that box. Neither check is run as a subset, a partial pass, or a stand-in. A0 is the untrained frozen baseline; its PDMS is allowed after the freeze. No trained-arm metric is computed until V0 and V2 have both passed.
 
-**Order (fixed).** V0, then V2. If either fails, the job **stops and reports** with `stopped:V0` or `stopped:V2` and validity verdict **INVALID** (PREREG.md §8: a failed validity check is INVALID, not KILL). It does **not** train or score A1–A5. If both pass, it trains A1–A5, scores every arm including A0, applies the pre-registered KILL / GO / INCONCLUSIVE rule (PREREG.md §10), and writes only small outputs.
+**Order (fixed).** V0, then official PDM scorer preflight, then V2. V0 runs before the navtest scene-count check; a wrong count stops with `stopped:V2` after V0 and before preflight. If V0, preflight, or V2 fails, the job **stops and reports** with `stopped:V0`, `stopped:scorer_preflight` / `stopped:scorer_import`, or `stopped:V2` and validity verdict **INVALID** (PREREG.md §8: a failed validity check is INVALID, not KILL). It does **not** train or score A1–A5. If V0 and V2 both pass, it trains A1–A5, scores every arm including A0, applies the pre-registered KILL / GO / INCONCLUSIVE rule (PREREG.md §10), and writes only small outputs.
 
 ## Inputs (attached, not re-streamed, except scoring assets)
 
-1. **Navtest cached features** from **the v5 extraction kernel output** (Job 2 v5, evidence `evidence/job2_v5/`, status `final=complete`, 12,146 scenes, 13 shards `pass01_00.npz` … `pass01_12.npz` whose SHA-256 values are in `evidence/job2_v5/SHA256SUMS.txt`). Attach that kernel's output as a notebook source. The v5 tarball SHA-256 is `dfa1812a0b2a4c3bfc6ec37af8a57e754b6b35a2eae2bd1f93837c10eaedc278`. The Kaggle kernel slug is **not named in this spec**; the operator fills `--navtest-kernel-slug` (for example `owner/kernel-name`). The job requires that field on the host and writes it to `run_meta.json`. Per-scene features stay private.
-2. **Training and validation cached features** from **the job 1 extraction kernel output** (Job 1 run 3, evidence `evidence/job1_v3/`: 16,293 training scenes, 2,000 validation scenes; shard SHA-256 values in `evidence/job1_v3/SHA256SUMS.txt`). Attach that output as a notebook source. The operator fills `--train-kernel-slug`; the job requires it on the host and writes it to `run_meta.json`. Do not re-stream the 29 training archives.
+1. **Navtest cached features** from **the v5 extraction kernel output** (Job 2 v5, evidence `evidence/job2_v5/`, status `final=complete`, 12,146 scenes, 13 shards `pass01_00.npz` … `pass01_12.npz` whose SHA-256 values are in `evidence/job2_v5/SHA256SUMS.txt`). Attach that kernel's output as a notebook source. The v5 tarball SHA-256 is `dfa1812a0b2a4c3bfc6ec37af8a57e754b6b35a2eae2bd1f93837c10eaedc278`. The kernel slug is `hiddenslave/ic041-job2-extract-v5`. Features were written under `/kaggle/working/private/` as `pass01_00.npz` … `pass01_12.npz`. Kaggle remounts that tree as `/kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5/` or `/kaggle/input/ic041-job2-extract-v5/` (shards under `private/`). The job accepts either form, checks the shard manifest at startup, and stops with `stopped:features_missing` if the shards are not found. Per-scene features stay private.
+2. **Training and validation cached features** from **the job 1 extraction kernel output** (Job 1 run 3, evidence `evidence/job1_v3/`: 16,293 training scenes, 2,000 validation scenes; shard SHA-256 values in `evidence/job1_v3/SHA256SUMS.txt`). Attach that output as a notebook source. The kernel slug is `hiddenslave/ic041-job1-extract`. Features were written under `/kaggle/working/private/` as `train_*.npz` and `val_*.npz` after the train/val cut (plus the earlier `pass01_*.npz` extract). Kaggle remounts that tree as `/kaggle/input/notebooks/hiddenslave/ic041-job1-extract/` or `/kaggle/input/ic041-job1-extract/` (shards under `private/`). The job accepts either form, checks the shard manifest at startup, and stops with `stopped:features_missing` if the train and val shards are not found. Do not re-stream the 29 training archives.
 3. **Released checkpoint**, attached from the same private input used by Job 2 v5, typically `/kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt`. 3,720,285,081 B, SHA-256 `982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237`. Hashed before any check. Not streamed. On mismatch: `stopped:ckpt_hash`.
 4. **Scoring assets, streamed under the cap below** (already reserved in the 304 GB study identity; not counted a second time when the first successful stream completes):
    - `metric_cache.tar` from `https://huggingface.co/datasets/LinhanWang/Drive-JEPA/resolve/main/metric_cache.tar`, **3,182,510,080 B**, SHA-256 `9107c2ce88e62e75c2e5cbdcf5d8417a6ebb4acdc4ff1c4caa850a27239d88d5`.
@@ -54,7 +54,18 @@ Features and the checkpoint are attached and do not count against this job's str
 
 The same download checks as Jobs 1 and 2 apply: curl exit code 0, byte count equal to the published size, SHA-256 equal to the pinned value where one exists, archive not truncated; at most 3 attempts per asset, then stop and report. Retried bytes are billed.
 
-**Time.** Estimated wall time **2–5 T4-hours** on one T4 (stream ≈ 4.15 GB; V0 on 256 scenes; A0 PDMS on 12,146 scenes; then up to 24 trained runs: seeds 0–4 for A1, A2, A4 and 0–2 for A1b, A3, A5, each with a 3-LR selection on seed 0 by validation L1 only; scoring). This is under a 12 h Kaggle session and is sized for the free weekly T4 quota. Do not enable a paid accelerator.
+**Time.** Estimated wall time **about 3–6 T4-hours** on one T4. The frozen PREREG.md §2 grid adds a gate learning-rate multiplier g_lr ∈ {1, 10} on the gate of A2, A3 and A4 only, chosen on validation L1 like the other hyperparameters, so seed-0 selection is 27 runs (3 LRs for A1, A1b, A5; 3 LRs × 2 g_lr for A2, A3, A4) plus 24 seed trainings (seeds 0–4 for A1, A2, A4 and 0–2 for A1b, A3, A5). That is 51 training runs, up from 42. Per-phase estimate (T4-hours):
+
+| Phase | Estimate |
+| Stream and unpack scoring assets (≈ 4.15 GB) | 0.05–0.15 |
+| V0 (256 scenes) | < 0.05 |
+| A0 infer, official-scorer preflight (8 scenes), V2 PDMS on 12,146 | 0.3–1.2 |
+| Hparam selection, 27 seed-0 runs (20 epochs, cached tokens) | 0.9–2.5 |
+| Seed training, 24 runs | 0.8–2.5 |
+| Score the 24 trained checkpoints | 0.5–1.5 |
+| Analysis (bootstrap, strata, predicted effects) | < 0.05 |
+
+The high end (**about 6 T4-hours**, and **up to ~8 T4-hours** if official PDM scoring of every trained checkpoint is slow) **exceeds about 5 T4-h**. It is still aimed at **one 9 h session** (`SESSION_SECONDS=32400` minus a 30 min reserve, 8.5 h usable) if a full-navtest PDM pass stays on the order of 15–20 minutes. If scoring all 25 tables (A0 + 24 trained) is slower than that, one 9 h session may not be enough; stop and report (same-session continuation of a later phase is allowed when scratch remains; a new session must not re-stream billed assets). Do not enable a paid accelerator.
 
 **Disk plan.** `/kaggle/working` (20 GB): small outputs only (metrics JSON, run_meta, logs, checksums, compact per-scene PDMS tables, training L1 histories). Scratch (`/tmp/ic041_scratch` or the large `/tmp` of the container): extracted metric cache and maps (about 4–8 GB after unpack), temporary planner states. Attached feature shards and the checkpoint stay under `/kaggle/input` and are not copied into `/kaggle/working`.
 
@@ -73,7 +84,7 @@ CPU-testable implementations and synthetic unit tests live in `ic041/validity.py
 Exactly as `PREREG.md` §4, §5, §6, §9, §10 and `ic041/train.py` / `ic041/analysis.py`:
 
 - Arms: A1 (LoRA, rank chosen so trainable parameters match A2 within ±10%), A1b (rank 4×), A2 (method, learned pooling), A3 (average pooling, K=8), A4 (A2 with shuffled L/R tokens, fixed permutation per seed, train and eval), A5 (planner-only multi-camera upper bound). **A6 is excluded.** A0 is not trained; it is scored once as the frozen baseline.
-- Seeds: 0–4 for A1, A2, A4; 0–2 for A1b, A3, A5. Learning rate chosen per arm from {3e-4, 1e-3, 3e-3} on the validation split by L1 only (seed 0), never on navtest. Default 20 epochs, batch size 128, AdamW + cosine schedule, length-normalised L1 (α = 5).
+- Seeds: 0–4 for A1, A2, A4; 0–2 for A1b, A3, A5. Learning rate chosen per arm from {3e-4, 1e-3, 3e-3} on the validation split by L1 only (seed 0), never on navtest. For A2, A3 and A4 the same selection also grids the frozen gate learning-rate multiplier g_lr ∈ {1, 10} (a multiplier on the base LR, applied to the gate only; PREREG.md §2). Default 20 epochs, batch size 128, AdamW + cosine schedule, length-normalised L1 (α = 5).
 - Primary subset labels are the pre-registered kinematic rule (`ic041/subsets.py`) applied to the cached ground-truth future poses; counts must match `out_meta/navtest_subset_counts.json` (TURN 2,418, LCM 150, primary 2,568).
 - Decision: G = m(A2) − m(A1best); **KILL** if G < 2·s*; **GO** if not KILL and m(A2) − m(A4) ≥ 2·max(s(A2), s(A4)) and overall PDMS m(A2) ≥ m(A0) − 0.5; otherwise **INCONCLUSIVE**. Scene-level paired bootstrap 95% CIs of G (10,000 resamples, seeds averaged) are reported and do not enter the rule. Near/far stratification and predicted effects are reported as specified.
 
@@ -100,10 +111,10 @@ python /kaggle/working/code/ic041/tools/run_job3.py \
   --work /kaggle/working/job3 \
   --drivejepa-dir /kaggle/working/code/Drive-JEPA \
   --navsim-dir /kaggle/working/code/navsim \
-  --navtest-features /kaggle/input/<v5-extraction-kernel-output> \
-  --train-features /kaggle/input/<job1-extraction-kernel-output> \
-  --navtest-kernel-slug <v5-kernel-slug> \
-  --train-kernel-slug <job1-kernel-slug> \
+  --navtest-features /kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5 \
+  --train-features /kaggle/input/notebooks/hiddenslave/ic041-job1-extract \
+  --navtest-kernel-slug hiddenslave/ic041-job2-extract-v5 \
+  --train-kernel-slug hiddenslave/ic041-job1-extract \
   --checkpoint-path /kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt \
   --stream-limit-bytes 6410358417 \
   --session-seconds 32400 \
@@ -111,12 +122,12 @@ python /kaggle/working/code/ic041/tools/run_job3.py \
   --assert-head <FINAL_PUSHED_CPU_AGENT_TIP>
 ```
 
-`--navtest-features` and `--train-features` must point at the directories that contain the `*.npz` shards (adjust if the kernel output nests them). `--navtest-kernel-slug` and `--train-kernel-slug` are filled by the operator and logged in `run_meta.json`. `--assert-head` must be the final pushed cpu-agent tip (see above). The official PDM scorer is built on this host from the extracted metric cache, `NUPLAN_MAPS_ROOT`, and Drive-JEPA `navsim_v1` (`ic041/pdm_score.py`). CPU tests inject a stand-in scorer and never stream the assets.
+`--navtest-features` and `--train-features` may be the kernel-output mount root; the job looks in that directory and in `private/` for the shards (`pass01_*.npz` for navtest; `train_*.npz` and `val_*.npz` for job 1). It also accepts the shorter mount `/kaggle/input/<slug>/`. If neither form contains the shards, the job stops with `stopped:features_missing`. `--assert-head` must be the final pushed cpu-agent tip (see above). The official PDM scorer is built on this host from the extracted metric cache, `NUPLAN_MAPS_ROOT`, and Drive-JEPA `navsim_v1` (`ic041/pdm_score.py`). Scoring assets are downloaded with `ic041/netstream.py` (HTTP/1.1, exit 0, size and sha256, maps sha recorded if unpinned, at most 3 attempts, retried bytes billed, stop if a retry plus later assets would exceed 6,410,358,417 B). CPU tests inject a stand-in scorer and never stream the assets.
 
 A planned stop (`stopped:V0`, `stopped:V2`, `stopped:stream_limit`, `stopped:session`, …) is not a notebook error: the cell does not fail on the orchestrator's non-zero exit code. Write `small_outputs.tar.gz` in every case.
 
 ## Small outputs (the only files that come back)
 
-`status.json` / `status.txt`, `run_meta.json`, `log.txt`, `ckpt_sha256.txt`, `maps_sha256.txt`, `scorer_preflight.json`, `v0.json`, `v2.json`, `validity.json`, `metrics.json`, `decision.json`, `scores_pdms.npz` (per-scene PDMS only, not features), `lr_*.json`, SHA-256 of those files. **No per-scene features, no raw images, no metric-cache extract, no maps.**
+`status.json` / `status.txt`, `run_meta.json`, `log.txt`, `ckpt_sha256.txt`, `maps_sha256.txt`, `scorer_preflight.json`, `v0.json`, `v2.json`, `validity.json`, `metrics.json`, `decision.json`, `scores_pdms.npz` (per-scene PDMS only, not features), `lr_*.json`, `bootstrap_G.json`, `stratified.json`, `predicted_effects.json`, `navtest_stratum_labels.csv` (token, kinematic label, map, distance, near/far; no features), `navtest_label_counts.json`, SHA-256 of those files. **No per-scene features, no raw images, no metric-cache extract, no maps.** Per-scene labels are metadata of the same kind as the existing token manifests; DATA.md and PREREG forbid raw images and derived per-scene features, not these labels.
 
 The job **passes the gate phase** if V0 and V2 both pass. It **completes training** if `status.json` has `final=complete` and `decision.json` records a KILL, GO or INCONCLUSIVE verdict under the pre-registered rule (or INVALID if a validity check could not be kept). If V0 or V2 fails, stop; do not train; do not change the eval set; do not raise the stream cap; do not restart.

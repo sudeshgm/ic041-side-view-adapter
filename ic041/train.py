@@ -157,12 +157,48 @@ def train(core: PlannerCore, train_data: Dict[str, np.ndarray], val_data: Dict[s
     return {"model": model, "history": hist, "n_trainable": count(params), "best_epoch": best[2], "cfg": asdict(cfg)}
 
 
-def select_lr(core, train_data, val_data, base_cfg: TrainConfig, lrs=(3e-4, 1e-3, 3e-3), adapter_params=None) -> Dict:
-    """Pick the learning rate with the lowest validation L1 (seed 0 only, never navtest)."""
+# Frozen PREREG.md §2: g_lr ∈ {1, 10} is a multiplier on the base LR, applied to the gate of A2, A3, A4 only.
+GATE_LR_ARMS = ("A2", "A3", "A4")
+GATE_LR_MULTS = (1.0, 10.0)
+
+
+def gate_lr_mults_for(arm: str):
+    """PREREG §2: the gate-LR multiplier grid applies only to A2, A3 and A4."""
+    return GATE_LR_MULTS if arm in GATE_LR_ARMS else (1.0,)
+
+
+def select_lr(core, train_data, val_data, base_cfg: TrainConfig, lrs=(3e-4, 1e-3, 3e-3),
+              gate_lr_mults=None, adapter_params=None) -> Dict:
+    """Pick learning-rate hyperparameters with the lowest validation L1 (seed 0 only, never navtest).
+
+    The base LR is chosen from ``lrs`` (PREREG §4: {3e-4, 1e-3, 3e-3}). For A2, A3 and A4 the
+    grid also includes the gate learning-rate multiplier g_lr ∈ {1, 10} applied to the gate
+    (PREREG §2), so those arms try each (lr, g_lr) pair. Other arms keep gate_lr_mult = 1.
+    """
+    if gate_lr_mults is None:
+        gate_lr_mults = gate_lr_mults_for(base_cfg.arm)
+    by_hparams = []
     res = {}
+    best = None
+    best_g = 1.0
+    best_val = None
+    by_lr = {}
     for lr in lrs:
-        c = TrainConfig(**{**asdict(base_cfg), "lr": lr})
-        r = train(core, train_data, val_data, c, adapter_params)
-        res[lr] = min(h["val_l1"] for h in r["history"])
-    best = min(res, key=res.get)
-    return {"best_lr": best, "val_l1_by_lr": res}
+        for g in gate_lr_mults:
+            c = TrainConfig(**{**asdict(base_cfg), "lr": lr, "gate_lr_mult": float(g)})
+            r = train(core, train_data, val_data, c, adapter_params)
+            val = min(h["val_l1"] for h in r["history"])
+            by_hparams.append({"lr": float(lr), "gate_lr_mult": float(g), "val_l1": float(val)})
+            res[(float(lr), float(g))] = float(val)
+            if lr not in by_lr or val < by_lr[lr]:
+                by_lr[lr] = float(val)
+            if best_val is None or val < best_val:
+                best_val = val
+                best = lr
+                best_g = float(g)
+    return {
+        "best_lr": best,
+        "best_gate_lr_mult": float(best_g),
+        "val_l1_by_lr": by_lr,
+        "val_l1_by_hparams": by_hparams,
+    }

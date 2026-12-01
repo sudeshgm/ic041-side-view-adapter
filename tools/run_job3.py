@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Job 3 orchestrator: V0, then V2, then train and score A1–A5 on cached features.
+"""Job 3 orchestrator: V0, then preflight, then V2, then train and score A1–A5 on cached features.
 
 Free single T4. Scoring assets (metric_cache + maps) are streamed under
 JOB3_STREAM_LIMIT_BYTES = 6,410,358,417. Navtest features come from the v5
@@ -25,9 +25,10 @@ import torch
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from ic041.analysis import decide
+from ic041.analysis import decide, nearest_train_distance, paired_bootstrap_G, predicted_effects, stratified_report
 from ic041.subsets import label_scenes
 from ic041.data import load_shards
+from ic041.netstream import CurlError, StreamLimitExceeded, download_verified
 from ic041.planner import PlannerCore, load_released_state_dict
 from ic041.train import TrainConfig, build_model, predict, select_lr, train
 from ic041.validity import (
@@ -70,6 +71,16 @@ SEEDS = {
 LRS = (3e-4, 1e-3, 3e-3)
 DEFAULT_EPOCHS = 20
 DEFAULT_BATCH = 128
+# Frozen PREREG.md §7 reading-rule sentence, quoted verbatim (including the minus sign and ×).
+PREREG_S7_READING_RULE = (
+    "if the A2 − A1best gain is ≥ 2× SD overall in the subset but < 1× SD in the far stratum, "
+    "the verdict text must say the gain is not shown to survive away from training roads."
+)
+PREREG_S7_VERDICT_CLAUSE = "the gain is not shown to survive away from training roads."
+# Kaggle may mount a notebook output as /kaggle/input/notebooks/<owner>/<slug>/ or /kaggle/input/<slug>/.
+KAGGLE_INPUT_PREFIXES = ("/kaggle/input/notebooks", "/kaggle/input")
+NAVTEST_FEATURE_GLOBS = ("pass*_[0-9][0-9].npz",)
+TRAIN_FEATURE_GLOBS = ("train_*.npz", "val_*.npz")
 
 
 def resolve_stream_limit_bytes(stream_limit_gb=None, stream_limit_bytes=None) -> int:
@@ -84,6 +95,212 @@ def resolve_stream_limit_bytes(stream_limit_gb=None, stream_limit_bytes=None) ->
 def stream_allows(already: int, next_bytes: int, cap: int) -> bool:
     """True iff reading ``next_bytes`` more would stay at or under the cap."""
     return already + next_bytes <= cap
+
+
+def make_job3_stream_hook(cap: int = JOB3_STREAM_LIMIT_BYTES):
+    """Production hook: verified HTTP/1.1 curl, at most 3 attempts, retried bytes billed.
+
+    ``hook(url, dest, size, sha, already_streamed=0, reserved_after=0)`` returns billed bytes
+    (including failed attempts). Stops with StreamLimitExceeded if a further try plus later
+    reserved assets would exceed ``cap``. Maps SHA is recorded by the caller when unpinned.
+    """
+
+    def hook(url, dest, size, sha, already_streamed=0, reserved_after=0):
+        info = download_verified(
+            url, dest, expected_size=size, expected_sha256=sha,
+            already_streamed=already_streamed, cap=cap, reserved_after=reserved_after,
+            max_attempts=3,
+        )
+        return int(info["bytes"])
+
+    hook.__name__ = "job3_verified_curl_hook"
+    hook.job3_verified = True
+    hook.cap = cap
+    hook.max_attempts = 3
+    return hook
+
+
+def _call_stream_hook(hook, url, dest, size, sha, already_streamed, reserved_after=0):
+    if getattr(hook, "job3_verified", False):
+        return hook(url, dest, size, sha, already_streamed=already_streamed, reserved_after=reserved_after)
+    return hook(url, dest, size, sha)
+
+
+def feature_dir_candidates(user_path=None, slug=None, input_prefixes=None):
+    """Mount roots to search: the given path, ``private/`` under it, and both Kaggle input forms of ``slug``."""
+    prefixes = tuple(input_prefixes) if input_prefixes is not None else KAGGLE_INPUT_PREFIXES
+    out = []
+
+    def add(p):
+        p = Path(p)
+        for c in (p, p / "private"):
+            if c not in out:
+                out.append(c)
+
+    if user_path:
+        add(user_path)
+    if slug:
+        slug = str(slug).strip().strip("/")
+        name = slug.split("/", 1)[1] if "/" in slug else slug
+        for prefix in prefixes:
+            add(Path(prefix) / slug)
+            if name != slug:
+                add(Path(prefix) / name)
+    return out
+
+
+def resolve_feature_dir(user_path, slug, kind: str, input_prefixes=None) -> Path:
+    """Return the directory that holds the expected shards, or raise FileNotFoundError with the paths tried.
+
+    Navtest shards are Job 2 ``private/pass01_*.npz``. Train/val shards are Job 1
+    ``private/train_*.npz`` and ``private/val_*.npz`` (written under /kaggle/working/private
+    and remounted under /kaggle/input/...).
+    """
+    if kind == "navtest":
+        patterns = NAVTEST_FEATURE_GLOBS
+    elif kind == "train":
+        patterns = TRAIN_FEATURE_GLOBS
+    else:
+        raise ValueError(kind)
+    tried = feature_dir_candidates(user_path, slug, input_prefixes=input_prefixes)
+    for c in tried:
+        if c.is_dir() and all(sorted(c.glob(pat)) for pat in patterns):
+            return c
+    kind_hint = ("pass01_*.npz (navtest, Job 2 private/)" if kind == "navtest"
+                 else "train_*.npz and val_*.npz (job 1 private/)")
+    listed = ", ".join(str(p) for p in tried) or "(no candidates)"
+    raise FileNotFoundError(
+        f"{kind} feature shards ({kind_hint}) were not found. Tried: {listed}. "
+        "Attach the extraction kernel output; Kaggle may mount it as "
+        "/kaggle/input/notebooks/<owner>/<slug>/ or /kaggle/input/<slug>/, with shards under private/."
+    )
+
+
+def verify_shard_manifest(shard_dir: Path, patterns) -> Optional[Dict]:
+    """If a SHA256SUMS.txt sits next to the shards or in a sibling small/, check the files we will load."""
+    candidates = [
+        shard_dir / "SHA256SUMS.txt",
+        shard_dir / "SHA256SUMS",
+        shard_dir.parent / "small" / "SHA256SUMS.txt",
+        shard_dir.parent / "SHA256SUMS.txt",
+    ]
+    sums = next((p for p in candidates if p.is_file()), None)
+    if sums is None:
+        return None
+    want = {}
+    for line in sums.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) >= 2 and len(parts[0]) == 64:
+            want[parts[-1].lstrip("*")] = parts[0]
+    files = []
+    for pat in patterns:
+        files.extend(sorted(shard_dir.glob(pat)))
+    checked, mismatches = [], []
+    for f in files:
+        expected = want.get(f.name)
+        if expected is None:
+            continue
+        got = sha256_file(f)
+        checked.append(f.name)
+        if got != expected:
+            mismatches.append({"file": f.name, "expected": expected, "got": got})
+    if mismatches:
+        raise ValueError(f"shard manifest {sums} hash mismatch: {mismatches}")
+    return {"manifest": str(sums), "checked": checked, "n_shards": len(files)}
+
+
+def jsonable(obj):
+    if isinstance(obj, dict):
+        return {str(k): jsonable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [jsonable(v) for v in obj]
+    if isinstance(obj, np.ndarray):
+        return obj.tolist()
+    if isinstance(obj, (np.floating, np.integer)):
+        return obj.item()
+    if isinstance(obj, Path):
+        return str(obj)
+    if obj is None or isinstance(obj, (str, int, float, bool)):
+        return obj
+    return obj
+
+
+def attach_analysis(scores, labels, navtest, train_data, decision: Dict) -> Dict:
+    """Bootstrap CI of G, near/far strata from shard ego poses, predicted effects, §7 reading rule."""
+    labels = np.asarray(labels)
+    test_xy = np.asarray(navtest["ego_pose"])[:, :2]
+    train_xy = np.asarray(train_data["ego_pose"])[:, :2]
+    dist = nearest_train_distance(
+        test_xy, np.asarray(navtest["map_location"]),
+        train_xy, np.asarray(train_data["map_location"]),
+    )
+    boot = paired_bootstrap_G(scores, labels, n_boot=10_000, seed=0)
+    strata = stratified_report(scores, labels, dist)
+    pred = predicted_effects(scores, labels, dist)
+    decision = dict(decision)
+    decision["bootstrap_G"] = {
+        "G_point": boot["G_point"],
+        "ci95": [boot["ci95"][0], boot["ci95"][1]],
+        "n_scenes": boot["n_scenes"],
+        "n_boot": 10_000,
+    }
+    decision["stratified"] = jsonable(strata)
+    decision["predicted_effects"] = jsonable(pred)
+    decision["reading_rule"] = PREREG_S7_READING_RULE
+    decision["reading_rule_applies"] = bool(strata.get("gain_not_shown_to_survive_far"))
+    if decision["reading_rule_applies"]:
+        # Quote the frozen §7 sentence verbatim when the rule applies.
+        decision["verdict_text"] = (
+            f"{decision['verdict']}: {PREREG_S7_VERDICT_CLAUSE} "
+            f"({PREREG_S7_READING_RULE})"
+        )
+    else:
+        decision["verdict_text"] = decision["verdict"]
+    tokens = [str(x) for x in np.asarray(navtest["token"]).tolist()]
+    maps = [str(x) for x in np.asarray(navtest["map_location"]).tolist()]
+    strata_lab = np.where(np.isinf(dist), "held_out_map", np.where(dist < 10.0, "near", "far"))
+    label_rows = [
+        {
+            "token": tokens[i],
+            "label": str(labels[i]),
+            "map_location": maps[i],
+            "dist_m": None if np.isinf(dist[i]) else float(dist[i]),
+            "stratum": str(strata_lab[i]),
+        }
+        for i in range(len(labels))
+    ]
+    counts = {
+        "TURN": int((labels == "TURN").sum()),
+        "LCM": int((labels == "LCM").sum()),
+        "OTHER": int((labels == "OTHER").sum()),
+        "primary_subset": int((labels != "OTHER").sum()),
+        "near": int((strata_lab == "near").sum()),
+        "far": int((strata_lab == "far").sum()),
+        "held_out_map": int((strata_lab == "held_out_map").sum()),
+        "n_scenes": int(len(labels)),
+        "note": (
+            "Per-scene labels are kinematic/location metadata (token, TURN/LCM/OTHER, near/far, "
+            "distance, map), not features. DATA.md and PREREG forbid committing raw images and "
+            "per-scene features; token-level manifests of this kind are already small outputs "
+            "(e.g. manifest_navtest_tokens.csv)."
+        ),
+    }
+    return {"decision": decision, "label_rows": label_rows, "label_counts": counts, "dist": dist}
+
+
+def write_label_outputs(small: Path, analysis: Dict) -> None:
+    import csv
+    path = small / "navtest_stratum_labels.csv"
+    rows = analysis["label_rows"]
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["token", "label", "map_location", "dist_m", "stratum"])
+        w.writeheader()
+        for r in rows:
+            w.writerow(r)
+    write_json(small / "navtest_label_counts.json", analysis["label_counts"])
 
 
 def gate_before_training(v0_pass: Optional[bool], v2_pass: Optional[bool]) -> Dict:
@@ -120,7 +337,7 @@ def sha256_file(path: Path, buf: int = 1 << 20) -> str:
 
 def write_json(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=1) + "\n")
+    path.write_text(json.dumps(jsonable(obj), indent=1) + "\n")
 
 
 def pack_small(small: Path, names: List[str], dest: Path) -> None:
@@ -329,22 +546,30 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
     scratch = Path(args.scratch)
     scratch.mkdir(parents=True, exist_ok=True)
     asset_paths = {}
+    if stream_hook is None and not args.skip_stream:
+        stream_hook = make_job3_stream_hook(cap)
     if not args.skip_stream:
-        for name, url, size, sha in assets:
-            if not stream_allows(streamed, size, cap):
+        for i, (name, url, size, sha) in enumerate(assets):
+            reserved_after = sum(assets[j][2] for j in range(i + 1, len(assets)))
+            if not stream_allows(streamed, size + reserved_after, cap):
                 return stop("stopped:stream_limit",
                             f"{name} {size} B would bring the stream from {streamed} to {streamed + size}, "
                             f"over the {cap} byte cap", 1)
             dest = scratch / name
-            if stream_hook is not None:
-                billed = stream_hook(url, dest, size, sha)
+            try:
+                billed = _call_stream_hook(stream_hook, url, dest, size, sha,
+                                           already_streamed=streamed, reserved_after=reserved_after)
                 streamed += int(billed)
-            else:
-                # Real download is performed only on the Job 3 host; the hook-less path
-                # still refuses to exceed the cap and records the planned bytes.
-                return stop("stopped:stream_needed",
-                            f"scoring asset {name} must be streamed on the Job 3 host "
-                            f"(planned {size} B, cap {cap} B); no silent skip", 1)
+            except StreamLimitExceeded as e:
+                streamed += int(e.billed)
+                return stop("stopped:stream_limit",
+                            f"{name}: {e} (billed {e.billed} B on failed attempts; total {streamed} B)", 1)
+            except CurlError as e:
+                extra = int((e.info or {}).get("bytes") or 0)
+                streamed += extra
+                return stop("stopped:stream_verify",
+                            f"{name} failed verification after billed attempts ({extra} B this asset, "
+                            f"total {streamed} B): {e}", 1)
             if streamed > cap:
                 return stop("stopped:stream_limit",
                             f"streaming {name} brought the total to {streamed} B, over the {cap} byte cap", 1)
@@ -382,21 +607,29 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
                     "session budget exhausted before V0; do not restart in a new session that re-streams billed assets", 1)
 
     # Load attached features (never copied off the host; never committed).
-    navtest = load_shards(str(Path(args.navtest_features) / "*.npz"))
+    # Accept either Kaggle mount form and the private/ subdirectory used by Jobs 1 and 2.
+    try:
+        nav_dir = resolve_feature_dir(args.navtest_features, navtest_slug, "navtest")
+        log(f"navtest feature dir={nav_dir}")
+        man = verify_shard_manifest(nav_dir, NAVTEST_FEATURE_GLOBS)
+        if man:
+            log(f"navtest shard manifest checked {man['n_shards']} shards from {man['manifest']}")
+        navtest = load_shards(str(nav_dir / NAVTEST_FEATURE_GLOBS[0]))
+    except (FileNotFoundError, ValueError) as e:
+        return stop("stopped:features_missing", f"navtest features: {e}", 1)
     n_nav = len(navtest["status"])
     log(f"navtest scenes loaded: {n_nav}")
-    if n_nav != expected_scenes:
-        # Do not run a subset V2; stop before training.
-        v2 = v2_report(float("nan"), n_nav, expected_scenes=expected_scenes)
-        write_json(small / "v2.json", v2)
-        return stop("stopped:V2", f"navtest feature count {n_nav} != {expected_scenes}", 1)
 
     if core is None:
         core = _load_core_from_ckpt(ckpt)
     core.to(device)
 
-    # ----- V0 -----
-    v0 = v0_override if v0_override is not None else run_v0(core, navtest, device=device, n_scenes=n_v0)
+    # ----- V0 (before the navtest scene-count stop) -----
+    try:
+        v0 = v0_override if v0_override is not None else run_v0(core, navtest, device=device, n_scenes=n_v0)
+    except ValueError as e:
+        write_json(small / "v0.json", {"pass": False, "reason": str(e), "n_scenes": n_nav, "expected_scenes": n_v0})
+        return stop("stopped:V0", f"V0 could not run: {e}", 1)
     write_json(small / "v0.json", v0)
     status["phases_done"].append("V0")
     log(f"V0 pass={v0['pass']} max_abs_A2={v0['max_abs_diff_a2']} max_abs_A3={v0['max_abs_diff_a3']}")
@@ -409,7 +642,14 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
             return stop("stopped:V0", f"V0 failed: {v0['reason']}", 1)
         return 0
 
-    # ----- V2 (A0 PDMS on full navtest) -----
+    # Wrong scene count is a V2 failure, not a V0 skip: V0 has already run.
+    if n_nav != expected_scenes:
+        v2 = v2_report(float("nan"), n_nav, expected_scenes=expected_scenes)
+        write_json(small / "v2.json", v2)
+        write_json(small / "validity.json", {"V0": v0["pass"], "V2": False, "gate": gate_before_training(v0["pass"], False)})
+        return stop("stopped:V2", f"navtest feature count {n_nav} != {expected_scenes}", 1)
+
+    # ----- preflight, then V2 (A0 PDMS on full navtest) -----
     if time.time() - t_start > args.session_seconds - args.reserve_seconds:
         return stop("stopped:session",
                     "session budget exhausted before V2; do not silently restart", 1)
@@ -472,8 +712,16 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         return 0
 
     # ----- Train A1–A5 (not A6, not A0) -----
-    train_data = load_shards(str(Path(args.train_features) / "train_*.npz"))
-    val_data = load_shards(str(Path(args.train_features) / "val_*.npz"))
+    try:
+        train_dir = resolve_feature_dir(args.train_features, train_slug, "train")
+        log(f"train feature dir={train_dir}")
+        man = verify_shard_manifest(train_dir, TRAIN_FEATURE_GLOBS)
+        if man:
+            log(f"train shard manifest checked {man['n_shards']} shards from {man['manifest']}")
+        train_data = load_shards(str(train_dir / "train_*.npz"))
+        val_data = load_shards(str(train_dir / "val_*.npz"))
+    except (FileNotFoundError, ValueError) as e:
+        return stop("stopped:features_missing", f"train features: {e}", 1)
     log(f"train scenes={len(train_data['status'])} val scenes={len(val_data['status'])}")
 
     # Adapter parameter count from an untrained A2, used to pick A1 LoRA rank.
@@ -491,11 +739,14 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         base = TrainConfig(arm=arm, seed=0, epochs=args.epochs, batch_size=args.batch_size,
                            device=device, amp_bf16=device.startswith("cuda"))
         lr_rep = select_lr(core, train_data, val_data, base, lrs=LRS, adapter_params=adapter_params)
-        write_json(small / f"lr_{arm}.json", {
-            "best_lr": lr_rep["best_lr"],
-            "val_l1_by_lr": {str(k): v for k, v in lr_rep["val_l1_by_lr"].items()},
-        })
         best_lr = lr_rep["best_lr"]
+        best_g = float(lr_rep.get("best_gate_lr_mult", 1.0))
+        write_json(small / f"lr_{arm}.json", {
+            "best_lr": best_lr,
+            "best_gate_lr_mult": best_g,
+            "val_l1_by_lr": {str(k): v for k, v in lr_rep["val_l1_by_lr"].items()},
+            "val_l1_by_hparams": lr_rep.get("val_l1_by_hparams"),
+        })
         histories[arm] = {}
         cfgs[arm] = {}
         models[arm] = {}
@@ -503,8 +754,8 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
             if time.time() - t_start > args.session_seconds - args.reserve_seconds:
                 return stop("stopped:session",
                             f"session budget exhausted during {arm} seed {seed}; stop and report, do not silently restart", 1)
-            cfg = TrainConfig(arm=arm, seed=seed, lr=best_lr, epochs=args.epochs,
-                              batch_size=args.batch_size, device=device,
+            cfg = TrainConfig(arm=arm, seed=seed, lr=best_lr, gate_lr_mult=best_g,
+                              epochs=args.epochs, batch_size=args.batch_size, device=device,
                               amp_bf16=device.startswith("cuda"))
             result = train(core, train_data, val_data, cfg, adapter_params=adapter_params)
             histories[arm][seed] = result["history"]
@@ -566,6 +817,12 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
                     return stop("stopped:label_counts",
                                 f"relabelled navtest counts {got} do not match {counts_path.name}: {mismatches}", 1)
     decision = decide(scores, np.asarray(labels), validity={"V0": True, "V2": True})
+    analysis = attach_analysis(scores, np.asarray(labels), navtest, train_data, decision)
+    decision = analysis["decision"]
+    write_label_outputs(small, analysis)
+    write_json(small / "predicted_effects.json", decision["predicted_effects"])
+    write_json(small / "bootstrap_G.json", decision["bootstrap_G"])
+    write_json(small / "stratified.json", decision["stratified"])
     write_json(small / "metrics.json", {"metrics": metrics, "decision": decision,
                                         "v0": v0, "v2": v2})
     write_json(small / "decision.json", decision)
@@ -609,7 +866,10 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
 
 
 def main(argv=None) -> int:
-    return run(parse_args(argv))
+    args = parse_args(argv)
+    cap = resolve_stream_limit_bytes(getattr(args, "stream_limit_gb", None),
+                                     getattr(args, "stream_limit_bytes", None))
+    return run(args, stream_hook=make_job3_stream_hook(cap))
 
 
 if __name__ == "__main__":

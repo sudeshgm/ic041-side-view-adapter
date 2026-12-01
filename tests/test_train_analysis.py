@@ -132,3 +132,37 @@ def test_nearest_train_distance():
     te = np.array([[3.0, 4.0], [100.0, 12.0], [1.0, 1.0]]); tem = ["a", "a", "c"]
     d = A.nearest_train_distance(te, tem, tr, tm)
     assert d[0] == pytest.approx(5.0) and d[1] == pytest.approx(12.0) and np.isinf(d[2])
+
+
+
+def test_select_lr_grids_gate_multiplier_for_a2_a3_a4_only(monkeypatch):
+    """Frozen PREREG §2: g_lr ∈ {1, 10} is a multiplier on the base LR, on the gate of A2/A3/A4 only."""
+    from dataclasses import asdict
+    from ic041.train import GATE_LR_ARMS, GATE_LR_MULTS, TrainConfig, select_lr
+
+    seen = []
+
+    def fake_train(core, train_data, val_data, cfg, adapter_params=None):
+        seen.append((cfg.arm, cfg.lr, cfg.gate_lr_mult))
+        return {"history": [{"val_l1": float(cfg.lr) * 10.0 + float(cfg.gate_lr_mult)}],
+                "model": None, "n_trainable": 0, "best_epoch": 1, "cfg": asdict(cfg)}
+
+    monkeypatch.setattr("ic041.train.train", fake_train)
+    lrs = (3e-4, 1e-3, 3e-3)
+    for arm in GATE_LR_ARMS:
+        seen.clear()
+        r = select_lr(None, {}, {}, TrainConfig(arm=arm, seed=0, epochs=1), lrs=lrs)
+        assert len(seen) == 6
+        assert {(lr, g) for _arm, lr, g in seen} == {(lr, g) for lr in lrs for g in GATE_LR_MULTS}
+        # val_l1 = 10*lr + g is smallest at lr=3e-4, g=1
+        assert r["best_lr"] == 3e-4
+        assert r["best_gate_lr_mult"] == 1.0
+        assert len(r["val_l1_by_hparams"]) == 6
+
+    for arm in ("A1", "A1b", "A5"):
+        seen.clear()
+        r = select_lr(None, {}, {}, TrainConfig(arm=arm, seed=0, epochs=1), lrs=lrs)
+        assert len(seen) == 3
+        assert all(g == 1.0 for _arm, lr, g in seen)
+        assert r["best_gate_lr_mult"] == 1.0
+        assert len(r["val_l1_by_hparams"]) == 3

@@ -81,3 +81,61 @@ def test_range_stream_returns_prefix(tmp_path):
         s = N.CurlStream(S.url + "/a.bin", 1000)
         got = s.read(1000); s.finish()
     assert got == data[:1000]
+
+
+def test_download_verified_http11_retries_and_bills_failed_bytes(tmp_path, monkeypatch):
+    dest = tmp_path / "a.bin"
+    data = b"hello-verified-body"
+    digest = hashlib.sha256(data).hexdigest()
+    calls = []
+
+    def fake_curl(url, dest_path, retry=0, retry_delay=0):
+        dest_path = Path(dest_path)
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        n = len(calls)
+        cmd = N.curl_args(retry=0, retry_delay=0) + ["-o", str(dest_path), url]
+        if n == 0:
+            dest_path.write_bytes(b"partial")
+            info = {"returncode": 92, "bytes": dest_path.stat().st_size, "sha256": "00" * 32,
+                    "stderr": "curl exit 92", "cmd": cmd}
+        else:
+            dest_path.write_bytes(data)
+            info = {"returncode": 0, "bytes": len(data), "sha256": digest, "stderr": "", "cmd": cmd}
+        calls.append(info)
+        return info
+
+    monkeypatch.setattr(N, "_curl_download", fake_curl)
+    info = N.download_verified(
+        "https://example.test/a.bin", dest, expected_size=len(data), expected_sha256=digest,
+        already_streamed=0, cap=10_000, max_attempts=3,
+    )
+    assert info["verified"] and info["attempts"] == 2
+    assert info["bytes"] == calls[0]["bytes"] + calls[1]["bytes"]
+    assert dest.read_bytes() == data
+    assert "--http1.1" in info["cmd"]
+    assert info["cmd"][0] == "curl"
+
+
+def test_download_verified_stops_if_retry_would_exceed_cap(tmp_path, monkeypatch):
+    dest = tmp_path / "metric_cache.tar"
+    billed_once = 3_182_510_080
+    maps = 970_997_691
+    cap = 6_410_358_417
+
+    def fake_curl(url, dest_path, retry=0, retry_delay=0):
+        dest_path = Path(dest_path)
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        dest_path.write_bytes(b"partial")
+        return {"returncode": 92, "bytes": billed_once, "sha256": "00" * 32,
+                "stderr": "fail", "cmd": ["curl", "--http1.1"]}
+
+    monkeypatch.setattr(N, "_curl_download", fake_curl)
+    with pytest.raises(N.StreamLimitExceeded) as e:
+        N.download_verified(
+            "https://example.test/metric_cache.tar", dest, expected_size=billed_once,
+            expected_sha256="11" * 32, already_streamed=0, cap=cap,
+            reserved_after=maps, max_attempts=3,
+        )
+    # First attempt bills a full failed copy; a retry plus the maps would overflow 6,410,358,417.
+    assert e.value.billed == billed_once
+    assert billed_once + billed_once + maps > cap

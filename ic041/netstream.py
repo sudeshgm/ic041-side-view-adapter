@@ -120,3 +120,108 @@ def verify(info: Dict, head: Dict, truncated: bool, curl_error: Optional[str] = 
             "expected_sha256": head.get("sha256"), "sha256": info["sha256"], "sha256_ok": sha_ok,
             "returncode": info.get("returncode"), "curl_error": curl_error, "tar_truncated": bool(truncated),
             "verified": bool(curl_error is None and size_ok and sha_ok is not False and not truncated)}
+
+
+class StreamLimitExceeded(CurlError):
+    """A further attempt would bill past the job stream cap; retried bytes so far are in ``billed``."""
+
+    def __init__(self, msg: str, billed: int, info: Optional[Dict] = None):
+        super().__init__(msg, info)
+        self.billed = int(billed)
+
+
+def _curl_download(url: str, dest, retry: int = 0, retry_delay: int = 0) -> Dict:
+    """Write ``url`` to ``dest`` with HTTP/1.1 curl (``--retry`` left to the caller; Job 3 uses 0)."""
+    dest = dest if hasattr(dest, "write_bytes") else __import__("pathlib").Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        dest.unlink()
+    cmd = curl_args(retry=retry, retry_delay=retry_delay) + ["-o", str(dest), url]
+    r = subprocess.run(cmd, capture_output=True)
+    nbytes = dest.stat().st_size if dest.is_file() else 0
+    digest = None
+    if dest.is_file():
+        h = hashlib.sha256()
+        with open(dest, "rb") as f:
+            while True:
+                b = f.read(1 << 20)
+                if not b:
+                    break
+                h.update(b)
+        digest = h.hexdigest()
+    return {
+        "returncode": r.returncode,
+        "bytes": nbytes,
+        "sha256": digest,
+        "stderr": (r.stderr or b"").decode(errors="replace")[-500:],
+        "cmd": cmd,
+    }
+
+
+def download_verified(
+    url: str,
+    dest,
+    expected_size: Optional[int] = None,
+    expected_sha256: Optional[str] = None,
+    already_streamed: int = 0,
+    cap: Optional[int] = None,
+    reserved_after: int = 0,
+    max_attempts: int = 3,
+) -> Dict:
+    """Download one asset with the verified curl path.
+
+    HTTP/1.1, curl exit 0, byte count equal to ``expected_size`` when it is set, SHA-256 equal to
+    ``expected_sha256`` when pinned (otherwise the digest is recorded, not compared). At most
+    ``max_attempts`` tries; every attempt's bytes are billed. A try is not started if
+    ``already_streamed + billed + expected_size + reserved_after`` would exceed ``cap``.
+    """
+    from pathlib import Path as _Path
+
+    dest = _Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    billed = 0
+    attempts: List[Dict] = []
+    last: Optional[Dict] = None
+    need = (0 if expected_size is None else int(expected_size)) + int(reserved_after or 0)
+    for attempt in range(1, int(max_attempts) + 1):
+        if cap is not None and already_streamed + billed + need > cap:
+            raise StreamLimitExceeded(
+                f"a further attempt of {dest.name} would bill {need} B more "
+                f"(already streamed {already_streamed + billed} B) and exceed the {cap} byte cap",
+                billed,
+                {"bytes": billed, "attempts": attempts, "reason": "stream_limit"},
+            )
+        part = dest.with_name(dest.name + f".part{attempt}")
+        info = _curl_download(url, part, retry=0, retry_delay=0)
+        billed += int(info["bytes"])
+        rec = dict(info)
+        rec["attempt"] = attempt
+        attempts.append(rec)
+        last = info
+        curl_error = None if info["returncode"] == 0 else (info.get("stderr") or f"curl exit {info['returncode']}")
+        if expected_size is None:
+            size_ok = info["returncode"] == 0
+            sha_ok = None if expected_sha256 is None else (info["sha256"] == expected_sha256)
+            verified = bool(curl_error is None and size_ok and sha_ok is not False)
+        else:
+            v = verify(info, {"size": expected_size, "sha256": expected_sha256}, False, curl_error)
+            verified = bool(v["verified"])
+        if verified:
+            if dest.exists():
+                dest.unlink()
+            part.replace(dest)
+            return {
+                "bytes": billed,
+                "sha256": info["sha256"],
+                "attempts": attempt,
+                "verified": True,
+                "size": info["bytes"],
+                "cmd": info.get("cmd"),
+            }
+        if part.exists():
+            part.unlink()
+    raise CurlError(
+        f"download of {url} failed after {max_attempts} attempts "
+        f"(last exit {None if last is None else last.get('returncode')})",
+        {"bytes": billed, "attempts": attempts, "sha256": None if last is None else last.get("sha256")},
+    )

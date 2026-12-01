@@ -15,7 +15,10 @@ from tools.plan_navtest import (
 from tools.run_job3 import (
     JOB3_STREAM_LIMIT_BYTES as RUN_CAP, TRAIN_ARMS, SEEDS, METRIC_CACHE_SHA256,
     METRIC_CACHE_BYTES as RUN_CACHE_BYTES, MAPS_BYTES as RUN_MAPS_BYTES,
-    gate_before_training, parse_args, resolve_stream_limit_bytes, run, stream_allows,
+    PREREG_S7_READING_RULE, PREREG_S7_VERDICT_CLAUSE,
+    attach_analysis, gate_before_training, main,
+    make_job3_stream_hook, parse_args, resolve_feature_dir, resolve_stream_limit_bytes,
+    run, stream_allows,
 )
 
 
@@ -252,3 +255,143 @@ def test_production_requires_assert_head_equal_to_checkout_and_kernel_slugs(tmp_
     assert rc == 1
     status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
     assert status["final"] == "stopped:kernel_slug"
+
+
+
+def test_main_wires_verified_curl_stream_hook(monkeypatch, tmp_path):
+    seen = {}
+
+    def fake_run(args, **kw):
+        seen["hook"] = kw.get("stream_hook")
+        seen["args"] = args
+        return 0
+
+    monkeypatch.setattr("tools.run_job3.run", fake_run)
+    nav = _write_shards(tmp_path / "nav", 8, "pass01_")
+    tr = tmp_path / "train"
+    _write_shards(tr, 4, "train_", seed=1)
+    _write_shards(tr, 4, "val_", seed=2)
+    ckpt = tmp_path / "dummy.ckpt"
+    ckpt.write_bytes(b"x")
+    rc = main([
+        "--work", str(tmp_path / "work"),
+        "--scratch", str(tmp_path / "scratch"),
+        "--navtest-features", str(nav),
+        "--train-features", str(tr),
+        "--checkpoint-path", str(ckpt),
+        "--allow-cpu",
+        "--ic041-dir", str(REPO),
+        # production path: no --skip-stream
+    ])
+    assert rc == 0
+    hook = seen["hook"]
+    assert hook is not None
+    assert getattr(hook, "job3_verified", False) is True
+    assert hook.max_attempts == 3
+    assert hook.cap == RUN_CAP
+    # The hook is the netstream verified-curl path (mock curl).
+    from ic041 import netstream as N
+    dest = tmp_path / "maps.zip"
+    body = b"maps-bytes"
+    digest = __import__("hashlib").sha256(body).hexdigest()
+
+    def fake_curl(url, dest_path, retry=0, retry_delay=0):
+        dest_path = Path(dest_path)
+        dest_path.write_bytes(body)
+        return {"returncode": 0, "bytes": len(body), "sha256": digest, "stderr": "",
+                "cmd": N.curl_args(0, 0) + ["-o", str(dest_path), url]}
+
+    monkeypatch.setattr(N, "_curl_download", fake_curl)
+    billed = hook("https://example.test/maps.zip", dest, len(body), None, already_streamed=0, reserved_after=0)
+    assert billed == len(body)
+    assert dest.read_bytes() == body
+    assert "--http1.1" in N.curl_args(0, 0)
+
+
+def test_v0_runs_before_navtest_scene_count_stop(tmp_path):
+    """Wrong navtest count must not skip V0; it stops as V2 after V0 has run."""
+    args = _args(tmp_path, n=16)
+    rc = run(args, core=_core(), check_ckpt=False, expected_scenes=32, n_v0=8)
+    assert rc == 1
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:V2"
+    assert "V0" in status["phases_done"]
+    v0 = json.loads((tmp_path / "work" / "small" / "v0.json").read_text())
+    assert v0["pass"] is True
+    v2 = json.loads((tmp_path / "work" / "small" / "v2.json").read_text())
+    assert v2["pass"] is False
+
+
+def test_resolve_feature_dir_accepts_both_kaggle_mount_forms(tmp_path):
+    notebooks = tmp_path / "notebooks" / "hiddenslave" / "ic041-job2-extract-v5" / "private"
+    short = tmp_path / "ic041-job2-extract-v5" / "private"
+    _write_shards(notebooks, 4, "pass01_")
+    _write_shards(short, 4, "pass01_")
+    prefixes = (str(tmp_path / "notebooks"), str(tmp_path))
+    d1 = resolve_feature_dir(None, "hiddenslave/ic041-job2-extract-v5", "navtest", input_prefixes=prefixes)
+    assert d1 == notebooks
+    # name-only mount /kaggle/input/<slug>
+    d2 = resolve_feature_dir(None, "hiddenslave/ic041-job2-extract-v5", "navtest",
+                             input_prefixes=(str(tmp_path),))
+    # first candidate under this prefix with the full slug is tmp/hiddenslave/ic041-job2-extract-v5
+    # which does not exist; name-only tmp/ic041-job2-extract-v5/private does.
+    assert d2 == short
+    train_root = tmp_path / "notebooks" / "hiddenslave" / "ic041-job1-extract" / "private"
+    _write_shards(train_root, 4, "train_", seed=1)
+    _write_shards(train_root, 2, "val_", seed=2)
+    d3 = resolve_feature_dir(str(tmp_path / "notebooks" / "hiddenslave" / "ic041-job1-extract"),
+                             "hiddenslave/ic041-job1-extract", "train", input_prefixes=prefixes)
+    assert d3 == train_root
+    try:
+        resolve_feature_dir(None, "no-such/kernel", "navtest", input_prefixes=prefixes)
+        raise AssertionError("expected FileNotFoundError")
+    except FileNotFoundError as e:
+        assert "not found" in str(e).lower() or "Tried:" in str(e)
+
+
+def test_attach_analysis_writes_bootstrap_strata_effects_and_reading_rule():
+    from tests.test_train_analysis import make_scores
+    from ic041.analysis import decide
+
+    n = 600
+    scores, labels = make_scores(n=n, gain_a2=2.0, a4_gain=0.0, a1_gain=0.0, noise=0.05)
+    # Put the A2 gain only on even (near) rows so overall subset gain can pass 2×SD
+    # while the far stratum does not.
+    rng = np.random.default_rng(0)
+    near = np.arange(n) % 2 == 0
+    # Rebuild A2 so far scenes match A1 (no gain).
+    for s in scores["A2"]:
+        base_a1 = scores["A1"][s]
+        scores["A2"][s] = np.where(near, scores["A2"][s], base_a1)
+    navtest = {
+        "ego_pose": np.stack([np.where(near, 0.0, 25.0), np.zeros(n), np.zeros(n)], axis=1),
+        "map_location": np.array(["us-ma-boston"] * n),
+        "token": np.array([f"t{i:04d}" for i in range(n)]),
+    }
+    train_data = {
+        "ego_pose": np.array([[0.0, 0.0, 0.0]], dtype=np.float32),
+        "map_location": np.array(["us-ma-boston"]),
+    }
+    decision = decide(scores, labels, validity={"V0": True, "V2": True})
+    out = attach_analysis(scores, labels, navtest, train_data, decision)
+    d = out["decision"]
+    assert d["bootstrap_G"]["n_boot"] == 10_000
+    assert d["bootstrap_G"]["ci95"][0] <= d["bootstrap_G"]["G_point"] <= d["bootstrap_G"]["ci95"][1]
+    assert d["stratified"]["near"]["n"] > 0 and d["stratified"]["far"]["n"] > 0
+    assert "P2_subset_A2_minus_best_in_[0.3,2.5]" in d["predicted_effects"]
+    assert d["reading_rule"] == PREREG_S7_READING_RULE
+    assert d["reading_rule_applies"] is True
+    assert PREREG_S7_VERDICT_CLAUSE in d["verdict_text"]
+    assert PREREG_S7_READING_RULE in d["verdict_text"]
+    assert len(out["label_rows"]) == n
+    assert set(out["label_rows"][0]) == {"token", "label", "map_location", "dist_m", "stratum"}
+    counts = out["label_counts"]
+    assert set(counts) >= {"TURN", "LCM", "OTHER", "primary_subset", "near", "far", "held_out_map", "n_scenes"}
+    assert all(isinstance(counts[k], int) for k in ("TURN", "LCM", "OTHER", "near", "far", "n_scenes"))
+    assert out["label_counts"]["n_scenes"] == n
+
+
+def test_prereg_s7_sentence_is_verbatim():
+    prereg = (REPO / "PREREG.md").read_text()
+    assert PREREG_S7_READING_RULE in prereg
+    assert PREREG_S7_VERDICT_CLAUSE in PREREG_S7_READING_RULE
