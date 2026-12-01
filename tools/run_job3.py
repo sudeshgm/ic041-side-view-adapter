@@ -34,6 +34,10 @@ from ic041.validity import (
     V2_N_SCENES, V2_PUBLISHED_PDMS, V2_TOLERANCE,
     run_v0, run_v2, v2_report,
 )
+from ic041.pdm_score import (
+    PREFLIGHT_N, PDMScoreError, load_maps_pin_from_repo, make_official_scorer,
+    preflight_official_scorer, resolve_maps_root, rewrite_metric_cache_metadata,
+)
 
 # Byte constants (exact integers, not int(round(gb * 1e9))).
 METRIC_CACHE_BYTES = 3_182_510_080
@@ -49,7 +53,9 @@ JOB3_PLANNED_STREAM_BYTES = SCORING_ASSETS_BYTES
 JOB3_STREAM_LIMIT_BYTES = 6_410_358_417  # planned scoring + remaining under 304 GB
 JOB3_STREAM_LIMIT_GB = JOB3_STREAM_LIMIT_BYTES / 1e9  # 6.410358417; display only
 CKPT_SHA256 = "982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237"
-# Filled after the landing commit of this spec is pushed. The notebook asserts it.
+# The notebook requires --assert-head equal to the final pushed cpu-agent tip
+# (git rev-parse HEAD on the checkout used for the run). This constant is left
+# empty so it cannot silently pin an ancestor; the flag is the pin.
 JOB3_HEAD = ""
 
 TRAIN_ARMS = ("A1", "A1b", "A2", "A3", "A4", "A5")  # A6 excluded; A0 is not trained
@@ -143,6 +149,31 @@ def default_scorer_unavailable(*_a, **_k):
     )
 
 
+
+def find_metric_cache_root(extract_dir: Path) -> Path:
+    extract_dir = Path(extract_dir)
+    for cand in (extract_dir / "metric_cache", extract_dir):
+        if (cand / "metadata").is_dir():
+            return cand
+    raise FileNotFoundError(f"extracted metric cache metadata/ not found under {extract_dir}")
+
+
+def extract_metric_cache_tar(tarball: Path, dest: Path) -> Path:
+    import tarfile
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(tarball) as tf:
+        tf.extractall(dest)
+    return find_metric_cache_root(dest)
+
+
+def extract_maps_zip(zip_path: Path, dest: Path) -> Path:
+    import zipfile
+    dest.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_path) as zf:
+        zf.extractall(dest)
+    return resolve_maps_root(dest)
+
+
 def parse_args(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", required=True)
@@ -164,7 +195,15 @@ def parse_args(argv=None):
     ap.add_argument("--epochs", type=int, default=DEFAULT_EPOCHS)
     ap.add_argument("--batch-size", type=int, default=DEFAULT_BATCH)
     ap.add_argument("--assert-head", default=None,
-                    help="require git -C the ic041 checkout to equal this commit")
+                    help="must equal the final pushed cpu-agent commit (git rev-parse HEAD)")
+    ap.add_argument("--navtest-kernel-slug", default=None,
+                    help="Kaggle kernel slug of the v5 extraction output (filled by the operator; logged in run_meta)")
+    ap.add_argument("--train-kernel-slug", default=None,
+                    help="Kaggle kernel slug of the job 1 extraction output (filled by the operator; logged in run_meta)")
+    ap.add_argument("--maps-sha256", default=None,
+                    help="optional pinned SHA-256 of nuplan-maps-v1.1.zip; overrides a manifest pin if set")
+    ap.add_argument("--metric-cache-dir", default=None, help="extracted metric_cache root, if already unpacked")
+    ap.add_argument("--maps-dir", default=None, help="extracted NUPLAN_MAPS_ROOT, if already unpacked")
     ap.add_argument("--ic041-dir", default=None)
     ap.add_argument("--skip-stream", action="store_true",
                     help="testing only: do not download scoring assets")
@@ -191,6 +230,12 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
     cap = resolve_stream_limit_bytes(getattr(args, "stream_limit_gb", None),
                                      getattr(args, "stream_limit_bytes", None))
     streamed = 0
+    official = False
+    navtest_slug = None
+    train_slug = None
+    want = None
+    cache_root = None
+    maps_root = None
     status = {"final": "running", "phases_done": [], "streamed_bytes": 0, "extraction_stop": None}
 
     def flush(final=None, stop=None):
@@ -229,11 +274,34 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         head = None
         log(f"git rev-parse failed: {e}")
     want = args.assert_head or JOB3_HEAD
+    if not args.allow_cpu:
+        if not want:
+            return stop("stopped:head_pin",
+                        "--assert-head must be passed and must equal the final pushed cpu-agent commit "
+                        f"(git rev-parse HEAD is {head})", 1)
     if want:
         if head != want:
             return stop("stopped:head_mismatch",
                         f"ic041 HEAD {head} does not match asserted {want}", 1)
-    log(f"ic041 HEAD={head} stream_cap={cap}")
+    navtest_slug = getattr(args, "navtest_kernel_slug", None)
+    train_slug = getattr(args, "train_kernel_slug", None)
+    if not args.allow_cpu and (not navtest_slug or not train_slug):
+        return stop("stopped:kernel_slug",
+                    "--navtest-kernel-slug and --train-kernel-slug must be filled in "
+                    "(Kaggle kernel slugs of the v5 and job 1 extraction outputs) and are written to run_meta", 1)
+    log(f"ic041 HEAD={head} asserted={want} stream_cap={cap}")
+    log(f"inputs navtest_kernel_slug={navtest_slug} train_kernel_slug={train_slug}")
+    write_json(small / "run_meta.json", {
+        "git": {"ic041_repo": head, "asserted_head": want or None},
+        "inputs": {
+            "navtest_kernel_slug": navtest_slug,
+            "train_kernel_slug": train_slug,
+            "navtest_features": str(args.navtest_features),
+            "train_features": str(args.train_features),
+            "checkpoint_path": str(args.checkpoint_path),
+        },
+        "stream_limit_bytes": cap,
+    })
 
     ckpt = Path(args.checkpoint_path)
     ckpt_hash = None
@@ -280,17 +348,34 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
             if streamed > cap:
                 return stop("stopped:stream_limit",
                             f"streaming {name} brought the total to {streamed} B, over the {cap} byte cap", 1)
-            if dest.is_file() and sha:
+            if dest.is_file():
                 got = sha256_file(dest)
-                if got != sha:
-                    return stop("stopped:asset_hash", f"{name} SHA-256 {got} != {sha}", 1)
+                if name.startswith("nuplan-maps"):
+                    (small / "maps_sha256.txt").write_text(f"{got}  {name}\n")
+                    pin = args.maps_sha256 or load_maps_pin_from_repo(REPO)
+                    log(f"maps sha256={got} pin={pin}")
+                    if pin and got != pin:
+                        return stop("stopped:maps_hash",
+                                    f"{name} SHA-256 {got} != pinned {pin}", 1)
+                elif sha:
+                    if got != sha:
+                        return stop("stopped:asset_hash", f"{name} SHA-256 {got} != {sha}", 1)
             asset_paths[name] = str(dest)
             log(f"streamed {name} billed_total={streamed}")
             flush()
+        # Unpack so the official loader and NUPLAN_MAPS_ROOT match the eval scripts.
+        cache_root = Path(args.metric_cache_dir) if args.metric_cache_dir else extract_metric_cache_tar(
+            Path(asset_paths["metric_cache.tar"]), scratch / "metric_cache_extract")
+        rewrite_metric_cache_metadata(cache_root)
+        maps_root = Path(args.maps_dir) if args.maps_dir else extract_maps_zip(
+            Path(asset_paths["nuplan-maps-v1.1.zip"]), scratch / "maps_extract")
+        log(f"extracted metric_cache={cache_root} maps_root={maps_root}")
         status["phases_done"].append("scoring_assets")
         flush()
     else:
         log("skip-stream set (tests only); scoring assets were not downloaded")
+        cache_root = Path(args.metric_cache_dir) if args.metric_cache_dir else None
+        maps_root = Path(args.maps_dir) if args.maps_dir else None
 
     if time.time() - t_start > args.session_seconds - args.reserve_seconds:
         return stop("stopped:session",
@@ -332,8 +417,37 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
     a0_model, _ = build_model(core, cfg0)
     a0_model.to(device)
     traj_a0 = predict(a0_model, navtest, cfg0)
+    tokens = [str(x) for x in np.asarray(navtest["token"]).tolist()]
+    official = False
     if scorer is None:
-        scorer = default_scorer_unavailable
+        if cache_root is None or maps_root is None or not args.drivejepa_dir:
+            return stop("stopped:scorer_paths",
+                        "official PDM scoring needs the extracted metric cache, the maps root, "
+                        "and --drivejepa-dir (navsim_v1); a stand-in is not used on the Job 3 host", 1)
+        try:
+            scorer = make_official_scorer(
+                tokens, cache_root=cache_root, maps_root=maps_root,
+                drivejepa_dir=Path(args.drivejepa_dir), expected_scenes=expected_scenes,
+            )
+            official = True
+        except PDMScoreError as e:
+            return stop("stopped:scorer_import", f"official PDM scorer could not be built: {e}", 1)
+        try:
+            pre = preflight_official_scorer(
+                traj_a0, tokens, cache_root=cache_root, maps_root=maps_root,
+                drivejepa_dir=Path(args.drivejepa_dir), n=min(PREFLIGHT_N, expected_scenes),
+            )
+            write_json(small / "scorer_preflight.json", {
+                "n_scenes": pre["n_scenes"], "overall_pdms": pre["overall_pdms"],
+                "tokens": pre.get("tokens"),
+            })
+            log(f"scorer preflight pass n={pre['n_scenes']} pdms={pre['overall_pdms']}")
+            status["phases_done"].append("scorer_preflight")
+            flush()
+        except PDMScoreError as e:
+            write_json(small / "scorer_preflight.json", {"pass": False, "reason": str(e)})
+            return stop("stopped:scorer_preflight",
+                        f"official PDM preflight failed before V2: {e}", 1)
     try:
         v2 = run_v2(traj_a0, scorer, expected_scenes=expected_scenes)
     except Exception as e:
@@ -462,6 +576,13 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
     status["phases_done"].append("decide")
     meta = {
         "git": {"ic041_repo": head, "asserted_head": want or None},
+        "inputs": {
+            "navtest_kernel_slug": navtest_slug,
+            "train_kernel_slug": train_slug,
+            "navtest_features": str(args.navtest_features),
+            "train_features": str(args.train_features),
+            "checkpoint_path": str(args.checkpoint_path),
+        },
         "streamed_bytes": streamed,
         "stream_limit_bytes": cap,
         "job2_v5_stream_bytes": JOB2_V5_STREAM_BYTES,
@@ -470,6 +591,10 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         "study_cap_bytes": STUDY_CAP_BYTES,
         "checkpoint_sha256": ckpt_hash,
         "metric_cache_sha256": METRIC_CACHE_SHA256,
+        "maps_sha256": (small / "maps_sha256.txt").read_text().split()[0] if (small / "maps_sha256.txt").is_file() else None,
+        "official_pdm_scorer": official,
+        "drivejepa_dir": str(args.drivejepa_dir) if args.drivejepa_dir else None,
+        "navsim_dir": str(args.navsim_dir) if args.navsim_dir else None,
         "arms": list(TRAIN_ARMS),
         "seeds": {a: list(SEEDS[a]) for a in SEEDS},
         "a6_run": False,

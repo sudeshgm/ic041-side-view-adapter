@@ -8,12 +8,12 @@
 
 ## Inputs (attached, not re-streamed, except scoring assets)
 
-1. **Navtest cached features** from **the v5 extraction kernel output** (Job 2 v5, evidence `evidence/job2_v5/`, status `final=complete`, 12,146 scenes, 13 shards `pass01_00.npz` … `pass01_12.npz` whose SHA-256 values are in `evidence/job2_v5/SHA256SUMS.txt`). Attach that kernel's output as a notebook source. The v5 small-output tarball and `run_meta.json` do not record a Kaggle kernel slug, so this spec does not name one; use the output of the run that produced tarball SHA-256 `dfa1812a0b2a4c3bfc6ec37af8a57e754b6b35a2eae2bd1f93837c10eaedc278`. Per-scene features stay private.
-2. **Training and validation cached features** from **the job 1 extraction kernel output** (Job 1 run 3, evidence `evidence/job1_v3/`: 16,293 training scenes, 2,000 validation scenes; shard SHA-256 values in `evidence/job1_v3/SHA256SUMS.txt`). Attach that output as a notebook source. Do not re-stream the 29 training archives.
+1. **Navtest cached features** from **the v5 extraction kernel output** (Job 2 v5, evidence `evidence/job2_v5/`, status `final=complete`, 12,146 scenes, 13 shards `pass01_00.npz` … `pass01_12.npz` whose SHA-256 values are in `evidence/job2_v5/SHA256SUMS.txt`). Attach that kernel's output as a notebook source. The v5 tarball SHA-256 is `dfa1812a0b2a4c3bfc6ec37af8a57e754b6b35a2eae2bd1f93837c10eaedc278`. The Kaggle kernel slug is **not named in this spec**; the operator fills `--navtest-kernel-slug` (for example `owner/kernel-name`). The job requires that field on the host and writes it to `run_meta.json`. Per-scene features stay private.
+2. **Training and validation cached features** from **the job 1 extraction kernel output** (Job 1 run 3, evidence `evidence/job1_v3/`: 16,293 training scenes, 2,000 validation scenes; shard SHA-256 values in `evidence/job1_v3/SHA256SUMS.txt`). Attach that output as a notebook source. The operator fills `--train-kernel-slug`; the job requires it on the host and writes it to `run_meta.json`. Do not re-stream the 29 training archives.
 3. **Released checkpoint**, attached from the same private input used by Job 2 v5, typically `/kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt`. 3,720,285,081 B, SHA-256 `982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237`. Hashed before any check. Not streamed. On mismatch: `stopped:ckpt_hash`.
 4. **Scoring assets, streamed under the cap below** (already reserved in the 304 GB study identity; not counted a second time when the first successful stream completes):
    - `metric_cache.tar` from `https://huggingface.co/datasets/LinhanWang/Drive-JEPA/resolve/main/metric_cache.tar`, **3,182,510,080 B**, SHA-256 `9107c2ce88e62e75c2e5cbdcf5d8417a6ebb4acdc4ff1c4caa850a27239d88d5`.
-   - nuPlan maps v1.1 from `https://motional-nuplan.s3-ap-northeast-1.amazonaws.com/public/nuplan-v1.1/nuplan-maps-v1.1.zip`, **970,997,691 B**. Size is pinned; SHA-256 is recorded after the download (no published hash was pinned in this repository at the time of writing).
+   - nuPlan maps v1.1 from `https://motional-nuplan.s3-ap-northeast-1.amazonaws.com/public/nuplan-v1.1/nuplan-maps-v1.1.zip`, **970,997,691 B**. Size is pinned. SHA-256 is computed at download and written to `maps_sha256.txt` and `run_meta.json`. If `CHECKSUMS.md` (or `--maps-sha256`) lists a 64-hex pin for `nuplan-maps-v1.1.zip`, the download must match it (`stopped:maps_hash` otherwise). This repository currently has no such pin. After unzip, follow Drive-JEPA `download_maps.sh`: the archive contains `nuplan-maps-v1.0`, which is renamed to `maps` and used as `NUPLAN_MAPS_ROOT`, with `NUPLAN_MAP_VERSION=nuplan-maps-v1.0`.
 5. **Pinned code:** this repository (HEAD pin below), Drive-JEPA `548bb8215e3aae18e162a0f12f1ba83b4d3eb57e`, NAVSIM `0a380a9063d7162ec93d0f51e9990ebac585f720`.
 
 ## Compute, study budget, stream cap
@@ -62,9 +62,11 @@ The same download checks as Jobs 1 and 2 apply: curl exit code 0, byte count equ
 
 - **V0 identity** (PREREG.md §8): A2 and A3 with *g* = 0 reproduce A0's trajectories (max abs difference < 1e-5 in fp32) on 256 random navtest scenes. Scenes are drawn without replacement after sorting tokens by SHA-256(token + "ic041"), with seed 0 (`ic041/validity.py`). The 256 tokens are recorded in `v0.json`.
 - **V1 cache fidelity** already passed in Job 2 v5 as C1 (64 scenes, max |x|,|y| difference 0.0053691864013671875 m, tolerance 0.01 m; `evidence/job2_v5/c1.json`). It is not re-run here and does not block this job.
-- **V2 reproduction** (PREREG.md §8): A0's PDMS on **full** navtest (12,146 scenes) is within 1.0 of the published 89.0 (Drive-JEPA, arXiv:2601.22032 v2, Tables 1 and 2, perception-free ViT-L). A subset or a different scene count is a failure, not a pass. Report overall PDMS and the NC, DAC, EP, TTC, C components. Official scoring uses the streamed metric cache, the maps, and the pinned Drive-JEPA / NAVSIM PDM path, returning per-scene PDMS of length 12,146.
+- **Official PDM scorer** (`ic041/pdm_score.py`). Wired to Drive-JEPA `548bb8215e3aae18e162a0f12f1ba83b4d3eb57e` `navsim_v1` — the same path as `navsim_v1/scripts/evaluation/eval_drive_jepa_perception_free.sh` (`PYTHONPATH` = `navsim_v1` first, then `navsim.evaluate.pdm_score.pdm_score`, `MetricCacheLoader`, `PDMSimulator`, `PDMScorer`). The standalone NAVSIM pin `0a380a9063d7162ec93d0f51e9990ebac585f720` remains the study's devkit pin but is not first on `sys.path` for v1 PDMS. Planner poses (N, 8, 3) in the ego frame become `navsim.common.dataclasses.Trajectory` with `TrajectorySampling(time_horizon=4, interval_length=0.5)` (8 poses). The simulator/scorer use the official proposal sampling (40 poses, 0.1 s) and `PDMScorerConfig` defaults, which match `default_scoring_parameters.yaml`. Metric-cache metadata CSV paths are rewritten to the local extract (Drive-JEPA README). `NUPLAN_MAPS_ROOT` and `NUPLAN_MAP_VERSION` are set as in `navsim_v1/scripts/env.sh`. Raw PDM `score` is in [0, 1] and is reported as PDMS on the pre-registered 0–100 scale (× 100). A missing or invalid token is a failure, not a skipped subset. There is no stand-in on the host; CPU tests inject one.
+- **Scorer preflight (before V2).** After V0 and A0 trajectories, the job imports the official scorer and scores 8 navtest scenes (first 8 in SHA-256(token + "ic041") order). Any import error, missing cache file, or invalid score stops with `stopped:scorer_preflight` or `stopped:scorer_import` before the full V2 run.
+- **V2 reproduction** (PREREG.md §8): A0's PDMS on **full** navtest (12,146 scenes) is within 1.0 of the published 89.0 (Drive-JEPA, arXiv:2601.22032 v2, Tables 1 and 2, perception-free ViT-L). A subset or a different scene count is a failure, not a pass. Report overall PDMS (0–100) and the NC, DAC, EP, TTC, C components. Per-scene PDMS has length 12,146.
 
-CPU-testable implementations and synthetic unit tests live in `ic041/validity.py`, `tests/test_validity_v0_v2.py` and `tests/test_job3_pipeline.py`. Those tests do not use real features or the scoring assets.
+CPU-testable implementations and synthetic unit tests live in `ic041/validity.py`, `ic041/pdm_score.py`, `tests/test_validity_v0_v2.py`, `tests/test_pdm_score_wiring.py` and `tests/test_job3_pipeline.py`. Those tests do not use real features or the scoring assets; official navsim imports are mocked.
 
 ## Training and decision rule (only after V0 and V2 pass)
 
@@ -89,7 +91,7 @@ Exactly as `PREREG.md` §4, §5, §6, §9, §10 and `ic041/train.py` / `ic041/an
 
 ## HEAD pin
 
-The notebook asserts `git -C ic041 rev-parse HEAD` equals **JOB3_HEAD**. The value is the cpu-agent commit that lands this spec and `tools/run_job3.py`; it is written into `tools/run_job3.py` (`JOB3_HEAD`) after that commit is pushed, and passed as `--assert-head`. A mismatch stops with `stopped:head_mismatch` before any stream or check. Until the pin string is filled, the orchestrator still records HEAD in `run_meta.json`.
+`--assert-head` is required on the Job 3 host and **must equal the final cpu-agent commit that is pushed with this job** (`git -C ic041 rev-parse HEAD` on that checkout, the 40-character tip hash). It is not an ancestor of that tip and is not a constant filled in an earlier commit. A missing flag stops with `stopped:head_pin`. A mismatch stops with `stopped:head_mismatch` before any stream or check. The value is also written to `run_meta.json`.
 
 ## Run command
 
@@ -100,19 +102,21 @@ python /kaggle/working/code/ic041/tools/run_job3.py \
   --navsim-dir /kaggle/working/code/navsim \
   --navtest-features /kaggle/input/<v5-extraction-kernel-output> \
   --train-features /kaggle/input/<job1-extraction-kernel-output> \
+  --navtest-kernel-slug <v5-kernel-slug> \
+  --train-kernel-slug <job1-kernel-slug> \
   --checkpoint-path /kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt \
   --stream-limit-bytes 6410358417 \
   --session-seconds 32400 \
   --scratch /tmp/ic041_scratch \
-  --assert-head <JOB3_HEAD>
+  --assert-head <FINAL_PUSHED_CPU_AGENT_TIP>
 ```
 
-`--navtest-features` and `--train-features` must point at the directories that contain the `*.npz` shards (adjust if the kernel output nests them). The official PDM scorer is wired on this host from the extracted metric cache, the maps, and the pinned Drive-JEPA / NAVSIM scoring path; it must return overall PDMS, components, `n_scenes = 12146`, and a per-scene PDMS vector of that length. The CPU tests inject a stand-in scorer and never stream the assets.
+`--navtest-features` and `--train-features` must point at the directories that contain the `*.npz` shards (adjust if the kernel output nests them). `--navtest-kernel-slug` and `--train-kernel-slug` are filled by the operator and logged in `run_meta.json`. `--assert-head` must be the final pushed cpu-agent tip (see above). The official PDM scorer is built on this host from the extracted metric cache, `NUPLAN_MAPS_ROOT`, and Drive-JEPA `navsim_v1` (`ic041/pdm_score.py`). CPU tests inject a stand-in scorer and never stream the assets.
 
 A planned stop (`stopped:V0`, `stopped:V2`, `stopped:stream_limit`, `stopped:session`, …) is not a notebook error: the cell does not fail on the orchestrator's non-zero exit code. Write `small_outputs.tar.gz` in every case.
 
 ## Small outputs (the only files that come back)
 
-`status.json` / `status.txt`, `run_meta.json`, `log.txt`, `ckpt_sha256.txt`, `v0.json`, `v2.json`, `validity.json`, `metrics.json`, `decision.json`, `scores_pdms.npz` (per-scene PDMS only, not features), `lr_*.json`, SHA-256 of those files. **No per-scene features, no raw images, no metric-cache extract, no maps.**
+`status.json` / `status.txt`, `run_meta.json`, `log.txt`, `ckpt_sha256.txt`, `maps_sha256.txt`, `scorer_preflight.json`, `v0.json`, `v2.json`, `validity.json`, `metrics.json`, `decision.json`, `scores_pdms.npz` (per-scene PDMS only, not features), `lr_*.json`, SHA-256 of those files. **No per-scene features, no raw images, no metric-cache extract, no maps.**
 
 The job **passes the gate phase** if V0 and V2 both pass. It **completes training** if `status.json` has `final=complete` and `decision.json` records a KILL, GO or INCONCLUSIVE verdict under the pre-registered rule (or INVALID if a validity check could not be kept). If V0 or V2 fails, stop; do not train; do not change the eval set; do not raise the stream cap; do not restart.

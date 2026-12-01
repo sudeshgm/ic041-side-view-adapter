@@ -210,3 +210,45 @@ def test_stream_cap_stops_before_an_asset_that_would_overflow(tmp_path):
     assert billed == []  # refused before the first asset
     assert "V0" not in status["phases_done"]
     assert "train_A1" not in status["phases_done"]
+
+
+def test_run_meta_records_operator_kernel_slugs(tmp_path):
+    args = _args(tmp_path, n=32)
+    args.navtest_kernel_slug = "owner/ic041-job2-extract-v5"
+    args.train_kernel_slug = "owner/ic041-job1-extract-v3"
+
+    def scorer(traj):
+        return {"overall_pdms": 89.0, "n_scenes": traj.shape[0],
+                "components": {"NC": 1.0, "DAC": 1.0, "EP": 0.8, "TTC": 1.0, "C": 1.0}}
+
+    rc = run(args, core=_core(), check_ckpt=False, expected_scenes=32, n_v0=8,
+             scorer=scorer, stop_after="V2")
+    assert rc == 0
+    meta = json.loads((tmp_path / "work" / "small" / "run_meta.json").read_text())
+    assert meta["inputs"]["navtest_kernel_slug"] == "owner/ic041-job2-extract-v5"
+    assert meta["inputs"]["train_kernel_slug"] == "owner/ic041-job1-extract-v3"
+
+
+def test_production_requires_assert_head_equal_to_checkout_and_kernel_slugs(tmp_path):
+    args = _args(tmp_path, n=32)
+    args.allow_cpu = False
+    args.assert_head = None
+    rc = run(args, core=_core(), check_ckpt=False, expected_scenes=32, n_v0=8)
+    assert rc == 1
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:head_pin"
+
+    import subprocess
+    head = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
+    args.assert_head = "deadbeef" * 5
+    # 40 hex-ish dummy; mismatch
+    rc = run(args, core=_core(), check_ckpt=False, expected_scenes=32, n_v0=8)
+    assert rc == 1
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:head_mismatch"
+
+    args.assert_head = head
+    rc = run(args, core=_core(), check_ckpt=False, expected_scenes=32, n_v0=8)
+    assert rc == 1
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:kernel_slug"
