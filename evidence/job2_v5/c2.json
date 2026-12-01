@@ -1,0 +1,37 @@
+{
+ "n_scenes": 2000,
+ "channels": 256,
+ "finite_fraction": {
+  "F0": 1.0,
+  "L0": 1.0,
+  "R0": 1.0
+ },
+ "mean_over_all": {
+  "F0": 0.06329583376646042,
+  "L0": 0.046153172850608826,
+  "R0": 0.08255971223115921
+ },
+ "median_channel_sd": {
+  "F0": 1.400752305984497,
+  "L0": 1.3556807041168213,
+  "R0": 1.2808303833007812
+ },
+ "sd_ratio_L0_over_F0_median": 0.9542727470397949,
+ "sd_ratio_L0_over_F0_frac_in_range": 1.0,
+ "scene_variation_L0": 0.4943229854106903,
+ "sd_ratio_R0_over_F0_median": 0.9118701219558716,
+ "sd_ratio_R0_over_F0_frac_in_range": 1.0,
+ "scene_variation_R0": 0.49844253063201904,
+ "cos_L0_R0_mean_over_scenes": 0.11996042728424072,
+ "cos_F0_L0_mean_over_scenes": 0.427916556596756,
+ "cos_F0_R0_mean_over_scenes": 0.3830855190753937,
+ "criteria": {
+  "S0_enough_scenes": true,
+  "S1_all_finite": true,
+  "S2_median_sd_ratio_in_range": true,
+  "S3_90pct_channels_in_range": true,
+  "S4_cos_L0_R0_below_0.99": true,
+  "S5_scene_variation": true
+ },
+ "pass": true
+}

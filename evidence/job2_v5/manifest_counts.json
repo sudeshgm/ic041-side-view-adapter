@@ -1,0 +1,15 @@
+{
+ "navtest_filter_tokens": 12146,
+ "scenes": 12146,
+ "logs": 136,
+ "maps": [
+  "sg-one-north",
+  "us-ma-boston",
+  "us-nv-las-vegas-strip",
+  "us-pa-pittsburgh-hazelwood"
+ ],
+ "dropped_scenes": {
+  "1": 0
+ },
+ "missing_filter_tokens": 0
+}

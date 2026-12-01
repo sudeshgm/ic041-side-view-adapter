@@ -42,6 +42,18 @@ JOB2_CAP_GB = JOB2_CAP_BYTES / 1e9  # 131.338495073
 METRIC_CACHE_BYTES = 3_182_510_080
 MAPS_BYTES = 970_997_691
 SCORING_ASSETS_BYTES = METRIC_CACHE_BYTES + MAPS_BYTES  # 4,153,507,771 B
+METRIC_CACHE_SHA256 = "9107c2ce88e62e75c2e5cbdcf5d8417a6ebb4acdc4ff1c4caa850a27239d88d5"
+# Job 2 v5 measured stream (complete): metadata + heads + 32 archives.
+JOB2_V5_HEAD_BYTES = 722_944_000  # 316,600,320 + 406,343,680
+JOB2_V5_ARCHIVE_BYTES = 127_882_665_618
+JOB2_V5_STREAM_BYTES = META_BYTES + JOB2_V5_HEAD_BYTES + JOB2_V5_ARCHIVE_BYTES  # 129,081,644,427 B
+JOB2_V5_STREAM_GB = JOB2_V5_STREAM_BYTES / 1e9  # 129.081644427
+STUDY_CAP_BYTES = 304_000_000_000
+# Locked through v5 includes the reserved scoring assets already in LOCKED_PRE_V3.
+LOCKED_AFTER_V5_BYTES = LOCKED_AFTER_V4_BYTES + JOB2_V5_STREAM_BYTES  # 301,743,149,354
+STUDY_REMAINING_BYTES = STUDY_CAP_BYTES - LOCKED_AFTER_V5_BYTES  # 2,256,850,646
+JOB3_PLANNED_STREAM_BYTES = SCORING_ASSETS_BYTES  # already reserved; not added twice
+JOB3_STREAM_LIMIT_BYTES = JOB3_PLANNED_STREAM_BYTES + STUDY_REMAINING_BYTES  # 6,410,358,417
 # Named-shard heads store the first 32 complete F0/L0/R0 frames in pickle order, or until 500 MB;
 # billed bytes are the bytes actually read. Do not stop at the first CAM_R0.
 HEAD_BYTES_ILLUSTRATIVE = HEAD_BYTES_V1_EACH + HEAD_MAX_BYTES  # 800,000,000
@@ -185,9 +197,21 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
             "bytes_maps": MAPS_BYTES,
             "bytes_scoring_assets": SCORING_ASSETS_BYTES,
             "bytes_scoring_assets_gb": SCORING_ASSETS_BYTES / 1e9,
+            "job2_v5_streamed_gb": JOB2_V5_STREAM_GB,
+            "job2_v5_streamed_bytes": JOB2_V5_STREAM_BYTES,
+            "bytes_heads_v5": JOB2_V5_HEAD_BYTES,
+            "locked_after_v5_bytes": LOCKED_AFTER_V5_BYTES,
+            "study_remaining_bytes": STUDY_REMAINING_BYTES,
+            "job3_planned_stream_bytes": JOB3_PLANNED_STREAM_BYTES,
+            "job3_stream_limit_bytes": JOB3_STREAM_LIMIT_BYTES,
             "study_identity_gb": (
                 JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_V2_STREAM_GB + JOB2_V3_STREAM_GB
                 + JOB2_V4_STREAM_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9
+            ),
+            "study_identity_after_v5_gb": (
+                JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_V2_STREAM_GB + JOB2_V3_STREAM_GB
+                + JOB2_V4_STREAM_GB + JOB2_V5_STREAM_GB + SCORING_ASSETS_BYTES / 1e9
+                + STUDY_REMAINING_BYTES / 1e9
             ),
             "locked_pre_v3_bytes": LOCKED_PRE_V3_BYTES,
             "locked_after_v4_bytes": LOCKED_AFTER_V4_BYTES,
@@ -213,7 +237,12 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
                     "the job stops and reports. "
                     "metric_cache.tar and the nuPlan maps are not part of this job. If a retry would exceed the "
                     "cap, the job stops and reports. The 32-archive pass is never restarted from archive 0 "
-                    "after a session loss mid-pass.",
+                    "after a session loss mid-pass. "
+                    "Job 2 v5 completed: billed 129,081,644,427 B (metadata 476,034,809 + heads 722,944,000 "
+                    "+ archives 127,882,665,618), under the 131,338,495,073 B cap by 2,256,850,646 B. "
+                    "Study identity after the measured bill: 160.8 + 3.72 + 1.076034809 + 1.053366009 + "
+                    "1.065787129 + 0.792809209 + 129.081644427 + 4.153507771 + 2.256850646 = 304.000 GB. "
+                    "Job 3 streams the reserved scoring assets under cap 6,410,358,417 B.",
         },
     }
 

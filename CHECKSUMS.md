@@ -31,3 +31,11 @@ The pinned NAVSIM `navtest.yaml` (136 logs, 12,146 tokens) is 285,660 B, SHA-256
 
 ## Source commits
 Drive-JEPA `548bb8215e3aae18e162a0f12f1ba83b4d3eb57e`; NAVSIM `0a380a9063d7162ec93d0f51e9990ebac585f720`.
+
+## Scoring assets (used in Job 3)
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `metric_cache.tar` (Hugging Face LFS oid, LinhanWang/Drive-JEPA) | 3,182,510,080 | `9107c2ce88e62e75c2e5cbdcf5d8417a6ebb4acdc4ff1c4caa850a27239d88d5` |
+| nuPlan maps v1.1 `nuplan-maps-v1.1.zip` | 970,997,691 | recorded at download (size pinned; no published hash was stored here) |
+
+Job 2 v5 (1 Dec 2026, evidence `evidence/job2_v5/`): small-output tarball 226,128 B, SHA-256 `dfa1812a0b2a4c3bfc6ec37af8a57e754b6b35a2eae2bd1f93837c10eaedc278`. Streamed 129,081,644,427 B (metadata 476,034,809 + heads 722,944,000 + 32 archives 127,882,665,618). Feature-shard SHA-256 values are in `evidence/job2_v5/SHA256SUMS.txt`.

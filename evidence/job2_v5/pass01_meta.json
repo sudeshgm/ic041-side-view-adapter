@@ -1,0 +1,1890 @@
+{
+ "n_archives_planned": 32,
+ "n_archives_done": 32,
+ "bytes_streamed": 127882665618,
+ "pieces": {
+  "openscene_sensor_test_camera_0.tgz": {
+   "archive": "openscene_sensor_test_camera_0.tgz",
+   "kind": "test_camera",
+   "n": 0,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_0.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_0.tgz",
+     "bytes": 3684746149,
+     "expected_size": 3684746149,
+     "size_ok": true,
+     "expected_sha256": "fd8e8b7a52dc48f25ce5d4d0fd05e5771c1fcbf87df20691912b3b51cf8998c9",
+     "sha256": "fd8e8b7a52dc48f25ce5d4d0fd05e5771c1fcbf87df20691912b3b51cf8998c9",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 39.66862964630127,
+     "n_frames_staged": 849
+    }
+   ],
+   "bytes": 3684746149,
+   "verified": true,
+   "inventory": {
+    "n_members": 17368,
+    "camera_counts": {
+     "CAM_F0": 2166,
+     "CAM_L0": 2166,
+     "CAM_L1": 2166,
+     "CAM_L2": 2166,
+     "CAM_R0": 2166,
+     "CAM_R1": 2166,
+     "CAM_R2": 2166,
+     "CAM_B0": 2166
+    },
+    "hits": 849,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.14.16.10_veh-35_02482_02649",
+    "2021.05.25.14.26.37_veh-27_04122_04279",
+    "2021.06.28.16.29.11_veh-38_01415_01821",
+    "2021.08.30.14.54.34_veh-40_00885_00986",
+    "2021.08.30.16.16.44_veh-40_01099_01351"
+   ],
+   "n_clips_encoded_after": 726,
+   "sec_encode": 22.051347494125366
+  },
+  "openscene_sensor_test_camera_1.tgz": {
+   "archive": "openscene_sensor_test_camera_1.tgz",
+   "kind": "test_camera",
+   "n": 1,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_1.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_1.tgz",
+     "bytes": 3370355258,
+     "expected_size": 3370355258,
+     "size_ok": true,
+     "expected_sha256": "9ad4064370c510c4d157a678d6f9ef98ffa0e9d44a3cf880d77fc1773f78c734",
+     "sha256": "9ad4064370c510c4d157a678d6f9ef98ffa0e9d44a3cf880d77fc1773f78c734",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 34.99207305908203,
+     "n_frames_staged": 768
+    }
+   ],
+   "bytes": 3370355258,
+   "verified": true,
+   "inventory": {
+    "n_members": 15432,
+    "camera_counts": {
+     "CAM_F0": 1924,
+     "CAM_L0": 1924,
+     "CAM_L1": 1924,
+     "CAM_L2": 1924,
+     "CAM_R0": 1924,
+     "CAM_R1": 1924,
+     "CAM_R2": 1924,
+     "CAM_B0": 1924
+    },
+    "hits": 768,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.14.16.10_veh-35_03373_03550",
+    "2021.05.25.14.24.08_veh-25_00934_01067",
+    "2021.06.28.16.29.11_veh-38_00022_00368",
+    "2021.09.09.19.10.24_veh-39_00148_00372",
+    "2021.09.29.14.44.26_veh-28_00238_00320"
+   ],
+   "n_clips_encoded_after": 672,
+   "sec_encode": 21.216901302337646
+  },
+  "openscene_sensor_test_camera_2.tgz": {
+   "archive": "openscene_sensor_test_camera_2.tgz",
+   "kind": "test_camera",
+   "n": 2,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_2.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_2.tgz",
+     "bytes": 3626083094,
+     "expected_size": 3626083094,
+     "size_ok": true,
+     "expected_sha256": "820027919f132a8e0f67aac61d66bcbe59f0fdb2d55e5a8523830fafcbb8df54",
+     "sha256": "820027919f132a8e0f67aac61d66bcbe59f0fdb2d55e5a8523830fafcbb8df54",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 44.86598348617554,
+     "n_frames_staged": 1302
+    }
+   ],
+   "bytes": 3626083094,
+   "verified": true,
+   "inventory": {
+    "n_members": 17288,
+    "camera_counts": {
+     "CAM_F0": 2156,
+     "CAM_L0": 2156,
+     "CAM_L1": 2156,
+     "CAM_L2": 2156,
+     "CAM_R0": 2156,
+     "CAM_R1": 2156,
+     "CAM_R2": 2156,
+     "CAM_B0": 2156
+    },
+    "hits": 1302,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.18.38.25_veh-25_04058_04186",
+    "2021.06.28.16.57.59_veh-26_00016_00484",
+    "2021.09.16.19.12.04_veh-42_00289_00398",
+    "2021.09.29.14.44.26_veh-28_01059_01191",
+    "2021.09.29.19.02.14_veh-28_00273_00514"
+   ],
+   "n_clips_encoded_after": 1143,
+   "sec_encode": 37.36773109436035
+  },
+  "openscene_sensor_test_camera_3.tgz": {
+   "archive": "openscene_sensor_test_camera_3.tgz",
+   "kind": "test_camera",
+   "n": 3,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_3.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_3.tgz",
+     "bytes": 8642383588,
+     "expected_size": 8642383588,
+     "size_ok": true,
+     "expected_sha256": "78558917eb6710cc571121bb85fa269e9aeeb6401d9b9d5fb22d6a19008074b4",
+     "sha256": "78558917eb6710cc571121bb85fa269e9aeeb6401d9b9d5fb22d6a19008074b4",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 114.79816198348999,
+     "n_frames_staged": 3957
+    }
+   ],
+   "bytes": 8642383588,
+   "verified": true,
+   "inventory": {
+    "n_members": 42376,
+    "camera_counts": {
+     "CAM_F0": 5292,
+     "CAM_L0": 5292,
+     "CAM_L1": 5292,
+     "CAM_L2": 5292,
+     "CAM_R0": 5292,
+     "CAM_R1": 5292,
+     "CAM_R2": 5292,
+     "CAM_B0": 5292
+    },
+    "hits": 3957,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.08.30.13.45.25_veh-40_01116_01336",
+    "2021.09.16.14.39.34_veh-42_00032_00186",
+    "2021.09.16.19.27.01_veh-45_00472_00711",
+    "2021.09.16.19.27.01_veh-45_01749_03230",
+    "2021.10.06.08.16.17_veh-52_01949_02501"
+   ],
+   "n_clips_encoded_after": 3375,
+   "sec_encode": 115.35950827598572
+  },
+  "openscene_sensor_test_camera_4.tgz": {
+   "archive": "openscene_sensor_test_camera_4.tgz",
+   "kind": "test_camera",
+   "n": 4,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_4.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_4.tgz",
+     "bytes": 5459880010,
+     "expected_size": 5459880010,
+     "size_ok": true,
+     "expected_sha256": "e9a901b93fa37ed4efbdfe8fb5ae1bb82989235b912cca208595b7e290f2580e",
+     "sha256": "e9a901b93fa37ed4efbdfe8fb5ae1bb82989235b912cca208595b7e290f2580e",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 57.076783895492554,
+     "n_frames_staged": 981
+    }
+   ],
+   "bytes": 5459880010,
+   "verified": true,
+   "inventory": {
+    "n_members": 25288,
+    "camera_counts": {
+     "CAM_F0": 3156,
+     "CAM_L0": 3156,
+     "CAM_L1": 3156,
+     "CAM_L2": 3156,
+     "CAM_R0": 3156,
+     "CAM_R1": 3156,
+     "CAM_R2": 3156,
+     "CAM_B0": 3156
+    },
+    "hits": 981,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.14.24.08_veh-25_04059_04203",
+    "2021.06.03.13.55.17_veh-35_00789_00999",
+    "2021.06.03.17.06.58_veh-35_00712_00855",
+    "2021.06.28.18.03.27_veh-14_00620_01581",
+    "2021.09.09.19.10.24_veh-39_01746_01868"
+   ],
+   "n_clips_encoded_after": 840,
+   "sec_encode": 28.488487005233765
+  },
+  "openscene_sensor_test_camera_5.tgz": {
+   "archive": "openscene_sensor_test_camera_5.tgz",
+   "kind": "test_camera",
+   "n": 5,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_5.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_5.tgz",
+     "bytes": 5654176410,
+     "expected_size": 5654176410,
+     "size_ok": true,
+     "expected_sha256": "0573da0557f7575afc902357a81c974a9560dba8959ee85fb4ed7c11d90afa93",
+     "sha256": "0573da0557f7575afc902357a81c974a9560dba8959ee85fb4ed7c11d90afa93",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 63.00244164466858,
+     "n_frames_staged": 1770
+    }
+   ],
+   "bytes": 5654176410,
+   "verified": true,
+   "inventory": {
+    "n_members": 27528,
+    "camera_counts": {
+     "CAM_F0": 3436,
+     "CAM_L0": 3436,
+     "CAM_L1": 3436,
+     "CAM_L2": 3436,
+     "CAM_R0": 3436,
+     "CAM_R1": 3436,
+     "CAM_R2": 3436,
+     "CAM_B0": 3436
+    },
+    "hits": 1770,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.06.03.13.55.17_veh-35_02866_03582",
+    "2021.06.28.21.47.53_veh-35_00280_00424",
+    "2021.08.30.14.54.34_veh-40_00439_00835",
+    "2021.09.09.18.29.25_veh-39_00427_00556",
+    "2021.09.09.18.29.25_veh-39_00569_00903"
+   ],
+   "n_clips_encoded_after": 1503,
+   "sec_encode": 52.848402976989746
+  },
+  "openscene_sensor_test_camera_6.tgz": {
+   "archive": "openscene_sensor_test_camera_6.tgz",
+   "kind": "test_camera",
+   "n": 6,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_6.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_6.tgz",
+     "bytes": 6213453844,
+     "expected_size": 6213453844,
+     "size_ok": true,
+     "expected_sha256": "f38cb7566c3a979508b60320ffcd94c2a42633dab50ff46260aa43cd64641f35",
+     "sha256": "f38cb7566c3a979508b60320ffcd94c2a42633dab50ff46260aa43cd64641f35",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 77.24567770957947,
+     "n_frames_staged": 2460
+    }
+   ],
+   "bytes": 6213453844,
+   "verified": true,
+   "inventory": {
+    "n_members": 30120,
+    "camera_counts": {
+     "CAM_F0": 3760,
+     "CAM_L0": 3760,
+     "CAM_L1": 3760,
+     "CAM_L2": 3760,
+     "CAM_R0": 3760,
+     "CAM_R1": 3760,
+     "CAM_R2": 3760,
+     "CAM_B0": 3760
+    },
+    "hits": 2460,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.14.24.08_veh-25_03764_04034",
+    "2021.06.03.17.06.58_veh-35_02943_03220",
+    "2021.06.28.15.10.57_veh-16_02438_02580",
+    "2021.09.09.14.18.22_veh-48_00322_00895",
+    "2021.09.16.19.49.00_veh-42_00990_01609"
+   ],
+   "n_clips_encoded_after": 2061,
+   "sec_encode": 71.32452130317688
+  },
+  "openscene_sensor_test_camera_7.tgz": {
+   "archive": "openscene_sensor_test_camera_7.tgz",
+   "kind": "test_camera",
+   "n": 7,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_7.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_7.tgz",
+     "bytes": 3361021387,
+     "expected_size": 3361021387,
+     "size_ok": true,
+     "expected_sha256": "59ebb3f65f63499f9da3b26d9c430e5d6253e9d7bc5f4b1bcf86b3d9a911e5eb",
+     "sha256": "59ebb3f65f63499f9da3b26d9c430e5d6253e9d7bc5f4b1bcf86b3d9a911e5eb",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 49.85727119445801,
+     "n_frames_staged": 1680
+    }
+   ],
+   "bytes": 3361021387,
+   "verified": true,
+   "inventory": {
+    "n_members": 16776,
+    "camera_counts": {
+     "CAM_F0": 2092,
+     "CAM_L0": 2092,
+     "CAM_L1": 2092,
+     "CAM_L2": 2092,
+     "CAM_R0": 2092,
+     "CAM_R1": 2092,
+     "CAM_R2": 2092,
+     "CAM_B0": 2092
+    },
+    "hits": 1680,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.09.16.13.53.10_veh-42_00180_00342",
+    "2021.09.16.15.12.03_veh-42_01037_01434",
+    "2021.09.16.17.40.09_veh-45_02539_02745",
+    "2021.09.29.14.44.26_veh-28_01509_01628",
+    "2021.09.29.19.02.14_veh-28_03198_03360"
+   ],
+   "n_clips_encoded_after": 1431,
+   "sec_encode": 49.476205587387085
+  },
+  "openscene_sensor_test_camera_8.tgz": {
+   "archive": "openscene_sensor_test_camera_8.tgz",
+   "kind": "test_camera",
+   "n": 8,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_8.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_8.tgz",
+     "bytes": 2737174084,
+     "expected_size": 2737174084,
+     "size_ok": true,
+     "expected_sha256": "9f026e4a78d7ff73e1389b84c568d9af17b802d2df5fd4e2fe91a7412299e543",
+     "sha256": "9f026e4a78d7ff73e1389b84c568d9af17b802d2df5fd4e2fe91a7412299e543",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 37.59932470321655,
+     "n_frames_staged": 1173
+    }
+   ],
+   "bytes": 2737174084,
+   "verified": true,
+   "inventory": {
+    "n_members": 13096,
+    "camera_counts": {
+     "CAM_F0": 1632,
+     "CAM_L0": 1632,
+     "CAM_L1": 1632,
+     "CAM_L2": 1632,
+     "CAM_R0": 1632,
+     "CAM_R1": 1632,
+     "CAM_R2": 1632,
+     "CAM_B0": 1632
+    },
+    "hits": 1173,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.09.09.19.10.24_veh-39_01406_01487",
+    "2021.09.16.14.39.34_veh-42_01111_01448",
+    "2021.09.16.19.12.04_veh-42_01088_01192",
+    "2021.10.06.07.26.10_veh-52_00772_00917",
+    "2021.10.06.08.16.17_veh-52_01430_01579"
+   ],
+   "n_clips_encoded_after": 1032,
+   "sec_encode": 35.610979080200195
+  },
+  "openscene_sensor_test_camera_9.tgz": {
+   "archive": "openscene_sensor_test_camera_9.tgz",
+   "kind": "test_camera",
+   "n": 9,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_9.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_9.tgz",
+     "bytes": 3668289945,
+     "expected_size": 3668289945,
+     "size_ok": true,
+     "expected_sha256": "5113f4bfb1f4ea235c41879e59ad523ae09784662de7a1030b8cdd5e1a0c8bdf",
+     "sha256": "5113f4bfb1f4ea235c41879e59ad523ae09784662de7a1030b8cdd5e1a0c8bdf",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 42.96591234207153,
+     "n_frames_staged": 1104
+    }
+   ],
+   "bytes": 3668289945,
+   "verified": true,
+   "inventory": {
+    "n_members": 17304,
+    "camera_counts": {
+     "CAM_F0": 2158,
+     "CAM_L0": 2158,
+     "CAM_L1": 2158,
+     "CAM_L2": 2158,
+     "CAM_R0": 2158,
+     "CAM_R1": 2158,
+     "CAM_R2": 2158,
+     "CAM_B0": 2158
+    },
+    "hits": 1104,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.06.03.13.55.17_veh-35_00073_00426",
+    "2021.06.03.18.47.39_veh-35_00257_00492",
+    "2021.09.09.14.18.22_veh-48_00960_01115",
+    "2021.09.09.14.18.22_veh-48_01503_01761",
+    "2021.09.16.14.39.34_veh-42_01609_01687"
+   ],
+   "n_clips_encoded_after": 945,
+   "sec_encode": 33.1000759601593
+  },
+  "openscene_sensor_test_camera_10.tgz": {
+   "archive": "openscene_sensor_test_camera_10.tgz",
+   "kind": "test_camera",
+   "n": 10,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_10.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_10.tgz",
+     "bytes": 4163706067,
+     "expected_size": 4163706067,
+     "size_ok": true,
+     "expected_sha256": "918e9d698173056d54e73c97625cbffb89bf3b81627cbbb139850753a44491d7",
+     "sha256": "918e9d698173056d54e73c97625cbffb89bf3b81627cbbb139850753a44491d7",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 58.61418437957764,
+     "n_frames_staged": 1548
+    }
+   ],
+   "bytes": 4163706067,
+   "verified": true,
+   "inventory": {
+    "n_members": 19672,
+    "camera_counts": {
+     "CAM_F0": 2454,
+     "CAM_L0": 2454,
+     "CAM_L1": 2454,
+     "CAM_L2": 2454,
+     "CAM_R0": 2454,
+     "CAM_R1": 2454,
+     "CAM_R2": 2454,
+     "CAM_B0": 2454
+    },
+    "hits": 1548,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.06.03.12.02.06_veh-35_01100_01227",
+    "2021.09.09.17.18.51_veh-48_00098_00328",
+    "2021.09.09.17.18.51_veh-48_00657_00876",
+    "2021.09.16.13.53.10_veh-42_00630_00818",
+    "2021.09.29.14.44.26_veh-28_00528_00992"
+   ],
+   "n_clips_encoded_after": 1320,
+   "sec_encode": 46.32047462463379
+  },
+  "openscene_sensor_test_camera_11.tgz": {
+   "archive": "openscene_sensor_test_camera_11.tgz",
+   "kind": "test_camera",
+   "n": 11,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_11.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_11.tgz",
+     "bytes": 4335721652,
+     "expected_size": 4335721652,
+     "size_ok": true,
+     "expected_sha256": "880c50e61c6a60870260b464ae4359a32998dfe7f90efe46e40ce34dc34ee8ec",
+     "sha256": "880c50e61c6a60870260b464ae4359a32998dfe7f90efe46e40ce34dc34ee8ec",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 62.47474932670593,
+     "n_frames_staged": 1548
+    }
+   ],
+   "bytes": 4335721652,
+   "verified": true,
+   "inventory": {
+    "n_members": 21208,
+    "camera_counts": {
+     "CAM_F0": 2646,
+     "CAM_L0": 2646,
+     "CAM_L1": 2646,
+     "CAM_L2": 2646,
+     "CAM_R0": 2646,
+     "CAM_R1": 2646,
+     "CAM_R2": 2646,
+     "CAM_B0": 2646
+    },
+    "hits": 1548,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.08.30.16.16.44_veh-40_00256_00716",
+    "2021.09.09.17.18.51_veh-48_00574_00646",
+    "2021.09.09.17.18.51_veh-48_01248_01450",
+    "2021.09.09.18.29.25_veh-39_00969_01184",
+    "2021.09.29.18.19.40_veh-28_00844_01218"
+   ],
+   "n_clips_encoded_after": 1275,
+   "sec_encode": 44.101991176605225
+  },
+  "openscene_sensor_test_camera_12.tgz": {
+   "archive": "openscene_sensor_test_camera_12.tgz",
+   "kind": "test_camera",
+   "n": 12,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_12.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_12.tgz",
+     "bytes": 3293538547,
+     "expected_size": 3293538547,
+     "size_ok": true,
+     "expected_sha256": "405d964e3a1e8c5b7a3b020d5b16c7aa86095784fbe551277fd2172b55d17a5e",
+     "sha256": "405d964e3a1e8c5b7a3b020d5b16c7aa86095784fbe551277fd2172b55d17a5e",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 74.18209147453308,
+     "n_frames_staged": 1020
+    }
+   ],
+   "bytes": 3293538547,
+   "verified": true,
+   "inventory": {
+    "n_members": 14440,
+    "camera_counts": {
+     "CAM_F0": 1800,
+     "CAM_L0": 1800,
+     "CAM_L1": 1800,
+     "CAM_L2": 1800,
+     "CAM_R0": 1800,
+     "CAM_R1": 1800,
+     "CAM_R2": 1800,
+     "CAM_B0": 1800
+    },
+    "hits": 1020,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.15.59.03_veh-30_03499_03671",
+    "2021.05.25.17.54.41_veh-35_04967_05098",
+    "2021.09.09.18.04.06_veh-40_01340_01425",
+    "2021.10.06.08.16.17_veh-52_00032_00170",
+    "2021.10.06.08.16.17_veh-52_00922_01296"
+   ],
+   "n_clips_encoded_after": 873,
+   "sec_encode": 29.62207865715027
+  },
+  "openscene_sensor_test_camera_13.tgz": {
+   "archive": "openscene_sensor_test_camera_13.tgz",
+   "kind": "test_camera",
+   "n": 13,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_13.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_13.tgz",
+     "bytes": 3190680624,
+     "expected_size": 3190680624,
+     "size_ok": true,
+     "expected_sha256": "0a6d3ad333940da3d93788d86a97966cad075dace309fd2c1c23a91ba9e4c4b9",
+     "sha256": "0a6d3ad333940da3d93788d86a97966cad075dace309fd2c1c23a91ba9e4c4b9",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 41.436232566833496,
+     "n_frames_staged": 1146
+    }
+   ],
+   "bytes": 3190680624,
+   "verified": true,
+   "inventory": {
+    "n_members": 15448,
+    "camera_counts": {
+     "CAM_F0": 1926,
+     "CAM_L0": 1926,
+     "CAM_L1": 1926,
+     "CAM_L2": 1926,
+     "CAM_R0": 1926,
+     "CAM_R1": 1926,
+     "CAM_R2": 1926,
+     "CAM_B0": 1926
+    },
+    "hits": 1146,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.06.03.17.06.58_veh-35_02571_02742",
+    "2021.06.28.13.53.26_veh-26_00492_00696",
+    "2021.08.30.13.45.25_veh-40_00878_01104",
+    "2021.09.16.13.53.10_veh-42_00860_01069",
+    "2021.09.29.14.44.26_veh-28_01331_01485"
+   ],
+   "n_clips_encoded_after": 963,
+   "sec_encode": 34.200340270996094
+  },
+  "openscene_sensor_test_camera_14.tgz": {
+   "archive": "openscene_sensor_test_camera_14.tgz",
+   "kind": "test_camera",
+   "n": 14,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_14.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_14.tgz",
+     "bytes": 5727484174,
+     "expected_size": 5727484174,
+     "size_ok": true,
+     "expected_sha256": "b10787ea10b6a6876e9f7e05d23bb9f1df66e4bb202c4bec3cb8c8a5d38efce5",
+     "sha256": "b10787ea10b6a6876e9f7e05d23bb9f1df66e4bb202c4bec3cb8c8a5d38efce5",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 62.099709272384644,
+     "n_frames_staged": 1506
+    }
+   ],
+   "bytes": 5727484174,
+   "verified": true,
+   "inventory": {
+    "n_members": 26280,
+    "camera_counts": {
+     "CAM_F0": 3280,
+     "CAM_L0": 3280,
+     "CAM_L1": 3280,
+     "CAM_L2": 3280,
+     "CAM_R0": 3280,
+     "CAM_R1": 3280,
+     "CAM_R2": 3280,
+     "CAM_B0": 3280
+    },
+    "hits": 1506,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.14.16.10_veh-35_00083_00485",
+    "2021.06.28.20.24.43_veh-38_00369_00601",
+    "2021.09.09.18.38.12_veh-40_01247_01425",
+    "2021.09.29.14.44.26_veh-28_01640_01743",
+    "2021.09.29.19.02.14_veh-28_00964_01689"
+   ],
+   "n_clips_encoded_after": 1284,
+   "sec_encode": 44.69169068336487
+  },
+  "openscene_sensor_test_camera_15.tgz": {
+   "archive": "openscene_sensor_test_camera_15.tgz",
+   "kind": "test_camera",
+   "n": 15,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_15.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_15.tgz",
+     "bytes": 2333261608,
+     "expected_size": 2333261608,
+     "size_ok": true,
+     "expected_sha256": "95aee422d6129bc51ef4f99b6e1049b2d86d0e0b33587fa925259949fdcbb5ef",
+     "sha256": "95aee422d6129bc51ef4f99b6e1049b2d86d0e0b33587fa925259949fdcbb5ef",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 25.597275972366333,
+     "n_frames_staged": 561
+    }
+   ],
+   "bytes": 2333261608,
+   "verified": true,
+   "inventory": {
+    "n_members": 11864,
+    "camera_counts": {
+     "CAM_F0": 1478,
+     "CAM_L0": 1478,
+     "CAM_L1": 1478,
+     "CAM_L2": 1478,
+     "CAM_R0": 1478,
+     "CAM_R1": 1478,
+     "CAM_R2": 1478,
+     "CAM_B0": 1478
+    },
+    "hits": 561,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.16.37.23_veh-25_00005_00217",
+    "2021.08.16.14.23.37_veh-45_00015_00132",
+    "2021.09.09.18.38.12_veh-40_00015_00156",
+    "2021.09.16.21.13.37_veh-42_00172_00347",
+    "2021.09.29.14.44.26_veh-28_01202_01296"
+   ],
+   "n_clips_encoded_after": 465,
+   "sec_encode": 15.60349154472351
+  },
+  "openscene_sensor_test_camera_16.tgz": {
+   "archive": "openscene_sensor_test_camera_16.tgz",
+   "kind": "test_camera",
+   "n": 16,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_16.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_16.tgz",
+     "bytes": 3245595071,
+     "expected_size": 3245595071,
+     "size_ok": true,
+     "expected_sha256": "269b6a3bdce8126ee422b4661418d3ebb3d50528defaf135a1366bcc41ff3096",
+     "sha256": "269b6a3bdce8126ee422b4661418d3ebb3d50528defaf135a1366bcc41ff3096",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 44.14006304740906,
+     "n_frames_staged": 1170
+    }
+   ],
+   "bytes": 3245595071,
+   "verified": true,
+   "inventory": {
+    "n_members": 15160,
+    "camera_counts": {
+     "CAM_F0": 1890,
+     "CAM_L0": 1890,
+     "CAM_L1": 1890,
+     "CAM_L2": 1890,
+     "CAM_R0": 1890,
+     "CAM_R1": 1890,
+     "CAM_R2": 1890,
+     "CAM_B0": 1890
+    },
+    "hits": 1170,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.06.03.18.47.39_veh-35_00503_00777",
+    "2021.08.30.13.45.25_veh-40_00520_00595",
+    "2021.08.30.14.54.34_veh-40_00334_00419",
+    "2021.09.29.18.19.40_veh-28_01268_01685",
+    "2021.09.29.19.02.14_veh-28_02911_03005"
+   ],
+   "n_clips_encoded_after": 987,
+   "sec_encode": 34.86898326873779
+  },
+  "openscene_sensor_test_camera_17.tgz": {
+   "archive": "openscene_sensor_test_camera_17.tgz",
+   "kind": "test_camera",
+   "n": 17,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_17.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_17.tgz",
+     "bytes": 3752496368,
+     "expected_size": 3752496368,
+     "size_ok": true,
+     "expected_sha256": "ce430b5ab0679cddf596ae8d2c8b41c945677016e835bc41b08ac079166773d3",
+     "sha256": "ce430b5ab0679cddf596ae8d2c8b41c945677016e835bc41b08ac079166773d3",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 46.779078245162964,
+     "n_frames_staged": 1287
+    }
+   ],
+   "bytes": 3752496368,
+   "verified": true,
+   "inventory": {
+    "n_members": 17208,
+    "camera_counts": {
+     "CAM_F0": 2146,
+     "CAM_L0": 2146,
+     "CAM_L1": 2146,
+     "CAM_L2": 2146,
+     "CAM_R0": 2146,
+     "CAM_R1": 2146,
+     "CAM_R2": 2146,
+     "CAM_B0": 2146
+    },
+    "hits": 1287,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.15.59.03_veh-30_01478_01643",
+    "2021.05.25.15.59.03_veh-30_04027_04200",
+    "2021.05.25.17.54.41_veh-35_01654_01850",
+    "2021.09.09.18.29.25_veh-39_01622_01766",
+    "2021.09.29.18.19.40_veh-28_00438_00833"
+   ],
+   "n_clips_encoded_after": 1080,
+   "sec_encode": 37.32257318496704
+  },
+  "openscene_sensor_test_camera_18.tgz": {
+   "archive": "openscene_sensor_test_camera_18.tgz",
+   "kind": "test_camera",
+   "n": 18,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_18.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_18.tgz",
+     "bytes": 4301359960,
+     "expected_size": 4301359960,
+     "size_ok": true,
+     "expected_sha256": "5816fb5216c2e07844ee80a0dd072ae88f60d454659709ba08c0943523f0bf5c",
+     "sha256": "5816fb5216c2e07844ee80a0dd072ae88f60d454659709ba08c0943523f0bf5c",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 5,
+     "sec": 50.74606704711914,
+     "n_frames_staged": 1158
+    }
+   ],
+   "bytes": 4301359960,
+   "verified": true,
+   "inventory": {
+    "n_members": 19744,
+    "camera_counts": {
+     "CAM_F0": 2463,
+     "CAM_L0": 2463,
+     "CAM_L1": 2463,
+     "CAM_L2": 2463,
+     "CAM_R0": 2463,
+     "CAM_R1": 2463,
+     "CAM_R2": 2463,
+     "CAM_B0": 2463
+    },
+    "hits": 1158,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 5,
+    "logs_ascending": false,
+    "logs_planned": 5,
+    "logs_seen_in_plan": 5,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.06.03.12.02.06_veh-35_00233_00609",
+    "2021.09.09.17.18.51_veh-48_00889_01147",
+    "2021.09.09.19.10.24_veh-39_01125_01324",
+    "2021.09.29.18.19.40_veh-28_00331_00426",
+    "2021.10.06.07.26.10_veh-52_00422_00728"
+   ],
+   "n_clips_encoded_after": 999,
+   "sec_encode": 34.591609954833984
+  },
+  "openscene_sensor_test_camera_19.tgz": {
+   "archive": "openscene_sensor_test_camera_19.tgz",
+   "kind": "test_camera",
+   "n": 19,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_19.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_19.tgz",
+     "bytes": 2062047425,
+     "expected_size": 2062047425,
+     "size_ok": true,
+     "expected_sha256": "c13da2ba74d77c85a847b0a5767b524ce793d7f45021cc520c3aa46c45860c16",
+     "sha256": "c13da2ba74d77c85a847b0a5767b524ce793d7f45021cc520c3aa46c45860c16",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 28.02068042755127,
+     "n_frames_staged": 987
+    }
+   ],
+   "bytes": 2062047425,
+   "verified": true,
+   "inventory": {
+    "n_members": 10784,
+    "camera_counts": {
+     "CAM_F0": 1344,
+     "CAM_L0": 1344,
+     "CAM_L1": 1344,
+     "CAM_L2": 1344,
+     "CAM_R0": 1344,
+     "CAM_R1": 1344,
+     "CAM_R2": 1344,
+     "CAM_B0": 1344
+    },
+    "hits": 987,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.08.30.13.45.25_veh-40_00610_00771",
+    "2021.09.09.14.18.22_veh-48_00221_00299",
+    "2021.09.09.14.18.22_veh-48_01298_01492",
+    "2021.09.16.19.12.04_veh-42_01438_01677"
+   ],
+   "n_clips_encoded_after": 828,
+   "sec_encode": 28.70961332321167
+  },
+  "openscene_sensor_test_camera_20.tgz": {
+   "archive": "openscene_sensor_test_camera_20.tgz",
+   "kind": "test_camera",
+   "n": 20,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_20.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_20.tgz",
+     "bytes": 8611642334,
+     "expected_size": 8611642334,
+     "size_ok": true,
+     "expected_sha256": "7e28641f24ae96b7398a71afa5e144348e6b741f1d096fb76349490ed79e5832",
+     "sha256": "7e28641f24ae96b7398a71afa5e144348e6b741f1d096fb76349490ed79e5832",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 145.91343140602112,
+     "n_frames_staged": 2715
+    }
+   ],
+   "bytes": 8611642334,
+   "verified": true,
+   "inventory": {
+    "n_members": 37984,
+    "camera_counts": {
+     "CAM_F0": 4744,
+     "CAM_L0": 4744,
+     "CAM_L1": 4744,
+     "CAM_L2": 4744,
+     "CAM_R0": 4744,
+     "CAM_R1": 4744,
+     "CAM_R2": 4744,
+     "CAM_B0": 4744
+    },
+    "hits": 2715,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.14.16.10_veh-35_01690_02183",
+    "2021.05.25.17.54.41_veh-35_04111_04288",
+    "2021.06.28.20.24.43_veh-38_03385_04952",
+    "2021.10.06.08.16.17_veh-52_01590_01725"
+   ],
+   "n_clips_encoded_after": 2352,
+   "sec_encode": 81.26199436187744
+  },
+  "openscene_sensor_test_camera_21.tgz": {
+   "archive": "openscene_sensor_test_camera_21.tgz",
+   "kind": "test_camera",
+   "n": 21,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_21.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_21.tgz",
+     "bytes": 3229214091,
+     "expected_size": 3229214091,
+     "size_ok": true,
+     "expected_sha256": "89fa3ad24a4e26d7767c91afa89adc2091e8ebaec864cb9f06c1aeaafb029f71",
+     "sha256": "89fa3ad24a4e26d7767c91afa89adc2091e8ebaec864cb9f06c1aeaafb029f71",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 42.22570323944092,
+     "n_frames_staged": 1077
+    }
+   ],
+   "bytes": 3229214091,
+   "verified": true,
+   "inventory": {
+    "n_members": 14816,
+    "camera_counts": {
+     "CAM_F0": 1848,
+     "CAM_L0": 1848,
+     "CAM_L1": 1848,
+     "CAM_L2": 1848,
+     "CAM_R0": 1848,
+     "CAM_R1": 1848,
+     "CAM_R2": 1848,
+     "CAM_B0": 1848
+    },
+    "hits": 1077,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.15.59.03_veh-30_00625_00855",
+    "2021.06.28.15.02.02_veh-38_02398_02848",
+    "2021.09.16.13.53.10_veh-42_00077_00153",
+    "2021.10.06.08.16.17_veh-52_00612_00782"
+   ],
+   "n_clips_encoded_after": 942,
+   "sec_encode": 31.66343355178833
+  },
+  "openscene_sensor_test_camera_22.tgz": {
+   "archive": "openscene_sensor_test_camera_22.tgz",
+   "kind": "test_camera",
+   "n": 22,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_22.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_22.tgz",
+     "bytes": 3930542795,
+     "expected_size": 3930542795,
+     "size_ok": true,
+     "expected_sha256": "07ca5eeadfa1fd823c8795fb71e99dd96f95f9c7c910888a7bd319ee7ff7e2e8",
+     "sha256": "07ca5eeadfa1fd823c8795fb71e99dd96f95f9c7c910888a7bd319ee7ff7e2e8",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 44.658735036849976,
+     "n_frames_staged": 945
+    }
+   ],
+   "bytes": 3930542795,
+   "verified": true,
+   "inventory": {
+    "n_members": 18560,
+    "camera_counts": {
+     "CAM_F0": 2316,
+     "CAM_L0": 2316,
+     "CAM_L1": 2316,
+     "CAM_L2": 2316,
+     "CAM_R0": 2316,
+     "CAM_R1": 2316,
+     "CAM_R2": 2316,
+     "CAM_B0": 2316
+    },
+    "hits": 945,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.08.30.13.45.25_veh-40_00784_00867",
+    "2021.09.09.19.10.24_veh-39_00664_01059",
+    "2021.09.29.15.23.04_veh-28_00814_01101",
+    "2021.10.06.08.16.17_veh-52_00181_00574"
+   ],
+   "n_clips_encoded_after": 780,
+   "sec_encode": 27.28327178955078
+  },
+  "openscene_sensor_test_camera_23.tgz": {
+   "archive": "openscene_sensor_test_camera_23.tgz",
+   "kind": "test_camera",
+   "n": 23,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_23.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_23.tgz",
+     "bytes": 2703126184,
+     "expected_size": 2703126184,
+     "size_ok": true,
+     "expected_sha256": "3044d9c1d453984ffff8bf60ccea6a18c21787127138304a71bc148cc752ce9f",
+     "sha256": "3044d9c1d453984ffff8bf60ccea6a18c21787127138304a71bc148cc752ce9f",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 29.94791603088379,
+     "n_frames_staged": 813
+    }
+   ],
+   "bytes": 2703126184,
+   "verified": true,
+   "inventory": {
+    "n_members": 11840,
+    "camera_counts": {
+     "CAM_F0": 1476,
+     "CAM_L0": 1476,
+     "CAM_L1": 1476,
+     "CAM_L2": 1476,
+     "CAM_R0": 1476,
+     "CAM_R1": 1476,
+     "CAM_R2": 1476,
+     "CAM_B0": 1476
+    },
+    "hits": 813,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.06.03.18.47.39_veh-35_00123_00246",
+    "2021.06.28.21.16.05_veh-14_00957_01198",
+    "2021.09.29.15.23.04_veh-28_00601_00802",
+    "2021.10.06.07.26.10_veh-52_00953_01126"
+   ],
+   "n_clips_encoded_after": 663,
+   "sec_encode": 22.776116847991943
+  },
+  "openscene_sensor_test_camera_24.tgz": {
+   "archive": "openscene_sensor_test_camera_24.tgz",
+   "kind": "test_camera",
+   "n": 24,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_24.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_24.tgz",
+     "bytes": 5514880549,
+     "expected_size": 5514880549,
+     "size_ok": true,
+     "expected_sha256": "7073eee2cab714da5bd213cf3d875fa71b20452bc6ae414ec5b4990303665d4b",
+     "sha256": "7073eee2cab714da5bd213cf3d875fa71b20452bc6ae414ec5b4990303665d4b",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 81.01623916625977,
+     "n_frames_staged": 1857
+    }
+   ],
+   "bytes": 5514880549,
+   "verified": true,
+   "inventory": {
+    "n_members": 26240,
+    "camera_counts": {
+     "CAM_F0": 3276,
+     "CAM_L0": 3276,
+     "CAM_L1": 3276,
+     "CAM_L2": 3276,
+     "CAM_R0": 3276,
+     "CAM_R1": 3276,
+     "CAM_R2": 3276,
+     "CAM_B0": 3276
+    },
+    "hits": 1857,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.14.16.10_veh-35_01100_01664",
+    "2021.05.25.17.54.41_veh-35_02723_02902",
+    "2021.09.16.14.39.34_veh-42_00297_00935",
+    "2021.09.29.19.02.14_veh-28_02451_02708"
+   ],
+   "n_clips_encoded_after": 1548,
+   "sec_encode": 54.386690855026245
+  },
+  "openscene_sensor_test_camera_25.tgz": {
+   "archive": "openscene_sensor_test_camera_25.tgz",
+   "kind": "test_camera",
+   "n": 25,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_25.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_25.tgz",
+     "bytes": 2119074450,
+     "expected_size": 2119074450,
+     "size_ok": true,
+     "expected_sha256": "ed3c301fea5c95731cd2ea1146bca5f8157ecb6dd4e6edb24ea1b927d57bdebb",
+     "sha256": "ed3c301fea5c95731cd2ea1146bca5f8157ecb6dd4e6edb24ea1b927d57bdebb",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 23.030574798583984,
+     "n_frames_staged": 450
+    }
+   ],
+   "bytes": 2119074450,
+   "verified": true,
+   "inventory": {
+    "n_members": 10144,
+    "camera_counts": {
+     "CAM_F0": 1264,
+     "CAM_L0": 1264,
+     "CAM_L1": 1264,
+     "CAM_L2": 1264,
+     "CAM_R0": 1264,
+     "CAM_R1": 1264,
+     "CAM_R2": 1264,
+     "CAM_B0": 1264
+    },
+    "hits": 450,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.09.09.14.18.22_veh-48_01775_01866",
+    "2021.09.09.18.04.06_veh-40_00743_01071",
+    "2021.09.29.18.19.40_veh-28_01727_01833",
+    "2021.09.29.19.02.14_veh-28_01717_01824"
+   ],
+   "n_clips_encoded_after": 375,
+   "sec_encode": 12.370534896850586
+  },
+  "openscene_sensor_test_camera_26.tgz": {
+   "archive": "openscene_sensor_test_camera_26.tgz",
+   "kind": "test_camera",
+   "n": 26,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_26.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_26.tgz",
+     "bytes": 3777609783,
+     "expected_size": 3777609783,
+     "size_ok": true,
+     "expected_sha256": "7f48e0934e7d79276c142b463e7eaa812d83f5a5b61819e20150a3d2759cccea",
+     "sha256": "7f48e0934e7d79276c142b463e7eaa812d83f5a5b61819e20150a3d2759cccea",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 47.00380754470825,
+     "n_frames_staged": 1002
+    }
+   ],
+   "bytes": 3777609783,
+   "verified": true,
+   "inventory": {
+    "n_members": 17704,
+    "camera_counts": {
+     "CAM_F0": 2209,
+     "CAM_L0": 2209,
+     "CAM_L1": 2209,
+     "CAM_L2": 2209,
+     "CAM_R0": 2209,
+     "CAM_R1": 2209,
+     "CAM_R2": 2209,
+     "CAM_B0": 2209
+    },
+    "hits": 1002,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.14.16.10_veh-35_04097_04328",
+    "2021.06.03.12.02.06_veh-35_03526_03712",
+    "2021.06.28.16.29.11_veh-38_03263_03766",
+    "2021.09.09.18.38.12_veh-40_01437_01622"
+   ],
+   "n_clips_encoded_after": 873,
+   "sec_encode": 30.0158851146698
+  },
+  "openscene_sensor_test_camera_27.tgz": {
+   "archive": "openscene_sensor_test_camera_27.tgz",
+   "kind": "test_camera",
+   "n": 27,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_27.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_27.tgz",
+     "bytes": 2879193968,
+     "expected_size": 2879193968,
+     "size_ok": true,
+     "expected_sha256": "4f5c3af2e109d3b0279164b39ef1f247cea6f1030639b4c6003ba62cb4bc8ee5",
+     "sha256": "4f5c3af2e109d3b0279164b39ef1f247cea6f1030639b4c6003ba62cb4bc8ee5",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 37.69331359863281,
+     "n_frames_staged": 1197
+    }
+   ],
+   "bytes": 2879193968,
+   "verified": true,
+   "inventory": {
+    "n_members": 13416,
+    "camera_counts": {
+     "CAM_F0": 1673,
+     "CAM_L0": 1673,
+     "CAM_L1": 1673,
+     "CAM_L2": 1673,
+     "CAM_R0": 1673,
+     "CAM_R1": 1673,
+     "CAM_R2": 1673,
+     "CAM_B0": 1673
+    },
+    "hits": 1197,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.06.03.13.55.17_veh-35_02572_02855",
+    "2021.09.09.18.04.06_veh-40_00555_00731",
+    "2021.09.16.15.47.30_veh-45_01199_01391",
+    "2021.10.06.07.26.10_veh-52_02208_02394"
+   ],
+   "n_clips_encoded_after": 1050,
+   "sec_encode": 37.01293420791626
+  },
+  "openscene_sensor_test_camera_28.tgz": {
+   "archive": "openscene_sensor_test_camera_28.tgz",
+   "kind": "test_camera",
+   "n": 28,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_28.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_28.tgz",
+     "bytes": 3788614736,
+     "expected_size": 3788614736,
+     "size_ok": true,
+     "expected_sha256": "77279f8b5fe68a3e538d45d19091a06f891a4cdeb018047db1ef78349546ff96",
+     "sha256": "77279f8b5fe68a3e538d45d19091a06f891a4cdeb018047db1ef78349546ff96",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 77.64805603027344,
+     "n_frames_staged": 1566
+    }
+   ],
+   "bytes": 3788614736,
+   "verified": true,
+   "inventory": {
+    "n_members": 17232,
+    "camera_counts": {
+     "CAM_F0": 2150,
+     "CAM_L0": 2150,
+     "CAM_L1": 2150,
+     "CAM_L2": 2150,
+     "CAM_R0": 2150,
+     "CAM_R1": 2150,
+     "CAM_R2": 2150,
+     "CAM_B0": 2150
+    },
+    "hits": 1566,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.17.54.41_veh-35_01905_02121",
+    "2021.09.09.17.18.51_veh-48_01462_01552",
+    "2021.09.29.19.02.14_veh-28_00540_00917",
+    "2021.10.06.07.26.10_veh-52_00006_00398"
+   ],
+   "n_clips_encoded_after": 1371,
+   "sec_encode": 47.485068559646606
+  },
+  "openscene_sensor_test_camera_29.tgz": {
+   "archive": "openscene_sensor_test_camera_29.tgz",
+   "kind": "test_camera",
+   "n": 29,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_29.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_29.tgz",
+     "bytes": 2410521159,
+     "expected_size": 2410521159,
+     "size_ok": true,
+     "expected_sha256": "d60b46a46318cf34254b48905b862fb2fc43d4f25d1e6aa43f105fd562242361",
+     "sha256": "d60b46a46318cf34254b48905b862fb2fc43d4f25d1e6aa43f105fd562242361",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 32.52363610267639,
+     "n_frames_staged": 933
+    }
+   ],
+   "bytes": 2410521159,
+   "verified": true,
+   "inventory": {
+    "n_members": 11536,
+    "camera_counts": {
+     "CAM_F0": 1438,
+     "CAM_L0": 1438,
+     "CAM_L1": 1438,
+     "CAM_L2": 1438,
+     "CAM_R0": 1438,
+     "CAM_R1": 1438,
+     "CAM_R2": 1438,
+     "CAM_B0": 1438
+    },
+    "hits": 933,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.16.37.23_veh-25_03311_03550",
+    "2021.08.30.16.16.44_veh-40_00779_01088",
+    "2021.09.16.13.53.10_veh-42_01510_01591",
+    "2021.09.16.16.20.27_veh-08_02435_02525"
+   ],
+   "n_clips_encoded_after": 795,
+   "sec_encode": 27.505693435668945
+  },
+  "openscene_sensor_test_camera_30.tgz": {
+   "archive": "openscene_sensor_test_camera_30.tgz",
+   "kind": "test_camera",
+   "n": 30,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_30.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_30.tgz",
+     "bytes": 1629921998,
+     "expected_size": 1629921998,
+     "size_ok": true,
+     "expected_sha256": "67a9c6ca0cb7ed650e93e2790425f8676f4749125e72f6f9f9f003eedfc36c57",
+     "sha256": "67a9c6ca0cb7ed650e93e2790425f8676f4749125e72f6f9f9f003eedfc36c57",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 17.155776262283325,
+     "n_frames_staged": 285
+    }
+   ],
+   "bytes": 1629921998,
+   "verified": true,
+   "inventory": {
+    "n_members": 8128,
+    "camera_counts": {
+     "CAM_F0": 1012,
+     "CAM_L0": 1012,
+     "CAM_L1": 1012,
+     "CAM_L2": 1012,
+     "CAM_R0": 1012,
+     "CAM_R1": 1012,
+     "CAM_R2": 1012,
+     "CAM_B0": 1012
+    },
+    "hits": 285,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.05.25.15.59.03_veh-30_04463_04606",
+    "2021.09.09.17.18.51_veh-48_01173_01237",
+    "2021.09.09.19.10.24_veh-39_00489_00629",
+    "2021.09.16.19.12.04_veh-42_01221_01380"
+   ],
+   "n_clips_encoded_after": 237,
+   "sec_encode": 8.232351064682007
+  },
+  "openscene_sensor_test_camera_31.tgz": {
+   "archive": "openscene_sensor_test_camera_31.tgz",
+   "kind": "test_camera",
+   "n": 31,
+   "attempts": [
+    {
+     "url": "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/openscene-v1.1/openscene_sensor_test_camera/openscene_sensor_test_camera_31.tgz",
+     "attempt": 1,
+     "archive": "openscene_sensor_test_camera_31.tgz",
+     "bytes": 4464868306,
+     "expected_size": 4464868306,
+     "size_ok": true,
+     "expected_sha256": "037b398a105be48ac09b77d56ac875748b8dfdbaa3cf62ebd431efebcff67626",
+     "sha256": "037b398a105be48ac09b77d56ac875748b8dfdbaa3cf62ebd431efebcff67626",
+     "sha256_ok": true,
+     "returncode": 0,
+     "curl_error": null,
+     "tar_truncated": false,
+     "verified": true,
+     "logs_seen": 4,
+     "sec": 62.362348318099976,
+     "n_frames_staged": 1926
+    }
+   ],
+   "bytes": 4464868306,
+   "verified": true,
+   "inventory": {
+    "n_members": 20168,
+    "camera_counts": {
+     "CAM_F0": 2517,
+     "CAM_L0": 2517,
+     "CAM_L1": 2517,
+     "CAM_L2": 2517,
+     "CAM_R0": 2517,
+     "CAM_R1": 2517,
+     "CAM_R2": 2517,
+     "CAM_B0": 2517
+    },
+    "hits": 1926,
+    "truncated": false
+   },
+   "layout": {
+    "n_logs": 4,
+    "logs_ascending": false,
+    "logs_planned": 4,
+    "logs_seen_in_plan": 4,
+    "logs_unexpected": []
+   },
+   "logs": [
+    "2021.06.03.13.55.17_veh-35_02419_02561",
+    "2021.06.03.17.06.58_veh-35_03860_03992",
+    "2021.09.29.14.44.26_veh-28_00337_00504",
+    "2021.10.06.07.26.10_veh-52_01245_02064"
+   ],
+   "n_clips_encoded_after": 1650,
+   "sec_encode": 58.26818656921387
+  }
+ },
+ "stopped": null,
+ "sec_total": 2957.1468148231506,
+ "resumed": false,
+ "n_candidate_scenes": 12146,
+ "n_scenes": 12146,
+ "nonfinite_tokens": 0,
+ "n_dropped_missing_frames": 0,
+ "matching": {
+  "navtest_logs": 136,
+  "navtest_logs_seen": 136,
+  "log_fraction": 1.0,
+  "n_complete_scenes": 12146,
+  "n_candidate_scenes": 12146,
+  "complete_fraction": 1.0,
+  "missing_logs_first_20": [],
+  "criteria": {
+   "N1_all_navtest_logs_seen": true,
+   "N2_all_navtest_scenes_complete": true
+  },
+  "pass": true,
+  "per_log_complete_fraction": {
+   "min": 1.0,
+   "median": 1.0,
+   "logs_with_zero_complete": 0
+  },
+  "missing": {
+   "missing_current_frames": 0,
+   "missing_previous_frames": 0,
+   "frames_stored": 42741,
+   "frames_needed": 42741
+  },
+  "layout_check": {
+   "archives_checked": 32,
+   "logs_ascending": 0,
+   "logs_seen_in_plan": 147,
+   "n_unexpected": 0
+  }
+ },
+ "archives_verified": true,
+ "n_attempts_total": 32
+}
