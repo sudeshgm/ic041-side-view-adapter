@@ -15,7 +15,8 @@ from tools.plan_navtest import (
 from tools.run_job3 import (
     JOB3_STREAM_LIMIT_BYTES as RUN_CAP, TRAIN_ARMS, SEEDS, METRIC_CACHE_SHA256,
     METRIC_CACHE_BYTES as RUN_CACHE_BYTES, MAPS_BYTES as RUN_MAPS_BYTES,
-    JOB3_V1_STREAM_BYTES, STUDY_CAP_BYTES, STUDY_CAP_BYTES_AFTER_V5,
+    JOB3_V1_STREAM_BYTES, JOB3_V2_STREAM_BYTES, STUDY_CAP_BYTES, STUDY_CAP_BYTES_AFTER_V5,
+    pack_small, sha256_file,
     PREREG_S7_READING_RULE, PREREG_S7_VERDICT_CLAUSE,
     attach_analysis, gate_before_training, main,
     make_job3_stream_hook, parse_args, resolve_feature_dir, resolve_stream_limit_bytes,
@@ -46,8 +47,11 @@ def test_job3_byte_constants_keep_the_study_at_304_gb():
     # Job 3 v1 billed the scoring assets once (no retries). The per-run cap is unchanged;
     # the study total rises by that measured bill.
     assert JOB3_V1_STREAM_BYTES == 4_153_507_771 == SCORING_ASSETS_BYTES
+    assert JOB3_V2_STREAM_BYTES == 4_153_507_771 == SCORING_ASSETS_BYTES
     assert STUDY_CAP_BYTES_AFTER_V5 == 304_000_000_000
-    assert STUDY_CAP_BYTES == 304_000_000_000 + JOB3_V1_STREAM_BYTES == 308_153_507_771
+    assert STUDY_CAP_BYTES == (
+        304_000_000_000 + JOB3_V1_STREAM_BYTES + JOB3_V2_STREAM_BYTES
+    ) == 312_307_015_542
     assert RUN_CAP == JOB3_STREAM_LIMIT_BYTES == 6_410_358_417
     # A full extra metric_cache after a fully billed failed attempt does not also leave room for the maps.
     assert METRIC_CACHE_BYTES + MAPS_BYTES + METRIC_CACHE_BYTES > JOB3_STREAM_LIMIT_BYTES
@@ -106,7 +110,7 @@ def _write_shards(dir: Path, n: int, prefix: str, seed: int = 0):
     return dir
 
 
-def _args(tmp: Path, n=32, session_seconds=3600, skip_stream=True, cap=None):
+def _args(tmp: Path, n=32, session_seconds=3600, skip_stream=True, cap=None, skip_env_gate=True):
     nav = _write_shards(tmp / "nav", n, "pass01_")
     tr = tmp / "train"
     _write_shards(tr, 16, "train_", seed=1)
@@ -126,6 +130,8 @@ def _args(tmp: Path, n=32, session_seconds=3600, skip_stream=True, cap=None):
     ]
     if skip_stream:
         cli.append("--skip-stream")
+    if skip_env_gate:
+        cli.append("--skip-env-gate")
     if cap is not None:
         cli.extend(["--stream-limit-bytes", str(cap)])
     return parse_args(cli)
@@ -218,8 +224,11 @@ def test_stream_cap_stops_before_an_asset_that_would_overflow(tmp_path):
     status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
     assert status["final"] == "stopped:stream_limit"
     assert billed == []  # refused before the first asset
-    assert "V0" not in status["phases_done"]
+    assert status["streamed_bytes"] == 0
+    assert "V0" in status["phases_done"]  # V0 needs only features + checkpoint
     assert "train_A1" not in status["phases_done"]
+    tarball = tmp_path / "work" / "small_outputs.tar.gz"
+    assert tarball.is_file()
 
 
 def test_run_meta_records_operator_kernel_slugs(tmp_path):
@@ -500,3 +509,75 @@ def test_uncaught_exception_still_writes_status_and_tarball(tmp_path, monkeypatc
     assert "Traceback" in log
     assert status["streamed_bytes"] == 0
     assert (small / "run_meta.json").is_file()
+
+
+def test_env_gate_failure_bills_zero_bytes_and_packs_tarball(tmp_path):
+    from ic041.pdm_score import PDMScoreError
+    import tarfile
+
+    args = _args(tmp_path, n=32, skip_stream=False, skip_env_gate=False)
+    billed = []
+
+    def hook(url, dest, size, sha):
+        billed.append(size)
+        dest.write_bytes(b"partial")
+        return size
+
+    def bad_gate():
+        raise PDMScoreError("No module named 'nuplan'")
+
+    rc = run(
+        args, core=_core(), check_ckpt=False, expected_scenes=32, n_v0=8,
+        stream_hook=hook, env_gate=bad_gate,
+    )
+    assert rc == 1
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:env"
+    assert status["streamed_bytes"] == 0
+    assert billed == []
+    assert "V0" not in status["phases_done"]
+    assert "env" not in status["phases_done"]
+    env = json.loads((tmp_path / "work" / "small" / "env_gate.json").read_text())
+    assert env["pass"] is False
+    assert "nuplan" in env["reason"]
+    assert env.get("traceback")
+    log = (tmp_path / "work" / "small" / "log.txt").read_text()
+    assert "nuplan" in log
+    tarball = tmp_path / "work" / "small_outputs.tar.gz"
+    assert tarball.is_file()
+    with tarfile.open(tarball) as tar:
+        names = set(tar.getnames())
+    assert "status.json" in names
+    assert "SHA256SUMS.txt" in names
+    assert "env_gate.json" in names
+
+
+def test_pack_small_includes_sha256sums_over_other_members(tmp_path):
+    import tarfile
+
+    small = tmp_path / "small"
+    small.mkdir()
+    (small / "a.txt").write_text("aaa\n")
+    (small / "b.txt").write_text("bbb\n")
+    dest = tmp_path / "small_outputs.tar.gz"
+    pack_small(small, ["a.txt", "b.txt", "missing.txt"], dest)
+    with tarfile.open(dest) as tar:
+        names = tar.getnames()
+        assert "SHA256SUMS.txt" in names
+        assert "a.txt" in names
+        assert "b.txt" in names
+        assert "missing.txt" not in names
+        sums = tar.extractfile("SHA256SUMS.txt").read().decode()
+    assert "SHA256SUMS.txt" not in sums.split()[-1] if sums.strip() else True
+    lines = {}
+    for line in sums.splitlines():
+        if not line.strip():
+            continue
+        digest, name = line.split("  ", 1)
+        lines[name] = digest
+        assert "SHA256SUMS" not in name
+    assert lines["a.txt"] == sha256_file(small / "a.txt")
+    assert lines["b.txt"] == sha256_file(small / "b.txt")
+    assert set(lines) == {"a.txt", "b.txt"}
+    # rewrite is consistent
+    assert (small / "SHA256SUMS.txt").read_text() == sums

@@ -1,0 +1,1 @@
+final=stopped:scorer_preflight streamed_bytes=4153507771 extraction_stop=stopped:scorer_preflight

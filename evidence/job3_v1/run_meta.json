@@ -1,0 +1,14 @@
+{
+ "git": {
+  "ic041_repo": "b821e91a988180a72f8d689fb6181be663c95f03",
+  "asserted_head": "b821e91a988180a72f8d689fb6181be663c95f03"
+ },
+ "inputs": {
+  "navtest_kernel_slug": "hiddenslave/ic041-job2-extract-v5",
+  "train_kernel_slug": "hiddenslave/ic041-job1-extract",
+  "navtest_features": "/kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5",
+  "train_features": "/kaggle/input/notebooks/hiddenslave/ic041-job1-extract",
+  "checkpoint_path": "/kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt"
+ },
+ "stream_limit_bytes": 6410358417
+}

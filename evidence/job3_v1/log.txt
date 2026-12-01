@@ -1,0 +1,11 @@
+ic041 HEAD=b821e91a988180a72f8d689fb6181be663c95f03 asserted=b821e91a988180a72f8d689fb6181be663c95f03 stream_cap=6410358417
+inputs navtest_kernel_slug=hiddenslave/ic041-job2-extract-v5 train_kernel_slug=hiddenslave/ic041-job1-extract
+navtest feature dir=/kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5/job2/private
+train feature dir=/kaggle/input/notebooks/hiddenslave/ic041-job1-extract/job1/private
+navtest shard manifest checked 13 shards from /kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5/job2/small/SHA256SUMS.txt
+train shard manifest checked 19 shards from /kaggle/input/notebooks/hiddenslave/ic041-job1-extract/job1/small/SHA256SUMS.txt
+checkpoint hash matches CHECKSUMS.md (attached, not streamed)
+device=cuda session_seconds=32400
+streamed metric_cache.tar billed_total=3182510080
+maps sha256=444860429f9a3bcf89a6459d683fa82eb9219aa259d8d9b8cdefdb37f0b56b05 pin=None
+streamed nuplan-maps-v1.1.zip billed_total=4153507771

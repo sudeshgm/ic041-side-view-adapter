@@ -1,0 +1,4 @@
+{
+ "pass": false,
+ "reason": "failed to import official PDM scorer from Drive-JEPA navsim_v1 (/kaggle/working/code/Drive-JEPA): No module named 'nuplan'"
+}

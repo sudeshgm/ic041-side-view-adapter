@@ -38,6 +38,7 @@ from ic041.validity import (
 from ic041.pdm_score import (
     PREFLIGHT_N, PDMScoreError, load_maps_pin_from_repo, make_official_scorer,
     preflight_official_scorer, resolve_maps_root, rewrite_metric_cache_metadata,
+    run_env_gate,
 )
 
 # Byte constants (exact integers, not int(round(gb * 1e9))).
@@ -50,7 +51,8 @@ SCORING_ASSETS_BYTES = METRIC_CACHE_BYTES + MAPS_BYTES  # 4,153,507,771
 JOB2_V5_STREAM_BYTES = 129_081_644_427
 STUDY_CAP_BYTES_AFTER_V5 = 304_000_000_000  # identity after Job 2 v5, before Job 3 v1
 JOB3_V1_STREAM_BYTES = 4_153_507_771  # measured v1 bill (no retries): metric_cache + maps
-STUDY_CAP_BYTES = STUDY_CAP_BYTES_AFTER_V5 + JOB3_V1_STREAM_BYTES  # 308,153,507,771
+JOB3_V2_STREAM_BYTES = 4_153_507_771  # measured v2 bill (no retries): metric_cache + maps
+STUDY_CAP_BYTES = STUDY_CAP_BYTES_AFTER_V5 + JOB3_V1_STREAM_BYTES + JOB3_V2_STREAM_BYTES  # 312,307,015,542
 STUDY_REMAINING_BYTES = 2_256_850_646
 JOB3_PLANNED_STREAM_BYTES = SCORING_ASSETS_BYTES
 JOB3_STREAM_LIMIT_BYTES = 6_410_358_417  # planned scoring + remaining under 304 GB
@@ -372,13 +374,25 @@ def write_json(path: Path, obj) -> None:
 
 
 def pack_small(small: Path, names: List[str], dest: Path) -> None:
+    """Write small outputs plus SHA256SUMS.txt of the other members into dest."""
     import tarfile
     dest.parent.mkdir(parents=True, exist_ok=True)
+    members: List[str] = []
+    seen = set()
+    for n in names:
+        if n in seen or n == "SHA256SUMS.txt":
+            continue
+        p = small / n
+        if p.is_file():
+            members.append(n)
+            seen.add(n)
+    sums_path = small / "SHA256SUMS.txt"
+    lines = [f"{sha256_file(small / n)}  {n}" for n in members]
+    sums_path.write_text("\n".join(lines) + ("\n" if lines else ""))
     with tarfile.open(dest, "w:gz") as tar:
-        for n in names:
-            p = small / n
-            if p.exists():
-                tar.add(p, arcname=n)
+        for n in members:
+            tar.add(small / n, arcname=n)
+        tar.add(sums_path, arcname="SHA256SUMS.txt")
 
 
 def _load_core_from_ckpt(ckpt_path: Path) -> PlannerCore:
@@ -455,6 +469,8 @@ def parse_args(argv=None):
     ap.add_argument("--ic041-dir", default=None)
     ap.add_argument("--skip-stream", action="store_true",
                     help="testing only: do not download scoring assets")
+    ap.add_argument("--skip-env-gate", action="store_true",
+                    help="testing only: do not import the official scorer chain before the stream")
     ap.add_argument("--allow-cpu", action="store_true")
     return ap.parse_args(argv)
 
@@ -463,7 +479,8 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         labels: Optional[np.ndarray] = None, stop_after: Optional[str] = None,
         core: Optional[PlannerCore] = None, expected_scenes: int = V2_N_SCENES,
         check_ckpt: bool = True, n_v0: int = 256,
-        v0_override: Optional[Dict] = None) -> int:
+        v0_override: Optional[Dict] = None,
+        env_gate: Optional[Callable] = None) -> int:
     """Orchestrate Job 3. ``stream_hook(url, dest, size, sha)`` bills bytes or downloads.
 
     ``scorer(traj) -> {overall_pdms, n_scenes, components?, per_scene?}`` scores A0 (and later
@@ -590,6 +607,68 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
             return stop("stopped:no_gpu", "no GPU visible and --allow-cpu was not set", 1)
         log(f"device={device} session_seconds={args.session_seconds}")
 
+        # Env gate: official import chain + synthetic construction, before any stream.
+        if not getattr(args, "skip_env_gate", False):
+            try:
+                if env_gate is not None:
+                    env_rep = env_gate()
+                else:
+                    dj = Path(args.drivejepa_dir) if args.drivejepa_dir else None
+                    env_rep = run_env_gate(dj)
+                if not isinstance(env_rep, dict):
+                    env_rep = {"pass": True, "result": env_rep}
+                env_rep.setdefault("pass", True)
+                write_json(small / "env_gate.json", env_rep)
+                status["phases_done"].append("env")
+                log("env gate passed")
+                flush()
+            except Exception as e:
+                tb = traceback.format_exc()
+                write_json(small / "env_gate.json", {"pass": False, "reason": str(e), "traceback": tb})
+                log(tb)
+                return stop("stopped:env", f"env gate failed before any stream: {e}", 1)
+        else:
+            log("skip-env-gate set (tests only); official scorer env was not imported")
+
+        if time.time() - t_start > args.session_seconds - args.reserve_seconds:
+            return stop("stopped:session",
+                        "session budget exhausted before V0; do not restart in a new session that re-streams billed assets", 1)
+
+        # Load attached features already resolved and verified (never copied off the host; never committed).
+        # V0 needs only these features and the checkpoint, not the scoring assets, so it runs before the stream.
+        navtest = load_shards(str(nav_dir / NAVTEST_FEATURE_GLOBS[0]))
+        n_nav = len(navtest["status"])
+        log(f"navtest scenes loaded: {n_nav}")
+
+        if core is None:
+            core = _load_core_from_ckpt(ckpt)
+        core.to(device)
+
+        # ----- V0 (before the stream and before the navtest scene-count stop) -----
+        try:
+            v0 = v0_override if v0_override is not None else run_v0(core, navtest, device=device, n_scenes=n_v0)
+        except ValueError as e:
+            write_json(small / "v0.json", {"pass": False, "reason": str(e), "n_scenes": n_nav, "expected_scenes": n_v0})
+            return stop("stopped:V0", f"V0 could not run: {e}", 1)
+        write_json(small / "v0.json", v0)
+        status["phases_done"].append("V0")
+        log(f"V0 pass={v0['pass']} max_abs_A2={v0['max_abs_diff_a2']} max_abs_A3={v0['max_abs_diff_a3']}")
+        flush()
+        if stop_after == "V0" or not v0["pass"]:
+            gate = gate_before_training(v0["pass"], None if stop_after == "V0" else False)
+            write_json(small / "validity.json", {"V0": v0["pass"], "V2": None, "gate": gate})
+            pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+            if not v0["pass"]:
+                return stop("stopped:V0", f"V0 failed: {v0['reason']}", 1)
+            return 0
+
+        # Wrong scene count is a V2 failure, not a V0 skip: V0 has already run. Stop before the stream.
+        if n_nav != expected_scenes:
+            v2 = v2_report(float("nan"), n_nav, expected_scenes=expected_scenes)
+            write_json(small / "v2.json", v2)
+            write_json(small / "validity.json", {"V0": v0["pass"], "V2": False, "gate": gate_before_training(v0["pass"], False)})
+            return stop("stopped:V2", f"navtest feature count {n_nav} != {expected_scenes}", 1)
+
         # Stream scoring assets (or bill via hook). Features and the checkpoint are attached.
         assets = [
             ("metric_cache.tar", args.metric_cache_url, METRIC_CACHE_BYTES, METRIC_CACHE_SHA256),
@@ -656,46 +735,9 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
 
         if time.time() - t_start > args.session_seconds - args.reserve_seconds:
             return stop("stopped:session",
-                        "session budget exhausted before V0; do not restart in a new session that re-streams billed assets", 1)
-
-        # Load attached features already resolved and verified (never copied off the host; never committed).
-        navtest = load_shards(str(nav_dir / NAVTEST_FEATURE_GLOBS[0]))
-        n_nav = len(navtest["status"])
-        log(f"navtest scenes loaded: {n_nav}")
-
-        if core is None:
-            core = _load_core_from_ckpt(ckpt)
-        core.to(device)
-
-        # ----- V0 (before the navtest scene-count stop) -----
-        try:
-            v0 = v0_override if v0_override is not None else run_v0(core, navtest, device=device, n_scenes=n_v0)
-        except ValueError as e:
-            write_json(small / "v0.json", {"pass": False, "reason": str(e), "n_scenes": n_nav, "expected_scenes": n_v0})
-            return stop("stopped:V0", f"V0 could not run: {e}", 1)
-        write_json(small / "v0.json", v0)
-        status["phases_done"].append("V0")
-        log(f"V0 pass={v0['pass']} max_abs_A2={v0['max_abs_diff_a2']} max_abs_A3={v0['max_abs_diff_a3']}")
-        flush()
-        if stop_after == "V0" or not v0["pass"]:
-            gate = gate_before_training(v0["pass"], None if stop_after == "V0" else False)
-            write_json(small / "validity.json", {"V0": v0["pass"], "V2": None, "gate": gate})
-            pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
-            if not v0["pass"]:
-                return stop("stopped:V0", f"V0 failed: {v0['reason']}", 1)
-            return 0
-
-        # Wrong scene count is a V2 failure, not a V0 skip: V0 has already run.
-        if n_nav != expected_scenes:
-            v2 = v2_report(float("nan"), n_nav, expected_scenes=expected_scenes)
-            write_json(small / "v2.json", v2)
-            write_json(small / "validity.json", {"V0": v0["pass"], "V2": False, "gate": gate_before_training(v0["pass"], False)})
-            return stop("stopped:V2", f"navtest feature count {n_nav} != {expected_scenes}", 1)
+                        "session budget exhausted before V2; do not silently restart", 1)
 
         # ----- preflight, then V2 (A0 PDMS on full navtest) -----
-        if time.time() - t_start > args.session_seconds - args.reserve_seconds:
-            return stop("stopped:session",
-                        "session budget exhausted before V2; do not silently restart", 1)
         cfg0 = TrainConfig(arm="A0", device=device)
         a0_model, _ = build_model(core, cfg0)
         a0_model.to(device)

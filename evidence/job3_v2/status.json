@@ -1,0 +1,11 @@
+{
+ "final": "stopped:scorer_preflight",
+ "phases_done": [
+  "scoring_assets",
+  "V0"
+ ],
+ "streamed_bytes": 4153507771,
+ "extraction_stop": "stopped:scorer_preflight",
+ "elapsed_sec": 273.6336717605591,
+ "message": "official PDM preflight failed before V2: failed to import official PDM scorer from Drive-JEPA navsim_v1 (/kaggle/working/code/Drive-JEPA): No module named 'nuplan'"
+}

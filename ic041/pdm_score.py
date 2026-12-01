@@ -139,6 +139,14 @@ def drivejepa_navsim_root(drivejepa_dir: Path) -> Path:
     )
 
 
+
+# Official nuplan-devkit pin used by Drive-JEPA 548bb82 and navsim 0a380a9.
+# Tag nuplan-devkit-v1.2 resolves to this commit.
+NUPLAN_DEVKIT_GIT = "https://github.com/motional/nuplan-devkit"
+NUPLAN_DEVKIT_TAG = "nuplan-devkit-v1.2"
+NUPLAN_DEVKIT_COMMIT = "ce3c323af01c0d7ec5672f7832ef53f9c679aab0"
+
+
 def prepare_official_imports(drivejepa_dir: Path, maps_root: Optional[Path] = None) -> Path:
     """Put Drive-JEPA navsim_v1 first on sys.path and set the map env vars the eval uses."""
     root = drivejepa_navsim_root(drivejepa_dir)
@@ -186,6 +194,59 @@ def build_simulator_and_scorer(mods: Mapping[str, Any]) -> Tuple[Any, Any]:
     if simulator.proposal_sampling.num_poses != scorer.proposal_sampling.num_poses:
         raise PDMScoreError("simulator and scorer proposal sampling differ")
     return simulator, scorer
+
+
+
+def run_env_gate(drivejepa_dir: Optional[Path]) -> Dict[str, Any]:
+    """Import the official scorer chain and build a tiny synthetic Trajectory / simulator.
+
+    Does not read metric-cache or map files. Any failure is a PDMScoreError.
+    """
+    if not drivejepa_dir:
+        raise PDMScoreError(
+            "env gate requires --drivejepa-dir pointing at Drive-JEPA "
+            "548bb8215e3aae18e162a0f12f1ba83b4d3eb57e (navsim_v1 first on sys.path)"
+        )
+    drivejepa_dir = Path(drivejepa_dir)
+    try:
+        mods = import_official_pdm(drivejepa_dir, maps_root=None)
+        # Explicit map-API symbols pulled transitively by pdm_score / dataclasses.
+        from nuplan.common.maps.nuplan_map.map_factory import NuPlanMapFactory, get_maps_api
+        from nuplan.database.maps_db.gpkg_mapsdb import GPKGMapsDB, MAP_LOCATIONS
+        from nuplan.common.actor_state.state_representation import StateSE2
+        if not callable(get_maps_api) or NuPlanMapFactory is None or GPKGMapsDB is None:
+            raise PDMScoreError("nuplan map factory symbols are missing after import")
+        if not MAP_LOCATIONS:
+            raise PDMScoreError("MAP_LOCATIONS is empty")
+        sampling = model_sampling(mods["TrajectorySampling"])
+        poses = np.zeros((int(sampling.num_poses), 3), dtype=np.float32)
+        traj = mods["Trajectory"](poses=poses, trajectory_sampling=sampling)
+        if tuple(getattr(traj.poses, "shape", ())) != (int(sampling.num_poses), 3):
+            raise PDMScoreError(f"synthetic Trajectory has unexpected shape {getattr(traj, 'poses', None)}")
+        simulator, scorer = build_simulator_and_scorer(mods)
+        StateSE2(0.0, 0.0, 0.0)
+        if simulator is None or scorer is None:
+            raise PDMScoreError("PDMSimulator or PDMScorer did not construct")
+        return {
+            "pass": True,
+            "nuplan_devkit_commit": NUPLAN_DEVKIT_COMMIT,
+            "synthetic": "Trajectory+PDMSimulator+PDMScorer+StateSE2",
+            "n_poses": int(sampling.num_poses),
+            "map_locations": sorted(MAP_LOCATIONS),
+            "symbols": [
+                "navsim.evaluate.pdm_score.pdm_score",
+                "PDMSimulator", "PDMScorer", "MetricCacheLoader",
+                "NuPlanMapFactory", "get_maps_api", "MAP_LOCATIONS",
+            ],
+        }
+    except PDMScoreError:
+        raise
+    except Exception as e:
+        raise PDMScoreError(
+            f"official scorer env gate failed: {type(e).__name__}: {e}"
+        ) from e
+
+
 
 
 def index_metric_cache_files(cache_root: Path, file_name: str = "metric_cache.pkl") -> Dict[str, Path]:

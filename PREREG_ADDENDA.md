@@ -31,3 +31,9 @@ The study table now records that measured bill in place of the unused remainder 
 Job 3's first attempt streamed the reserved scoring assets and stopped before V0. The measured bill is **4,153,507,771 B** (`metric_cache.tar` 3,182,510,080 B, then `nuplan-maps-v1.1.zip` 970,997,691 B). There were no retry bytes: each asset completed on the first attempt, and the running total was 3,182,510,080 B after the cache and 4,153,507,771 B after the maps, equal to the planned scoring-asset size. The SHA-256 of the maps zip, recorded at download, is `444860429f9a3bcf89a6459d683fa82eb9219aa259d8d9b8cdefdb37f0b56b05`.
 
 The study total rises from 304,000,000,000 B by that measured bill: 304,000,000,000 + 4,153,507,771 = **308,153,507,771 B** (308.153507771 GB). The Job 3 per-run stream cap stays **6,410,358,417 B**. The method, arms, metrics, eval set and decision rule are unchanged.
+
+## 2026-12-01 — Job 3 v2 stream bill (budget only)
+
+Job 3's second attempt streamed the reserved scoring assets, loaded 12,146 navtest scenes, and passed V0 (256/256, max abs difference 0.0). It then stopped at official-scorer preflight because the kernel environment did not have nuplan-devkit (`No module named 'nuplan'`). The measured bill is **4,153,507,771 B** (`metric_cache.tar` 3,182,510,080 B, then `nuplan-maps-v1.1.zip` 970,997,691 B). There were no retry bytes: each asset completed on the first attempt, and the running total was 3,182,510,080 B after the cache and 4,153,507,771 B after the maps, equal to the planned scoring-asset size.
+
+The study total rises from 308,153,507,771 B by that measured bill: 308,153,507,771 + 4,153,507,771 = **312,307,015,542 B** (312.307015542 GB). The Job 3 per-run stream cap stays **6,410,358,417 B**. The method, arms, metrics, eval set and decision rule are unchanged.

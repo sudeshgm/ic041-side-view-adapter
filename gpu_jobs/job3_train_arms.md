@@ -4,7 +4,7 @@
 
 **Why V0 and V2 run here, not on a CPU box.** V0 (identity) needs A0 / A2 / A3 with *g* = 0 on 256 random navtest scenes, hence the private per-scene features. V2 (reproduction) needs A0's PDMS on **all 12,146** navtest scenes, hence those features, the official PDM metric cache, the nuPlan maps, and the Drive-JEPA planner. The scoring assets are 4,153,507,771 B, which is over the 1 GB copy limit of the CPU work box, and per-scene features must not come to that box. Neither check is run as a subset, a partial pass, or a stand-in. A0 is the untrained frozen baseline; its PDMS is allowed after the freeze. No trained-arm metric is computed until V0 and V2 have both passed.
 
-**Order (fixed).** V0, then official PDM scorer preflight, then V2. V0 runs before the navtest scene-count check; a wrong count stops with `stopped:V2` after V0 and before preflight. If V0, preflight, or V2 fails, the job **stops and reports** with `stopped:V0`, `stopped:scorer_preflight` / `stopped:scorer_import`, or `stopped:V2` and validity verdict **INVALID** (PREREG.md §8: a failed validity check is INVALID, not KILL). It does **not** train or score A1–A5. If V0 and V2 both pass, it trains A1–A5, scores every arm including A0, applies the pre-registered KILL / GO / INCONCLUSIVE rule (PREREG.md §10), and writes only small outputs.
+**Order (fixed).** Env gate (official scorer imports and a tiny synthetic construction), then V0, then the navtest scene-count check, then the scoring-asset stream, then official PDM scorer preflight (8 scenes), then V2. The env gate, feature-dir and checkpoint checks, and V0 do not need the metric cache or maps and run **before any stream**; a failure there is `stopped:env`, `stopped:features_missing` / `stopped:features_ambiguous`, `stopped:ckpt_*`, or `stopped:V0` with **0 bytes billed**. A wrong scene count stops with `stopped:V2` after V0 and before the stream. If V0, preflight, or V2 fails, the job **stops and reports** with `stopped:V0`, `stopped:scorer_preflight` / `stopped:scorer_import`, or `stopped:V2` and validity verdict **INVALID** (PREREG.md §8: a failed validity check is INVALID, not KILL). It does **not** train or score A1–A5. If V0 and V2 both pass, it trains A1–A5, scores every arm including A0, applies the pre-registered KILL / GO / INCONCLUSIVE rule (PREREG.md §10), and writes only small outputs.
 
 ## Inputs (attached, not re-streamed, except scoring assets)
 
@@ -21,7 +21,7 @@
 Free Kaggle notebook only: one T4 GPU (16 GB), internet on, **$0**. No paid compute is used or required.
 
 ```
-Study cap (whole study):                         308.153507771 GB = 308,153,507,771 B
+Study cap (whole study):                         312.307015542 GB = 312,307,015,542 B
 Job 1, measured:                                 160.8 GB
 Checkpoint (attached; counted):                    3.72 GB          (3,720,000,000 B in the identity)
 Job 2 v1 (stopped at Step 0):                      1,076,034,809 B
@@ -36,6 +36,10 @@ Job 3 v1 (stopped before V0; measured, no retries):
   metric_cache.tar           3,182,510,080 B
   nuPlan maps                  970,997,691 B
   subtotal                   4,153,507,771 B
+Job 3 v2 (stopped:scorer_preflight after V0; measured, no retries):
+  metric_cache.tar           3,182,510,080 B
+  nuPlan maps                  970,997,691 B
+  subtotal                   4,153,507,771 B
 Later scoring assets (still required for a later run):
   metric_cache.tar           3,182,510,080 B
   nuPlan maps                  970,997,691 B
@@ -45,9 +49,9 @@ Remaining unallocated:           2,256,850,646 B
 Study identity:
   160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129
     + 0.792809209 + 129.081644427 + 4.153507771
-    + 4.153507771 + 2.256850646
-    = 308.153507771 GB
-  = 308,153,507,771 B
+    + 4.153507771 + 4.153507771 + 2.256850646
+    = 312.307015542 GB
+  = 312,307,015,542 B
 
 Job 3 planned stream:            4,153,507,771 B   (scoring assets only)
 Job 3 stream cap (per run):      6,410,358,417 B   (planned + remaining; unchanged)
@@ -76,10 +80,11 @@ The high end (**about 6 T4-hours**, and **up to ~8 T4-hours** if official PDM sc
 
 ## Validity checks (before any trained arm)
 
-- **V0 identity** (PREREG.md §8): A2 and A3 with *g* = 0 reproduce A0's trajectories (max abs difference < 1e-5 in fp32) on 256 random navtest scenes. Scenes are drawn without replacement after sorting tokens by SHA-256(token + "ic041"), with seed 0 (`ic041/validity.py`). The 256 tokens are recorded in `v0.json`.
+- **Env gate (before any stream).** `ic041/pdm_score.py:run_env_gate` imports the official chain from Drive-JEPA `navsim_v1` (`navsim.evaluate.pdm_score.pdm_score`, `PDMSimulator`, `PDMScorer`, `MetricCacheLoader`, and the nuplan map API `NuPlanMapFactory` / `get_maps_api` / `MAP_LOCATIONS`, plus whatever `pdm_score` imports transitively) and constructs a tiny synthetic `Trajectory`, a `PDMScorer` config, a `PDMSimulator`, and a `StateSE2`. It does not read metric-cache or map files. Any failure stops with `stopped:env`, **0 bytes billed**, the traceback in `log.txt`, and `env_gate.json`.
+- **V0 identity** (PREREG.md §8): A2 and A3 with *g* = 0 reproduce A0's trajectories (max abs difference < 1e-5 in fp32) on 256 random navtest scenes. Scenes are drawn without replacement after sorting tokens by SHA-256(token + "ic041"), with seed 0 (`ic041/validity.py`). The 256 tokens are recorded in `v0.json`. V0 needs only the attached features and the checkpoint, so it runs **before** the scoring-asset stream.
 - **V1 cache fidelity** already passed in Job 2 v5 as C1 (64 scenes, max |x|,|y| difference 0.0053691864013671875 m, tolerance 0.01 m; `evidence/job2_v5/c1.json`). It is not re-run here and does not block this job.
 - **Official PDM scorer** (`ic041/pdm_score.py`). Wired to Drive-JEPA `548bb8215e3aae18e162a0f12f1ba83b4d3eb57e` `navsim_v1` — the same path as `navsim_v1/scripts/evaluation/eval_drive_jepa_perception_free.sh` (`PYTHONPATH` = `navsim_v1` first, then `navsim.evaluate.pdm_score.pdm_score`, `MetricCacheLoader`, `PDMSimulator`, `PDMScorer`). The standalone NAVSIM pin `0a380a9063d7162ec93d0f51e9990ebac585f720` remains the study's devkit pin but is not first on `sys.path` for v1 PDMS. Planner poses (N, 8, 3) in the ego frame become `navsim.common.dataclasses.Trajectory` with `TrajectorySampling(time_horizon=4, interval_length=0.5)` (8 poses). The simulator/scorer use the official proposal sampling (40 poses, 0.1 s) and `PDMScorerConfig` defaults, which match `default_scoring_parameters.yaml`. Metric-cache metadata CSV paths are rewritten to the local extract (Drive-JEPA README). `NUPLAN_MAPS_ROOT` and `NUPLAN_MAP_VERSION` are set as in `navsim_v1/scripts/env.sh`. Raw PDM `score` is in [0, 1] and is reported as PDMS on the pre-registered 0–100 scale (× 100). A missing or invalid token is a failure, not a skipped subset. There is no stand-in on the host; CPU tests inject one.
-- **Scorer preflight (before V2).** After V0 and A0 trajectories, the job imports the official scorer and scores 8 navtest scenes (first 8 in SHA-256(token + "ic041") order). Any import error, missing cache file, or invalid score stops with `stopped:scorer_preflight` or `stopped:scorer_import` before the full V2 run.
+- **Scorer preflight (before V2, after the stream).** After V0, the stream, and A0 trajectories, the job scores 8 navtest scenes (first 8 in SHA-256(token + "ic041") order) with the official scorer. Import failures are expected to have already been caught by the env gate (0 bytes). A missing cache file or invalid score stops with `stopped:scorer_preflight` or `stopped:scorer_import` before the full V2 run.
 - **V2 reproduction** (PREREG.md §8): A0's PDMS on **full** navtest (12,146 scenes) is within 1.0 of the published 89.0 (Drive-JEPA, arXiv:2601.22032 v2, Tables 1 and 2, perception-free ViT-L). A subset or a different scene count is a failure, not a pass. Report overall PDMS (0–100) and the NC, DAC, EP, TTC, C components. Per-scene PDMS has length 12,146.
 
 CPU-testable implementations and synthetic unit tests live in `ic041/validity.py`, `ic041/pdm_score.py`, `tests/test_validity_v0_v2.py`, `tests/test_pdm_score_wiring.py` and `tests/test_job3_pipeline.py`. Those tests do not use real features or the scoring assets; official navsim imports are mocked.
@@ -97,7 +102,21 @@ Exactly as `PREREG.md` §4, §5, §6, §9, §10 and `ic041/train.py` / `ic041/an
 
 **If a session is lost partway: stop and report. Do not silently restart.** Same-session continuation of a later phase is allowed when scratch and `status.json` progress remain. Scratch does not survive a new session. A new session must not re-stream scoring assets already billed in that same incomplete run, must not redo a finished V0/V2, and must not restart training from scratch in a way that would bill a second stream against the 6,410,358,417 B per-run cap. The incomplete `small_outputs.tar.gz` is the report. A new session is used only to read a *finished* earlier run (`status.json` `final=complete` or a completed gate stop).
 
+
+## Kernel setup (scorer environment)
+
+The official PDM scorer imports `nuplan` from nuplan-devkit. Drive-JEPA `548bb8215e3aae18e162a0f12f1ba83b4d3eb57e` and NAVSIM `0a380a9063d7162ec93d0f51e9990ebac585f720` both require `nuplan-devkit @ git+https://github.com/motional/nuplan-devkit/@nuplan-devkit-v1.2` (tag resolved to commit `ce3c323af01c0d7ec5672f7832ef53f9c679aab0`). Do **not** `pip install -r` the official Drive-JEPA or nuplan-devkit requirement files as a whole: those pin `numpy==1.23.4` / `1.24.0`, `opencv-python<=4.5.1.48` or `==4.9.0.80`, `hydra-core==1.1.0rc1`, and old boto3 / setuptools / Pillow versions that do not support the Job 3 kernel (Python 3.13.16 on v2) and would downgrade the kernel torch/numpy.
+
+Install nuplan-devkit with `--no-deps`, then only the scorer import-chain packages in `gpu_jobs/requirements-job3-scorer.txt` (no torch, no numpy pin). Put this in the notebook setup cell after the pinned clones of ic041, Drive-JEPA, and navsim:
+
+```
+pip -q install einops timm pytest pyyaml opencv-python-headless
+pip -q install --no-deps "nuplan-devkit @ git+https://github.com/motional/nuplan-devkit@ce3c323af01c0d7ec5672f7832ef53f9c679aab0"
+pip -q install -r /kaggle/working/code/ic041/gpu_jobs/requirements-job3-scorer.txt
+```
+
 ## Notebook settings
+
 
 - Accelerator: **GPU T4** (one GPU is used even if "T4 x2" is offered). Internet: **On**. Visibility: **Private**.
 - Run with **Save Version → Save & Run All (Commit)**.
@@ -127,12 +146,12 @@ python /kaggle/working/code/ic041/tools/run_job3.py \
   --assert-head <FINAL_PUSHED_CPU_AGENT_TIP>
 ```
 
-`--navtest-features` and `--train-features` may be the kernel-output mount root; the job looks in that directory, in `private/`, in `job1/private`, in `job2/private`, and in `*/private` for the shards (`job2/private/pass01_*.npz` for navtest; `job1/private/train_*.npz` and `val_*.npz` for job 1). It also accepts the shorter mount `/kaggle/input/<slug>/`, or a path that already points at the `private/` directory. SHA256SUMS.txt is read from the sibling `small/` directory when present (`job1/small/` or `job2/small/`). Feature dirs are resolved and checksums checked **before** any scoring-asset stream; a miss stops with `stopped:features_missing` and 0 bytes billed, and more than one match stops with `stopped:features_ambiguous`. `--assert-head` must be the final pushed cpu-agent tip (see above). The official PDM scorer is built on this host from the extracted metric cache, `NUPLAN_MAPS_ROOT`, and Drive-JEPA `navsim_v1` (`ic041/pdm_score.py`). Scoring assets are downloaded with `ic041/netstream.py` (HTTP/1.1, exit 0, size and sha256, maps sha recorded if unpinned, at most 3 attempts, retried bytes billed, stop if a retry plus later assets would exceed 6,410,358,417 B). CPU tests inject a stand-in scorer and never stream the assets.
+`--navtest-features` and `--train-features` may be the kernel-output mount root; the job looks in that directory, in `private/`, in `job1/private`, in `job2/private`, and in `*/private` for the shards (`job2/private/pass01_*.npz` for navtest; `job1/private/train_*.npz` and `val_*.npz` for job 1). It also accepts the shorter mount `/kaggle/input/<slug>/`, or a path that already points at the `private/` directory. SHA256SUMS.txt is read from the sibling `small/` directory when present (`job1/small/` or `job2/small/`). Feature dirs are resolved and checksums checked **before** any scoring-asset stream; a miss stops with `stopped:features_missing` and 0 bytes billed, and more than one match stops with `stopped:features_ambiguous`. The env gate (official scorer imports and a synthetic Trajectory / PDMSimulator / PDMScorer construction) and V0 also run before the stream; an env failure is `stopped:env` with 0 bytes billed. `--assert-head` must be the final pushed cpu-agent tip (see above). The official PDM scorer is built on this host from the extracted metric cache, `NUPLAN_MAPS_ROOT`, and Drive-JEPA `navsim_v1` (`ic041/pdm_score.py`). Scoring assets are downloaded with `ic041/netstream.py` (HTTP/1.1, exit 0, size and sha256, maps sha recorded if unpinned, at most 3 attempts, retried bytes billed, stop if a retry plus later assets would exceed 6,410,358,417 B). CPU tests inject a stand-in scorer and never stream the assets.
 
-A planned stop (`stopped:V0`, `stopped:V2`, `stopped:stream_limit`, `stopped:session`, …) is not a notebook error: the cell does not fail on the orchestrator's non-zero exit code. Write `small_outputs.tar.gz` in every case.
+A planned stop (`stopped:env`, `stopped:V0`, `stopped:V2`, `stopped:stream_limit`, `stopped:session`, …) is not a notebook error: the cell does not fail on the orchestrator's non-zero exit code. Write `small_outputs.tar.gz` in every case.
 
 ## Small outputs (the only files that come back)
 
-`status.json` / `status.txt`, `run_meta.json`, `log.txt`, `ckpt_sha256.txt`, `maps_sha256.txt`, `scorer_preflight.json`, `v0.json`, `v2.json`, `validity.json`, `metrics.json`, `decision.json`, `scores_pdms.npz` (per-scene PDMS only, not features), `lr_*.json`, `bootstrap_G.json`, `stratified.json`, `predicted_effects.json`, `navtest_stratum_labels.csv` (token, kinematic label, map, distance, near/far; no features), `navtest_label_counts.json`, SHA-256 of those files. **No per-scene features, no raw images, no metric-cache extract, no maps.** Per-scene labels are metadata of the same kind as the existing token manifests; DATA.md and PREREG forbid raw images and derived per-scene features, not these labels.
+`status.json` / `status.txt`, `run_meta.json`, `log.txt`, `ckpt_sha256.txt`, `maps_sha256.txt`, `env_gate.json`, `scorer_preflight.json`, `v0.json`, `v2.json`, `validity.json`, `metrics.json`, `decision.json`, `scores_pdms.npz` (per-scene PDMS only, not features), `lr_*.json`, `bootstrap_G.json`, `stratified.json`, `predicted_effects.json`, `navtest_stratum_labels.csv` (token, kinematic label, map, distance, near/far; no features), `navtest_label_counts.json`. `small_outputs.tar.gz` also contains `SHA256SUMS.txt` computed over the other members of that archive. **No per-scene features, no raw images, no metric-cache extract, no maps.** Per-scene labels are metadata of the same kind as the existing token manifests; DATA.md and PREREG forbid raw images and derived per-scene features, not these labels.
 
 The job **passes the gate phase** if V0 and V2 both pass. It **completes training** if `status.json` has `final=complete` and `decision.json` records a KILL, GO or INCONCLUSIVE verdict under the pre-registered rule (or INVALID if a validity check could not be kept). If V0 or V2 fails, stop; do not train; do not change the eval set; do not raise the stream cap; do not restart.
