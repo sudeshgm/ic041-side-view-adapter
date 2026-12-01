@@ -1,0 +1,491 @@
+#!/usr/bin/env python3
+"""Job 3 orchestrator: V0, then V2, then train and score A1–A5 on cached features.
+
+Free single T4. Scoring assets (metric_cache + maps) are streamed under
+JOB3_STREAM_LIMIT_BYTES = 6,410,358,417. Navtest features come from the v5
+extraction kernel output (attached, not re-streamed). Training/validation
+features come from the job 1 extraction kernel output (attached). The
+released checkpoint is attached and hashed, not downloaded. A6 is not run.
+
+If V0 or V2 fails, the job stops and reports before any trained arm.
+If a session is lost partway, the job stops and reports; it does not
+silently restart or re-stream assets already billed. Same-session
+continuation of a later phase is allowed when scratch and progress remain.
+See gpu_jobs/job3_train_arms.md.
+"""
+from __future__ import annotations
+
+import argparse, hashlib, json, os, sys, time, traceback
+from pathlib import Path
+from typing import Callable, Dict, List, Optional
+
+import numpy as np
+import torch
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+
+from ic041.analysis import decide
+from ic041.subsets import label_scenes
+from ic041.data import load_shards
+from ic041.planner import PlannerCore, load_released_state_dict
+from ic041.train import TrainConfig, build_model, predict, select_lr, train
+from ic041.validity import (
+    V2_N_SCENES, V2_PUBLISHED_PDMS, V2_TOLERANCE,
+    run_v0, run_v2, v2_report,
+)
+
+# Byte constants (exact integers, not int(round(gb * 1e9))).
+METRIC_CACHE_BYTES = 3_182_510_080
+METRIC_CACHE_SHA256 = "9107c2ce88e62e75c2e5cbdcf5d8417a6ebb4acdc4ff1c4caa850a27239d88d5"
+METRIC_CACHE_URL = "https://huggingface.co/datasets/LinhanWang/Drive-JEPA/resolve/main/metric_cache.tar"
+MAPS_BYTES = 970_997_691
+MAPS_URL = "https://motional-nuplan.s3-ap-northeast-1.amazonaws.com/public/nuplan-v1.1/nuplan-maps-v1.1.zip"
+SCORING_ASSETS_BYTES = METRIC_CACHE_BYTES + MAPS_BYTES  # 4,153,507,771
+JOB2_V5_STREAM_BYTES = 129_081_644_427
+STUDY_CAP_BYTES = 304_000_000_000
+STUDY_REMAINING_BYTES = 2_256_850_646
+JOB3_PLANNED_STREAM_BYTES = SCORING_ASSETS_BYTES
+JOB3_STREAM_LIMIT_BYTES = 6_410_358_417  # planned scoring + remaining under 304 GB
+JOB3_STREAM_LIMIT_GB = JOB3_STREAM_LIMIT_BYTES / 1e9  # 6.410358417; display only
+CKPT_SHA256 = "982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237"
+# Filled after the landing commit of this spec is pushed. The notebook asserts it.
+JOB3_HEAD = ""
+
+TRAIN_ARMS = ("A1", "A1b", "A2", "A3", "A4", "A5")  # A6 excluded; A0 is not trained
+SEEDS = {
+    "A1": (0, 1, 2, 3, 4),
+    "A1b": (0, 1, 2),
+    "A2": (0, 1, 2, 3, 4),
+    "A3": (0, 1, 2),
+    "A4": (0, 1, 2, 3, 4),
+    "A5": (0, 1, 2),
+}
+LRS = (3e-4, 1e-3, 3e-3)
+DEFAULT_EPOCHS = 20
+DEFAULT_BATCH = 128
+
+
+def resolve_stream_limit_bytes(stream_limit_gb=None, stream_limit_bytes=None) -> int:
+    """Enforced cap is JOB3_STREAM_LIMIT_BYTES exactly, not a rounded GB value."""
+    if stream_limit_bytes is not None:
+        return int(stream_limit_bytes)
+    if stream_limit_gb is None or stream_limit_gb == JOB3_STREAM_LIMIT_GB or stream_limit_gb == float("6.410358417"):
+        return JOB3_STREAM_LIMIT_BYTES
+    return int(round(stream_limit_gb * 1e9))
+
+
+def stream_allows(already: int, next_bytes: int, cap: int) -> bool:
+    """True iff reading ``next_bytes`` more would stay at or under the cap."""
+    return already + next_bytes <= cap
+
+
+def gate_before_training(v0_pass: Optional[bool], v2_pass: Optional[bool]) -> Dict:
+    """PREREG section 8: a failed validity check is INVALID, not KILL, and no trained arm is run.
+
+    Incomplete (None) also blocks training: the job stops and reports rather than
+    scoring or training on a partial check.
+    """
+    if v0_pass is True and v2_pass is True:
+        return {"proceed": True, "verdict": None, "reason": "V0 and V2 passed"}
+    if v0_pass is False or v2_pass is False:
+        failed = []
+        if v0_pass is False:
+            failed.append("V0")
+        if v2_pass is False:
+            failed.append("V2")
+        return {"proceed": False, "verdict": "INVALID", "reason": "failed: " + ",".join(failed),
+                "stop": "stopped:" + failed[0]}
+    missing = [n for n, p in (("V0", v0_pass), ("V2", v2_pass)) if p is not True]
+    return {"proceed": False, "verdict": "INCONCLUSIVE", "reason": "incomplete: " + ",".join(missing),
+            "stop": "stopped:" + missing[0]}
+
+
+def sha256_file(path: Path, buf: int = 1 << 20) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while True:
+            b = f.read(buf)
+            if not b:
+                break
+            h.update(b)
+    return h.hexdigest()
+
+
+def write_json(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=1) + "\n")
+
+
+def pack_small(small: Path, names: List[str], dest: Path) -> None:
+    import tarfile
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(dest, "w:gz") as tar:
+        for n in names:
+            p = small / n
+            if p.exists():
+                tar.add(p, arcname=n)
+
+
+def _load_core_from_ckpt(ckpt_path: Path) -> PlannerCore:
+    blob = torch.load(str(ckpt_path), map_location="cpu", weights_only=False)
+    sd = blob["state_dict"] if isinstance(blob, dict) and "state_dict" in blob else blob
+    core = PlannerCore()
+    load_released_state_dict(core, sd)
+    core.eval()
+    return core
+
+
+def default_scorer_unavailable(*_a, **_k):
+    raise RuntimeError(
+        "official PDM scoring requires the metric cache, the nuPlan maps, and the "
+        "pinned Drive-JEPA / NAVSIM code on the Job 3 host; it is not run here"
+    )
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--work", required=True)
+    ap.add_argument("--scratch", default="/tmp/ic041_scratch")
+    ap.add_argument("--drivejepa-dir", default=None)
+    ap.add_argument("--navsim-dir", default=None)
+    ap.add_argument("--navtest-features", required=True,
+                    help="directory of v5 navtest feature shards (attached kernel output)")
+    ap.add_argument("--train-features", required=True,
+                    help="directory of job-1 train/val feature shards (attached kernel output)")
+    ap.add_argument("--checkpoint-path", required=True)
+    ap.add_argument("--metric-cache-url", default=METRIC_CACHE_URL)
+    ap.add_argument("--maps-url", default=MAPS_URL)
+    ap.add_argument("--stream-limit-bytes", type=int, default=None)
+    ap.add_argument("--stream-limit-gb", type=float, default=None)
+    ap.add_argument("--session-seconds", type=int, default=9 * 3600)
+    ap.add_argument("--reserve-seconds", type=int, default=1800)
+    ap.add_argument("--device", default=None)
+    ap.add_argument("--epochs", type=int, default=DEFAULT_EPOCHS)
+    ap.add_argument("--batch-size", type=int, default=DEFAULT_BATCH)
+    ap.add_argument("--assert-head", default=None,
+                    help="require git -C the ic041 checkout to equal this commit")
+    ap.add_argument("--ic041-dir", default=None)
+    ap.add_argument("--skip-stream", action="store_true",
+                    help="testing only: do not download scoring assets")
+    ap.add_argument("--allow-cpu", action="store_true")
+    return ap.parse_args(argv)
+
+
+def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callable] = None,
+        labels: Optional[np.ndarray] = None, stop_after: Optional[str] = None,
+        core: Optional[PlannerCore] = None, expected_scenes: int = V2_N_SCENES,
+        check_ckpt: bool = True, n_v0: int = 256,
+        v0_override: Optional[Dict] = None) -> int:
+    """Orchestrate Job 3. ``stream_hook(url, dest, size, sha)`` bills bytes or downloads.
+
+    ``scorer(traj) -> {overall_pdms, n_scenes, components?, per_scene?}`` scores A0 (and later
+    trained arms) on full navtest. Tests inject a synthetic scorer and may pass a
+    pre-built ``core`` and a smaller ``expected_scenes``. The production CLI leaves
+    both at their defaults (released checkpoint, 12,146 navtest scenes).
+    """
+    work = Path(args.work)
+    small = work / "small"
+    small.mkdir(parents=True, exist_ok=True)
+    t_start = time.time()
+    cap = resolve_stream_limit_bytes(getattr(args, "stream_limit_gb", None),
+                                     getattr(args, "stream_limit_bytes", None))
+    streamed = 0
+    status = {"final": "running", "phases_done": [], "streamed_bytes": 0, "extraction_stop": None}
+
+    def flush(final=None, stop=None):
+        if final:
+            status["final"] = final
+        if stop is not None:
+            status["extraction_stop"] = stop
+        status["streamed_bytes"] = streamed
+        status["elapsed_sec"] = time.time() - t_start
+        write_json(small / "status.json", status)
+        (small / "status.txt").write_text(
+            f"final={status['final']} streamed_bytes={streamed} extraction_stop={status['extraction_stop']}\n"
+        )
+
+    def stop(final, msg, rc):
+        status["message"] = msg
+        flush(final=final, stop=final)
+        (small / "log.txt").write_text((small / "log.txt").read_text() + msg + "\n" if (small / "log.txt").exists() else msg + "\n")
+        pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+        return rc
+
+    log_lines: List[str] = []
+
+    def log(msg: str):
+        log_lines.append(msg)
+        print(msg, flush=True)
+        (small / "log.txt").write_text("\n".join(log_lines) + "\n")
+
+    # HEAD pin
+    ic041_dir = Path(args.ic041_dir) if args.ic041_dir else REPO
+    head = None
+    try:
+        import subprocess
+        head = subprocess.check_output(["git", "-C", str(ic041_dir), "rev-parse", "HEAD"], text=True).strip()
+    except Exception as e:
+        head = None
+        log(f"git rev-parse failed: {e}")
+    want = args.assert_head or JOB3_HEAD
+    if want:
+        if head != want:
+            return stop("stopped:head_mismatch",
+                        f"ic041 HEAD {head} does not match asserted {want}", 1)
+    log(f"ic041 HEAD={head} stream_cap={cap}")
+
+    ckpt = Path(args.checkpoint_path)
+    ckpt_hash = None
+    if check_ckpt:
+        if not ckpt.is_file():
+            return stop("stopped:ckpt_missing", f"checkpoint missing: {ckpt}", 1)
+        ckpt_hash = sha256_file(ckpt)
+        (small / "ckpt_sha256.txt").write_text(f"{ckpt_hash}  {ckpt.name}\n")
+        if ckpt_hash != CKPT_SHA256:
+            return stop("stopped:ckpt_hash", f"checkpoint SHA-256 {ckpt_hash} != {CKPT_SHA256}", 1)
+        log("checkpoint hash matches CHECKSUMS.md (attached, not streamed)")
+    else:
+        log("checkpoint hash check skipped (injected core in tests)")
+
+    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+    if device == "cpu" and not args.allow_cpu:
+        return stop("stopped:no_gpu", "no GPU visible and --allow-cpu was not set", 1)
+    log(f"device={device} session_seconds={args.session_seconds}")
+
+    # Stream scoring assets (or bill via hook). Features and the checkpoint are attached.
+    assets = [
+        ("metric_cache.tar", args.metric_cache_url, METRIC_CACHE_BYTES, METRIC_CACHE_SHA256),
+        ("nuplan-maps-v1.1.zip", args.maps_url, MAPS_BYTES, None),  # size pinned; SHA recorded after download
+    ]
+    scratch = Path(args.scratch)
+    scratch.mkdir(parents=True, exist_ok=True)
+    asset_paths = {}
+    if not args.skip_stream:
+        for name, url, size, sha in assets:
+            if not stream_allows(streamed, size, cap):
+                return stop("stopped:stream_limit",
+                            f"{name} {size} B would bring the stream from {streamed} to {streamed + size}, "
+                            f"over the {cap} byte cap", 1)
+            dest = scratch / name
+            if stream_hook is not None:
+                billed = stream_hook(url, dest, size, sha)
+                streamed += int(billed)
+            else:
+                # Real download is performed only on the Job 3 host; the hook-less path
+                # still refuses to exceed the cap and records the planned bytes.
+                return stop("stopped:stream_needed",
+                            f"scoring asset {name} must be streamed on the Job 3 host "
+                            f"(planned {size} B, cap {cap} B); no silent skip", 1)
+            if streamed > cap:
+                return stop("stopped:stream_limit",
+                            f"streaming {name} brought the total to {streamed} B, over the {cap} byte cap", 1)
+            if dest.is_file() and sha:
+                got = sha256_file(dest)
+                if got != sha:
+                    return stop("stopped:asset_hash", f"{name} SHA-256 {got} != {sha}", 1)
+            asset_paths[name] = str(dest)
+            log(f"streamed {name} billed_total={streamed}")
+            flush()
+        status["phases_done"].append("scoring_assets")
+        flush()
+    else:
+        log("skip-stream set (tests only); scoring assets were not downloaded")
+
+    if time.time() - t_start > args.session_seconds - args.reserve_seconds:
+        return stop("stopped:session",
+                    "session budget exhausted before V0; do not restart in a new session that re-streams billed assets", 1)
+
+    # Load attached features (never copied off the host; never committed).
+    navtest = load_shards(str(Path(args.navtest_features) / "*.npz"))
+    n_nav = len(navtest["status"])
+    log(f"navtest scenes loaded: {n_nav}")
+    if n_nav != expected_scenes:
+        # Do not run a subset V2; stop before training.
+        v2 = v2_report(float("nan"), n_nav, expected_scenes=expected_scenes)
+        write_json(small / "v2.json", v2)
+        return stop("stopped:V2", f"navtest feature count {n_nav} != {expected_scenes}", 1)
+
+    if core is None:
+        core = _load_core_from_ckpt(ckpt)
+    core.to(device)
+
+    # ----- V0 -----
+    v0 = v0_override if v0_override is not None else run_v0(core, navtest, device=device, n_scenes=n_v0)
+    write_json(small / "v0.json", v0)
+    status["phases_done"].append("V0")
+    log(f"V0 pass={v0['pass']} max_abs_A2={v0['max_abs_diff_a2']} max_abs_A3={v0['max_abs_diff_a3']}")
+    flush()
+    if stop_after == "V0" or not v0["pass"]:
+        gate = gate_before_training(v0["pass"], None if stop_after == "V0" else False)
+        write_json(small / "validity.json", {"V0": v0["pass"], "V2": None, "gate": gate})
+        pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+        if not v0["pass"]:
+            return stop("stopped:V0", f"V0 failed: {v0['reason']}", 1)
+        return 0
+
+    # ----- V2 (A0 PDMS on full navtest) -----
+    if time.time() - t_start > args.session_seconds - args.reserve_seconds:
+        return stop("stopped:session",
+                    "session budget exhausted before V2; do not silently restart", 1)
+    cfg0 = TrainConfig(arm="A0", device=device)
+    a0_model, _ = build_model(core, cfg0)
+    a0_model.to(device)
+    traj_a0 = predict(a0_model, navtest, cfg0)
+    if scorer is None:
+        scorer = default_scorer_unavailable
+    try:
+        v2 = run_v2(traj_a0, scorer, expected_scenes=expected_scenes)
+    except Exception as e:
+        v2 = v2_report(float("nan"), int(traj_a0.shape[0]), expected_scenes=expected_scenes)
+        v2["reason"] = f"scorer error: {e}"
+        v2["traceback"] = traceback.format_exc()
+        write_json(small / "v2.json", v2)
+        write_json(small / "validity.json", {"V0": True, "V2": False, "gate": gate_before_training(True, False)})
+        return stop("stopped:V2", f"V2 scorer failed: {e}", 1)
+    write_json(small / "v2.json", v2)
+    status["phases_done"].append("V2")
+    log(f"V2 pass={v2['pass']} pdms={v2['overall_pdms']} abs_diff={v2['abs_diff']}")
+    flush()
+    gate = gate_before_training(True, v2["pass"])
+    write_json(small / "validity.json", {"V0": True, "V2": v2["pass"], "gate": gate})
+    if not v2["pass"]:
+        pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+        return stop("stopped:V2", f"V2 failed: {v2['reason']}", 1)
+    if stop_after == "V2":
+        pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+        flush(final="gates_passed")
+        return 0
+
+    # ----- Train A1–A5 (not A6, not A0) -----
+    train_data = load_shards(str(Path(args.train_features) / "train_*.npz"))
+    val_data = load_shards(str(Path(args.train_features) / "val_*.npz"))
+    log(f"train scenes={len(train_data['status'])} val scenes={len(val_data['status'])}")
+
+    # Adapter parameter count from an untrained A2, used to pick A1 LoRA rank.
+    probe, probe_params = build_model(core, TrainConfig(arm="A2", seed=0, device="cpu"))
+    adapter_params = int(sum(p.numel() for p in probe_params))
+    del probe
+
+    histories = {}
+    models = {"A0": a0_model}
+    cfgs = {"A0": {0: cfg0}}
+    for arm in TRAIN_ARMS:
+        if time.time() - t_start > args.session_seconds - args.reserve_seconds:
+            return stop("stopped:session",
+                        f"session budget exhausted before training {arm}; stop and report, do not silently restart", 1)
+        base = TrainConfig(arm=arm, seed=0, epochs=args.epochs, batch_size=args.batch_size,
+                           device=device, amp_bf16=device.startswith("cuda"))
+        lr_rep = select_lr(core, train_data, val_data, base, lrs=LRS, adapter_params=adapter_params)
+        write_json(small / f"lr_{arm}.json", {
+            "best_lr": lr_rep["best_lr"],
+            "val_l1_by_lr": {str(k): v for k, v in lr_rep["val_l1_by_lr"].items()},
+        })
+        best_lr = lr_rep["best_lr"]
+        histories[arm] = {}
+        cfgs[arm] = {}
+        models[arm] = {}
+        for seed in SEEDS[arm]:
+            if time.time() - t_start > args.session_seconds - args.reserve_seconds:
+                return stop("stopped:session",
+                            f"session budget exhausted during {arm} seed {seed}; stop and report, do not silently restart", 1)
+            cfg = TrainConfig(arm=arm, seed=seed, lr=best_lr, epochs=args.epochs,
+                              batch_size=args.batch_size, device=device,
+                              amp_bf16=device.startswith("cuda"))
+            result = train(core, train_data, val_data, cfg, adapter_params=adapter_params)
+            histories[arm][seed] = result["history"]
+            models[arm][seed] = result["model"]
+            cfgs[arm][seed] = cfg
+            log(f"trained {arm} seed={seed} best_epoch={result.get('best_epoch')} n_trainable={result['n_trainable']}")
+        status["phases_done"].append(f"train_{arm}")
+        flush()
+
+    # ----- Score A0 (already have traj) and trained arms; then the decision rule -----
+    if scorer is None:
+        return stop("stopped:scorer_missing", "no scorer available after training", 1)
+    scores = {"A0": {0: None}}
+    a0_raw = dict(scorer(traj_a0))
+    if "per_scene" not in a0_raw:
+        return stop("stopped:scorer_shape", "scorer must return per-scene PDMS for the decision rule", 1)
+    scores["A0"][0] = np.asarray(a0_raw["per_scene"], dtype=np.float64)
+    if len(scores["A0"][0]) != expected_scenes:
+        return stop("stopped:scorer_shape",
+                    f"A0 per-scene PDMS length {len(scores['A0'][0])} != {expected_scenes}", 1)
+    metrics = {
+        "A0": {"0": {"overall_pdms": float(np.mean(scores["A0"][0])),
+                     "n_scenes": expected_scenes,
+                     "components": a0_raw.get("components")}},
+    }
+    for arm in TRAIN_ARMS:
+        metrics[arm] = {}
+        scores[arm] = {}
+        for seed, model in models[arm].items():
+            if time.time() - t_start > args.session_seconds - args.reserve_seconds:
+                return stop("stopped:session",
+                            f"session budget exhausted while scoring {arm}; stop and report", 1)
+            traj = predict(model, navtest, cfgs[arm][seed])
+            raw = dict(scorer(traj))
+            ps = np.asarray(raw["per_scene"], dtype=np.float64)
+            if len(ps) != expected_scenes:
+                return stop("stopped:scorer_shape",
+                            f"{arm} seed {seed} per-scene PDMS length {len(ps)} != {expected_scenes}", 1)
+            scores[arm][seed] = ps
+            metrics[arm][str(seed)] = {
+                "overall_pdms": float(np.mean(ps)),
+                "n_scenes": expected_scenes,
+                "components": raw.get("components"),
+            }
+        status["phases_done"].append(f"score_{arm}")
+        flush()
+
+    if labels is None:
+        # Pre-registered kinematic labels (PREREG §6) from the cached ground-truth future poses.
+        labels = label_scenes(navtest["gt"])
+        if expected_scenes == V2_N_SCENES:
+            counts_path = REPO / "out_meta" / "navtest_subset_counts.json"
+            if counts_path.is_file():
+                want = json.loads(counts_path.read_text())
+                got = {"TURN": int((labels == "TURN").sum()), "LCM": int((labels == "LCM").sum()),
+                       "OTHER": int((labels == "OTHER").sum()), "primary_subset": int((labels != "OTHER").sum())}
+                mismatches = {k: (got[k], want[k]) for k in got if got[k] != want[k]}
+                if mismatches:
+                    return stop("stopped:label_counts",
+                                f"relabelled navtest counts {got} do not match {counts_path.name}: {mismatches}", 1)
+    decision = decide(scores, np.asarray(labels), validity={"V0": True, "V2": True})
+    write_json(small / "metrics.json", {"metrics": metrics, "decision": decision,
+                                        "v0": v0, "v2": v2})
+    write_json(small / "decision.json", decision)
+    # Compact per-scene means only would drop seed structure; store a small npz of PDMS tables.
+    np.savez(small / "scores_pdms.npz",
+             **{f"{arm}_{seed}": np.asarray(scores[arm][seed], dtype=np.float32)
+                for arm in scores for seed in scores[arm]})
+    status["phases_done"].append("decide")
+    meta = {
+        "git": {"ic041_repo": head, "asserted_head": want or None},
+        "streamed_bytes": streamed,
+        "stream_limit_bytes": cap,
+        "job2_v5_stream_bytes": JOB2_V5_STREAM_BYTES,
+        "job3_planned_stream_bytes": JOB3_PLANNED_STREAM_BYTES,
+        "study_remaining_bytes": STUDY_REMAINING_BYTES,
+        "study_cap_bytes": STUDY_CAP_BYTES,
+        "checkpoint_sha256": ckpt_hash,
+        "metric_cache_sha256": METRIC_CACHE_SHA256,
+        "arms": list(TRAIN_ARMS),
+        "seeds": {a: list(SEEDS[a]) for a in SEEDS},
+        "a6_run": False,
+        "device": device,
+        "decision": decision,
+    }
+    write_json(small / "run_meta.json", meta)
+    flush(final="complete")
+    pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+    log(f"complete verdict={decision.get('verdict')} streamed={streamed}")
+    return 0
+
+
+def main(argv=None) -> int:
+    return run(parse_args(argv))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
