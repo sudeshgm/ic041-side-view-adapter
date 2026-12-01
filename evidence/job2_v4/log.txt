@@ -1,0 +1,8 @@
+03:30:59 ENV {"gpu": {"cuda_available": true, "torch": "2.11.0+cu130", "torch_cuda": "13.0", "name": "Tesla T4", "total_memory_gb": 14.56, "count": 2, "capability": "7.5"}, "disk": {"/kaggle/working/job2": {"free_gb": 20.8, "total_gb": 21.0}, "/tmp/ic041_scratch": {"free_gb": 2698.4, "total_gb": 8758.4}, "/kaggle/working": {"free_gb": 20.8, "total_gb": 21.0}, "/tmp": {"free_gb": 2698.4, "total_gb": 8758.4}}, "memory": {"mem_total_gb": 32.9, "mem_available_gb": 30.9}, "internet_ok": true, "scratch": {"path": "/tmp/ic041_scratch", "kind": "explicit", "free_gb": 2698.4, "min_required_gb": 60.0}}
+03:30:59 device=cuda session_seconds=32400 free_work_gb=20.8 free_scratch_gb=2698.4 (explicit)
+03:31:21 checkpoint attached /kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt (SHA-256 matches CHECKSUMS.md)
+03:31:22 streaming test metadata (keeps navtest logs only)
+03:31:31 metadata {'pickles_seen': 147, 'pickles_kept': 136, 'logs_wanted': 136}
+03:32:05 Step 0
+03:32:34 Step 0 FAIL head_bytes_read=316774400
+03:32:34 STOP: see step0_report.md (the 32-archive pass does not start)
