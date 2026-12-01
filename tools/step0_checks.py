@@ -5,7 +5,7 @@ Items: 1 encoder, 2 archive layout, 3 metadata, 4 side-crop token statistics ([V
 5 preprocessing identity tests, plus the matching criteria (P1, P2) which are evaluated on the log windows by tools/extract_features.py (the Step 0 archive heads, current_1 and history_1, are only a sample for the layout and side-crop checks).
 Writes <out>/step0_stats.json and <out>/step0_report.md. Exit code 0 iff every item passes.
 """
-import argparse, json, os, random, re, subprocess, sys, time
+import argparse, hashlib, json, os, random, re, subprocess, sys, time
 from pathlib import Path
 
 import numpy as np
@@ -80,6 +80,53 @@ def item2_archives(base_url, pair, head_bytes, opener, head_fn=None):
 NEEDED_HEAD_CAMS = ("CAM_F0", "CAM_L0", "CAM_R0")
 KEEP_HEAD_FRAMES_PER_CAMERA = 32
 
+def complete_frame_paths(fr, needed_cams=NEEDED_HEAD_CAMS):
+    """Return {camera: data_path} if every needed camera of ``fr`` has a data_path, else None."""
+    paths = {}
+    cams = fr.get("cams") or {}
+    for c in needed_cams:
+        dp = (cams.get(c) or {}).get("data_path")
+        if not dp:
+            return None
+        paths[c] = dp
+    return paths
+
+
+def select_head_target_frames(frames, n=KEEP_HEAD_FRAMES_PER_CAMERA, needed_cams=NEEDED_HEAD_CAMS):
+    """First ``n`` frames in pickle order whose F0, L0 and R0 data_path all exist."""
+    targets = []
+    for fr in frames:
+        paths = complete_frame_paths(fr, needed_cams)
+        if not paths:
+            continue
+        targets.append({"frame_idx": fr.get("frame_idx"), "token": fr.get("token"),
+                        "log_name": fr.get("log_name"), "paths": paths})
+        if len(targets) >= n:
+            break
+    path_set = {p for t in targets for p in t["paths"].values()}
+    return targets, path_set
+
+
+def n_complete_stored_frames(frames, available, needed_cams=NEEDED_HEAD_CAMS):
+    """How many pickle-order frames have every needed data_path present in ``available``."""
+    n = 0
+    for fr in frames:
+        paths = complete_frame_paths(fr, needed_cams)
+        if paths and all(p in available for p in paths.values()):
+            n += 1
+    return n
+
+
+def load_head_targets(meta_dir, log_name, n=KEEP_HEAD_FRAMES_PER_CAMERA, needed_cams=NEEDED_HEAD_CAMS):
+    """Load ``meta_dir/<log>.pkl`` and return (record, error). error is set when the pickle is missing."""
+    pk = Path(meta_dir) / f"{log_name}.pkl"
+    if not pk.exists():
+        return None, f"metadata pickle missing for head log {log_name}"
+    frames = load_log(pk)
+    targets, path_set = select_head_target_frames(frames, n, needed_cams)
+    return {"frames": frames, "targets": targets, "paths": path_set}, None
+
+
 
 def actual_head_bytes(step0_stats: dict) -> int:
     """Sum of bytes actually read from Step 0 named-archive heads (0 if those fields are absent)."""
@@ -91,16 +138,20 @@ def actual_head_bytes(step0_stats: dict) -> int:
 
 
 def item2_named_archives(archives, head_bytes, opener, head_fn=None, needed_cams=NEEDED_HEAD_CAMS,
-                         keep_per_camera=KEEP_HEAD_FRAMES_PER_CAMERA):
-    """Scan each archive in ``archives`` (list of ``{name, url}``) until ``keep_per_camera`` frames of each of
-    CAM_F0, CAM_L0 and CAM_R0 have been stored, or until ``head_bytes`` (the maximum) have been read, whichever
-    comes first. Do not stop at the first CAM_R0.
+                         keep_per_camera=KEEP_HEAD_FRAMES_PER_CAMERA, meta_dir=None):
+    """Scan each named archive head, storing the images of the first ``keep_per_camera`` complete
+    F0/L0/R0 frames in *pickle* order (not tar order).
 
-    A clean decode of sampled frames at 1080×1920 and a matching server size are required. If CAM_R0 is not
-    seen at the cap, the item fails; the camera counts, first-seen byte offsets and bytes actually read are
-    recorded, and the 32-archive pass must not start. If the cap is hit after R0 has been seen but fewer than
-    ``keep_per_camera`` frames of some needed camera were stored, the item still passes on the R0-seen / decode
-    / size rule and the counts are recorded.
+    The head log is taken from the first member; ``meta_dir/<log>.pkl`` must exist (the item fails
+    clearly if it does not). A member is stored only if its relpath is one of those target data_path
+    values. Scanning continues until every target F0/L0/R0 image is stored, or until ``head_bytes``,
+    and does not stop at the first CAM_R0.
+
+    Pass criteria are otherwise those of the 32-frame / 500 MB rule: a clean 1080×1920 decode and a
+    matching server size; if CAM_R0 is not seen at the cap the item fails and the 32-archive pass
+    must not start; if the cap is hit after R0 has been seen but fewer than ``keep_per_camera``
+    target frames of some needed camera were stored, the item still passes on the R0-seen / decode /
+    size rule and the counts are recorded.
     """
     from ic041.netstream import head_info
     head_fn = head_fn or head_info
@@ -109,24 +160,36 @@ def item2_named_archives(archives, head_bytes, opener, head_fn=None, needed_cams
     ok = True
     for spec in archives:
         name, url = spec["name"], spec["url"]
-        kept = {c: 0 for c in needed_cams}
         got = {}
-        def handler(rp, data, got=got, kept=kept):
-            cam = None
-            for part in rp.split("/"):
-                if part.startswith("CAM_"):
-                    cam = part
-                    break
-            if cam in kept and kept[cam] < keep_per_camera:
+        loaded = {"log": None, "targets": None, "paths": set(), "frames": None, "error": None}
+
+        def handler(rp, data, got=got, loaded=loaded):
+            if loaded["targets"] is None and loaded["error"] is None:
+                log = rp.split("/")[0]
+                loaded["log"] = log
+                rec, err = load_head_targets(meta_dir, log, keep_per_camera, needed_cams)
+                if err:
+                    loaded["error"] = err
+                    return
+                loaded["targets"] = rec["targets"]
+                loaded["paths"] = rec["paths"]
+                loaded["frames"] = rec["frames"]
+            if rp in loaded["paths"]:
                 got[rp] = data
-                kept[cam] += 1
+
+        def stop_fn(got=got, loaded=loaded):
+            if loaded["error"]:
+                return "missing_pickle"
+            if loaded["paths"] and loaded["paths"] <= set(got):
+                return "needed_frames_stored"
+            return None
+
         raw = opener(url, head_bytes)
         stream = raw if getattr(raw, "max_bytes", None) == head_bytes else BoundedStream(raw, head_bytes)
         try:
             inv = scan_until_cameras(stream, needed=needed_cams, max_bytes=head_bytes, handler=handler,
-                                       min_per_camera=keep_per_camera)
+                                       min_per_camera=keep_per_camera, stop_fn=stop_fn)
         finally:
-            # Close without draining (do not pull the rest of a range once enough frames are stored or the cap is hit).
             if hasattr(stream, "close"):
                 stream.close()
             elif hasattr(raw, "close"):
@@ -143,32 +206,52 @@ def item2_named_archives(archives, head_bytes, opener, head_fn=None, needed_cams
                 im = decode_rgb(data)
                 sizes[cam] = list(im.shape[:2])
         has_all = all(c in inv.get("first_offset", {}) or cams.get(c, 0) > 0 for c in needed_cams)
+        stored = {c: 0 for c in needed_cams}
+        for rp in got:
+            cam = next((part for part in rp.split("/") if part.startswith("CAM_")), None)
+            if cam in stored:
+                stored[cam] += 1
+        n_complete = n_complete_stored_frames(loaded["frames"] or [], set(got), needed_cams) if loaded["frames"] is not None else 0
+        names = sorted(got)
         rec = {"n_members": inv["n_members"], "logs_seen": inv["logs"][:5], "n_logs_seen": len(inv["logs"]),
+               "head_log": loaded["log"],
                "camera_counts": cams, "has_F0_L0_R0": bool(has_all),
                "first_offset": {k: int(v) for k, v in (inv.get("first_offset") or {}).items()},
                "bytes_read": int(inv.get("bytes_read") or 0),
                "stopped_reason": inv.get("stopped_reason"),
-               "frames_stored": {c: int(kept.get(c, 0)) for c in needed_cams},
+               "frames_stored": stored,
+               "n_target_frames": len(loaded["targets"] or []),
+               "n_target_paths": len(loaded["paths"] or []),
+               "n_stored_complete_frames": n_complete,
+               "stored_names_sample": names[:8],
+               "stored_names_sha256": hashlib.sha256("\n".join(names).encode()).hexdigest() if names else None,
+               "pickle_missing": bool(loaded["error"]),
+               "pickle_error": loaded["error"],
                "image_hw_examples": sizes,
                "truncated_stream_expected": inv["truncated"] or inv.get("stopped_reason") != "eof",
                "archive_size_bytes": h.get("size"),
                "published_sha256_available": h.get("sha256") is not None, "head_error": h.get("error")}
         res["archives"][name] = rec
-        hw_ok = len(sizes) > 0 and all(hw == [1080, 1920] for hw in sizes.values())
-        # If a needed camera was seen, it must have a clean 1080x1920 sample. Missing R0 is a failure, not waived.
-        ok &= rec["has_F0_L0_R0"] and hw_ok and h.get("size") is not None
-        if rec["has_F0_L0_R0"] and any(c not in sizes for c in needed_cams):
+        if loaded["error"]:
             ok = False
+        else:
+            hw_ok = len(sizes) > 0 and all(hw == [1080, 1920] for hw in sizes.values())
+            ok &= rec["has_F0_L0_R0"] and hw_ok and h.get("size") is not None
+            if rec["has_F0_L0_R0"] and any(c not in sizes for c in needed_cams):
+                ok = False
         jpgs[name] = got
     res["bytes_read"] = sum(int(r.get("bytes_read") or 0) for r in res["archives"].values())
     res["pass"] = bool(ok)
-    res["criteria"] = ("CAM_F0, CAM_L0 and CAM_R0 all seen in each listed archive head within the byte cap; "
+    res["criteria"] = ("Target frames are the first 32 complete F0/L0/R0 frames in the head log's metadata pickle; "
+                       "those members are stored (not the first 32 of each camera in tar order). "
+                       "CAM_F0, CAM_L0 and CAM_R0 all seen in each listed archive head within the byte cap; "
                        "sampled images are 1080x1920; the server reports each archive's size. "
-                       "Reading continues until 32 frames of each of CAM_F0, CAM_L0 and CAM_R0 have been stored, "
+                       "Reading continues until every target F0/L0/R0 image has been stored, "
                        "or until the byte cap, whichever is first; it does not stop at the first CAM_R0. "
-                       "If the cap is hit after CAM_R0 has been seen but fewer than 32 frames of some needed "
+                       "If the cap is hit after CAM_R0 has been seen but fewer than 32 target frames of some needed "
                        "camera were stored, this item still passes and the counts are recorded. "
-                       "If CAM_R0 is not found within the cap, this item fails and the 32-archive pass does not start.")
+                       "If CAM_R0 is not found within the cap, or the head log's pickle is missing, this item fails "
+                       "and the 32-archive pass does not start.")
     return res, jpgs
 
 
@@ -186,7 +269,30 @@ def item3_metadata(meta_dir, filter_yaml, expected, n_check=20, seed=0):
     return res
 
 
-def item4_side_crops(rel, meta_dir, jpgs, max_scenes=8):
+
+def item4_insufficient_reason(head_stats, n_found):
+    """Explain why item4 found fewer than 6 complete F0/L0/R0 frames; do not always blame --head-mb."""
+    cap_hit = pickle_missing = False
+    n_complete = 0
+    if head_stats:
+        for rec in (head_stats.get("archives") or {}).values():
+            if rec.get("stopped_reason") == "max_bytes":
+                cap_hit = True
+            n_complete += int(rec.get("n_stored_complete_frames") or 0)
+            if rec.get("pickle_missing"):
+                pickle_missing = True
+    if pickle_missing:
+        return ("fewer than 6 complete F0/L0/R0 frames were stored from the archive heads "
+                "because a head log's metadata pickle was missing")
+    if cap_hit:
+        return ("fewer than 6 complete F0/L0/R0 frames were stored from the archive heads "
+                "because the --head-mb cap was hit before every target image was stored")
+    return ("fewer than 6 complete F0/L0/R0 frames were stored from the archive heads: "
+            "the stored members did not match the metadata data_path values of complete F0/L0/R0 frames "
+            "(not a --head-mb cap hit)")
+
+
+def item4_side_crops(rel, meta_dir, jpgs, max_scenes=8, head_stats=None):
     """Encode real consecutive (previous, current) clips of F0, L0, R0 taken from the archive heads."""
     frames_bytes = {}
     for name in jpgs:
@@ -221,7 +327,7 @@ def item4_side_crops(rel, meta_dir, jpgs, max_scenes=8):
                 break
     res = {"n_scenes_found": len(clips_src), "static_clip_fallback": static, "logs_used": sorted({c[1]["log_name"] for c in clips_src})}
     if len(clips_src) < 6:
-        res.update({"pass": False, "reason": "fewer than 6 frames with F0/L0/R0 in the downloaded archive heads; increase --head-mb",
+        res.update({"pass": False, "reason": item4_insufficient_reason(head_stats, len(clips_src)),
                     "criteria": "see ic041/stepchecks.py"})
         return res
     toks = []
@@ -289,11 +395,11 @@ def run_step0(rel, arch, meta_dir, filter_yaml, drivejepa_dir, out: Path, base_u
     stats["item1_encoder"] = item1_encoder(rel, arch)
     stats["item3_metadata"] = item3_metadata(meta_dir, filter_yaml, expected_scenes)
     if archive_heads is not None:
-        r2, jpgs = item2_named_archives(archive_heads, head_bytes, opener)
+        r2, jpgs = item2_named_archives(archive_heads, head_bytes, opener, meta_dir=meta_dir)
     else:
         r2, jpgs = item2_archives(base_url, pair, head_bytes, opener)
     stats["item2_archives"] = r2
-    stats["item4_side_crops"] = item4_side_crops(rel, meta_dir, jpgs)
+    stats["item4_side_crops"] = item4_side_crops(rel, meta_dir, jpgs, head_stats=r2)
     stats["item5_preprocessing"] = item5_preprocessing_tests(repo_root, drivejepa_dir)
     stats["pass"] = all(stats[k]["pass"] for k in stats if k.startswith("item"))
     write_report(out, stats, title=report_title)

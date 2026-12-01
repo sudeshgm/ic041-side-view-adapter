@@ -106,9 +106,12 @@ def _camera_of(rel: str) -> Optional[str]:
 
 def scan_until_cameras(fileobj, needed=("CAM_F0", "CAM_L0", "CAM_R0"),
                        max_bytes: Optional[int] = None, handler: Optional[Callable[[str, bytes], None]] = None,
-                       bytes_fn: Optional[Callable[[], int]] = None, min_per_camera: int = 1) -> Dict:
+                       bytes_fn: Optional[Callable[[], int]] = None, min_per_camera: int = 1,
+                       stop_fn: Optional[Callable[[], Optional[str]]] = None) -> Dict:
     """Scan a ``tar.gz`` stream until ``min_per_camera`` frames of every camera in ``needed`` have been counted,
-    or ``max_bytes`` have been read, whichever comes first.
+    or ``max_bytes`` have been read, whichever comes first. If ``stop_fn`` is given, it is called after each
+    regular file is handled; a non-empty string stops the scan and is used as ``stopped_reason`` (and
+    ``min_per_camera`` is not used for stopping).
 
     ``bytes_fn`` returns the number of underlying stream bytes read so far; by default it uses ``fileobj.bytes``
     (as on ``BoundedStream`` or ``CurlStream``) or ``fileobj.tell()``. Members after the stopping condition are
@@ -171,7 +174,12 @@ def scan_until_cameras(fileobj, needed=("CAM_F0", "CAM_L0", "CAM_R0"),
                 hits += 1
             elif m.size:
                 tf.extractfile(m).read()
-            if all(cams.get(c, 0) >= min_per_camera for c in needed):
+            if stop_fn is not None:
+                why = stop_fn()
+                if why:
+                    stopped = why
+                    break
+            elif all(cams.get(c, 0) >= min_per_camera for c in needed):
                 stopped = "needed_frames_stored"
                 break
         else:
@@ -183,6 +191,10 @@ def scan_until_cameras(fileobj, needed=("CAM_F0", "CAM_L0", "CAM_R0"),
         truncated = True
         if getattr(stream, "hit_max", False) or (max_bytes is not None and _pos() >= max_bytes):
             stopped = "max_bytes"
+        elif stop_fn is not None:
+            why = stop_fn()
+            if why:
+                stopped = why
         elif all(cams.get(c, 0) >= min_per_camera for c in needed):
             stopped = "needed_frames_stored"
     return {"n_members": n_members, "logs": sorted(logs), "log_order": log_order, "files_per_log": logs,

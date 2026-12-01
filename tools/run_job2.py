@@ -32,20 +32,20 @@ META_URL = "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/
 META_BYTES = 476_034_809
 META_SHA256 = "871ba786da584e03f5151924674ab006e83782f796a979ee5dd144b5c6dca1ab"
 EXPECTED_NAVTEST_SCENES = 12_146
-STREAM_LIMIT_BYTES = 129_197_091_411
-STREAM_LIMIT_GB = STREAM_LIMIT_BYTES / 1e9  # 129.197091411; display only — enforcement uses STREAM_LIMIT_BYTES
+STREAM_LIMIT_BYTES = 128_131_304_282
+STREAM_LIMIT_GB = STREAM_LIMIT_BYTES / 1e9  # 128.131304282; display only — enforcement uses STREAM_LIMIT_BYTES
 
 
 def resolve_stream_limit_bytes(stream_limit_gb=None, stream_limit_bytes=None) -> int:
     """Return the integer byte cap.
 
     The documented default is ``STREAM_LIMIT_BYTES`` exactly. It is not obtained by
-    ``int(round(gb * 1e9))`` (that path maps 129.197 to 129_197_000_000 and 129.2 to 129_200_000_000).
-    The display value 129.197091411 and ``STREAM_LIMIT_GB`` also resolve to the same integer.
+    ``int(round(gb * 1e9))``. The display value 128.131304282 and ``STREAM_LIMIT_GB``
+    also resolve to the same integer.
     """
     if stream_limit_bytes is not None:
         return int(stream_limit_bytes)
-    if stream_limit_gb is None or stream_limit_gb == STREAM_LIMIT_GB or stream_limit_gb == float("129.197091411"):
+    if stream_limit_gb is None or stream_limit_gb == STREAM_LIMIT_GB or stream_limit_gb == float("128.131304282"):
         return STREAM_LIMIT_BYTES
     return int(round(stream_limit_gb * 1e9))
 
@@ -217,13 +217,13 @@ def main(argv=None):
                     help="conservative streaming speed used to decide whether the next archive still fits in the session")
     ap.add_argument("--plan", default=str(REPO / "evidence/navtest_plan.json"))
     ap.add_argument("--stream-limit-bytes", type=int, default=None,
-                    help="hard cap in bytes; default 129197091411. Preferred. The default is this exact integer, not a rounded GB value.")
+                    help="hard cap in bytes; default 128131304282. Preferred. The default is this exact integer, not a rounded GB value.")
     ap.add_argument("--stream-limit-gb", type=float, default=None,
-                    help="cap in GB (optional). If this and --stream-limit-bytes are omitted, the cap is 129197091411 B (129.197091411 GB). "
-                         "The display value 129.197091411 is recognised and enforces that same integer. "
-                         "160.8 + 3.72 + 1.076034809 + 1.053366009 + 129.197091411 + 4.153507771 = 300.000")
+                    help="cap in GB (optional). If this and --stream-limit-bytes are omitted, the cap is 128131304282 B (128.131304282 GB). "
+                         "The display value 128.131304282 is recognised and enforces that same integer. "
+                         "160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 128.131304282 + 4.153507771 = 300.000")
     ap.add_argument("--head-mb", type=int, default=500,
-                    help="maximum MB read from each Step 0 test-shard head; reading stops earlier once 32 frames of each of CAM_F0, CAM_L0 and CAM_R0 have been stored")
+                    help="maximum MB read from each Step 0 test-shard head; reading stops earlier once every target image of the first 32 complete F0/L0/R0 frames in pickle order has been stored")
     ap.add_argument("--expected-scenes", type=int, default=EXPECTED_NAVTEST_SCENES)
     ap.add_argument("--allow-cpu", action="store_true"); ap.add_argument("--min-free-gb", type=float, default=15.0)
     ap.add_argument("--min-scratch-gb", type=float, default=60.0)

@@ -1,5 +1,5 @@
 """CPU tests for the navtest plan, completeness report, and job-2 pass over OpenScene-prefixed archives."""
-import hashlib, io, json, os, tarfile
+import hashlib, io, json, os, pickle, tarfile
 from pathlib import Path
 
 import numpy as np
@@ -14,14 +14,15 @@ from ic041.stepchecks import navtest_completeness_report
 from tools.plan_navtest import (
     make_plan, JOB1_STREAMED_GB, JOB2_CAP_GB, JOB2_CAP_BYTES, STUDY_CAP_GB, META_BYTES,
     SCORING_ASSETS_BYTES, CKPT_GB, JOB2_V1_STREAM_GB, JOB2_V1_STREAM_BYTES, JOB2_V2_STREAM_BYTES,
-    JOB2_V2_STREAM_GB, HEAD_BYTES_ILLUSTRATIVE, HEAD_BYTES_WORST, HEAD_MAX_BYTES, JOB2_V1_HEAD_BYTES,
-    HEAD_BYTES_EXPECTED,
+    JOB2_V2_STREAM_GB, JOB2_V3_STREAM_BYTES, JOB2_V3_STREAM_GB, JOB2_V3_HEAD_BYTES,
+    HEAD_BYTES_ILLUSTRATIVE, HEAD_BYTES_WORST, HEAD_MAX_BYTES, JOB2_V1_HEAD_BYTES,
+    HEAD_BYTES_EXPECTED, LOCKED_PRE_V3_BYTES,
 )
 
 REPO = Path(__file__).resolve().parents[1]
 
 
-def test_committed_navtest_plan_covers_the_filter_and_fits_the_cap():
+def test_committed_navtest_plan_covers_the_filter_and_records_the_cap():
     plan = json.loads((REPO / "evidence/navtest_plan.json").read_text())
     assert plan["n_pieces"] == 32 and plan["navtest_logs"] == 136 and plan["navtest_tokens"] == 12146
     assert plan["bytes_archives"] == 127_882_665_618
@@ -39,52 +40,67 @@ def test_committed_navtest_plan_covers_the_filter_and_fits_the_cap():
     assert b["bytes_heads_v1"] == JOB2_V1_HEAD_BYTES == 600_000_000
     assert b["job2_v1_streamed_bytes"] == JOB2_V1_STREAM_BYTES == 1_076_034_809
     assert b["job2_v2_streamed_bytes"] == JOB2_V2_STREAM_BYTES == 1_053_366_009
+    assert b["job2_v3_streamed_bytes"] == JOB2_V3_STREAM_BYTES == 1_065_787_129
+    assert JOB2_V3_STREAM_BYTES == META_BYTES + JOB2_V3_HEAD_BYTES == 476_034_809 + 589_752_320
     assert b["checkpoint_streamed"] is False
-    assert JOB2_CAP_BYTES == 129_197_091_411
-    assert b["job2_stream_limit_bytes"] == JOB2_CAP_BYTES == 129_197_091_411
-    assert b["job2_stream_limit_gb"] == JOB2_CAP_GB == JOB2_CAP_BYTES / 1e9 == 129.197091411
+    assert LOCKED_PRE_V3_BYTES == 170_802_908_589
+    assert JOB2_CAP_BYTES == 128_131_304_282
+    assert 300_000_000_000 - LOCKED_PRE_V3_BYTES - JOB2_V3_STREAM_BYTES == JOB2_CAP_BYTES
+    assert b["job2_stream_limit_bytes"] == JOB2_CAP_BYTES == 128_131_304_282
+    assert b["job2_stream_limit_gb"] == JOB2_CAP_GB == JOB2_CAP_BYTES / 1e9 == 128.131304282
+    archives_plus_meta = plan["bytes_archives"] + META_BYTES
+    assert archives_plus_meta == 128_358_700_427
+    assert b["bytes_archives_plus_metadata"] == archives_plus_meta
+    assert b["bytes_over_cap_archives_plus_metadata"] == archives_plus_meta - JOB2_CAP_BYTES == 227_396_145
     this_run = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_EXPECTED
-    assert this_run == 128_948_031_627
+    assert HEAD_BYTES_EXPECTED == JOB2_V3_HEAD_BYTES == 589_752_320
+    assert this_run == 128_948_452_747
     assert b["bytes_expected_stream"] == this_run == b["bytes_expected_stream_this_run"]
-    assert b["bytes_heads_expected"] == 589_331_200
-    assert b["bytes_headroom_this_run"] == JOB2_CAP_BYTES - this_run == 249_059_784
-    assert b["bytes_headroom_illustrative"] == JOB2_CAP_BYTES - illustrative == 38_390_984
+    assert b["bytes_heads_expected"] == 589_752_320
+    assert b["bytes_heads_v3"] == 589_752_320
+    assert b["bytes_over_cap_this_run"] == this_run - JOB2_CAP_BYTES == 817_148_465
+    assert b["bytes_headroom_this_run"] == JOB2_CAP_BYTES - this_run == -817_148_465
+    assert b["this_run_fits_under_cap"] is False
+    # Archives + metadata already exceed the cap; the cap is not raised.
+    assert archives_plus_meta > JOB2_CAP_BYTES
+    assert this_run > JOB2_CAP_BYTES
+    assert b["bytes_headroom_illustrative"] == JOB2_CAP_BYTES - illustrative
     worst = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_WORST
     assert worst == 129_358_700_427
     assert b["bytes_expected_stream_worst"] == worst
-    assert b["bytes_over_cap_worst"] == worst - JOB2_CAP_BYTES == 161_609_016
-    assert this_run <= JOB2_CAP_BYTES < worst
+    assert b["bytes_over_cap_worst"] == worst - JOB2_CAP_BYTES == 1_227_396_145
     assert STUDY_CAP_GB == 300.0
-    # 160.8 + 3.72 + 1.076034809 + 1.053366009 + 129.197091411 + 4.153507771 = 300.000
-    assert 160.8e9 + 3.72e9 + 1_076_034_809 + 1_053_366_009 + 129_197_091_411 + 4_153_507_771 == 300_000_000_000
-    assert abs((JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_V2_STREAM_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9) - 300.0) < 1e-9
-    assert b["study_identity_gb"] == 300.0
-    assert JOB2_CAP_GB != 129.2 and JOB2_CAP_BYTES != 129_200_000_000
+    # 160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 128.131304282 + 4.153507771 = 300.000
+    assert (160.8e9 + 3.72e9 + 1_076_034_809 + 1_053_366_009 + 1_065_787_129
+            + 128_131_304_282 + 4_153_507_771) == 300_000_000_000
+    assert abs((JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_V2_STREAM_GB + JOB2_V3_STREAM_GB
+                + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9) - 300.0) < 1e-9
+    assert abs(b["study_identity_gb"] - 300.0) < 1e-9
+    assert JOB2_CAP_BYTES != 128_131_000_000
 
 
 def test_orchestrator_default_stream_limit_is_exact_byte_constant():
-    """The enforced default is 129197091411, not a rounded GB value."""
+    """The enforced default is 128131304282, not a rounded GB value."""
     from tools.run_job2 import STREAM_LIMIT_BYTES, STREAM_LIMIT_GB, resolve_stream_limit_bytes
     from tools.plan_navtest import JOB2_CAP_BYTES, JOB2_CAP_GB
-    assert STREAM_LIMIT_BYTES == 129_197_091_411
-    assert STREAM_LIMIT_BYTES != 129_197_000_000
-    assert STREAM_LIMIT_BYTES != 129_200_000_000
-    # int(round(129.197 * 1e9)) is 91,411 B short of the cap; int(round(129.2 * 1e9)) is over it.
-    assert int(round(129.197 * 1e9)) == 129_197_000_000
-    assert int(round(129.2 * 1e9)) == 129_200_000_000
+    assert STREAM_LIMIT_BYTES == 128_131_304_282
+    assert STREAM_LIMIT_BYTES != 128_131_000_000
+    assert STREAM_LIMIT_BYTES != 128_131_304_000
+    # Rounding a short display value must not be used as the cap.
+    assert int(round(128.131 * 1e9)) == 128_131_000_000
     assert resolve_stream_limit_bytes() == STREAM_LIMIT_BYTES
     assert resolve_stream_limit_bytes(stream_limit_gb=None, stream_limit_bytes=None) == STREAM_LIMIT_BYTES
     assert resolve_stream_limit_bytes(stream_limit_gb=STREAM_LIMIT_GB) == STREAM_LIMIT_BYTES
-    assert resolve_stream_limit_bytes(stream_limit_gb=129.197091411) == STREAM_LIMIT_BYTES
-    assert resolve_stream_limit_bytes(stream_limit_gb=float("129.197091411")) == STREAM_LIMIT_BYTES
-    assert resolve_stream_limit_bytes(stream_limit_bytes=129_197_091_411) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=128.131304282) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=float("128.131304282")) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_bytes=128_131_304_282) == STREAM_LIMIT_BYTES
     # An explicit --stream-limit-bytes wins.
-    assert resolve_stream_limit_bytes(stream_limit_gb=129.2, stream_limit_bytes=129_197_091_411) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=128.2, stream_limit_bytes=128_131_304_282) == STREAM_LIMIT_BYTES
     assert JOB2_CAP_BYTES == STREAM_LIMIT_BYTES
     assert JOB2_CAP_GB == STREAM_LIMIT_GB == STREAM_LIMIT_BYTES / 1e9
     # The default is not obtained by rounding the display GB value, even if that product is close.
-    assert resolve_stream_limit_bytes() != int(round(129.197 * 1e9))
-    assert resolve_stream_limit_bytes() != int(round(129.2 * 1e9))
+    assert resolve_stream_limit_bytes() != int(round(128.131 * 1e9))
+    assert resolve_stream_limit_bytes() == 128_131_304_282
 
 
 def test_make_plan_rejects_a_missing_navtest_log(tmp_path):
@@ -435,6 +451,27 @@ def _file_head_opener(root: Path):
     return opener, head_fn
 
 
+
+def _write_head_pickle(meta_dir, log="logA", n=32):
+    """Synthetic pickle whose data_path values match `_cam_major_tgz` member names."""
+    meta_dir = Path(meta_dir)
+    meta_dir.mkdir(parents=True, exist_ok=True)
+    frames = []
+    for i in range(n):
+        frames.append({
+            "token": f"t{i}",
+            "frame_idx": i,
+            "log_name": log,
+            "cams": {
+                "CAM_F0": {"data_path": f"{log}/CAM_F0/{i:04d}.jpg"},
+                "CAM_L0": {"data_path": f"{log}/CAM_L0/{i:04d}.jpg"},
+                "CAM_R0": {"data_path": f"{log}/CAM_R0/{i:04d}.jpg"},
+            },
+        })
+    (meta_dir / f"{log}.pkl").write_bytes(pickle.dumps(frames))
+    return meta_dir
+
+
 def test_item2_continues_past_first_r0_until_32_of_each_are_stored(tmp_path):
     from tools.step0_checks import item2_named_archives, actual_head_bytes, KEEP_HEAD_FRAMES_PER_CAMERA
     path = tmp_path / "openscene_sensor_test_camera_0.tgz"
@@ -444,13 +481,18 @@ def test_item2_continues_past_first_r0_until_32_of_each_are_stored(tmp_path):
                    pad_after_first_r0=pad_after, extra_after=tail)
     file_size = path.stat().st_size
     opener, head_fn = _file_head_opener(tmp_path)
+    meta_dir = _write_head_pickle(tmp_path / "meta", n=32)
     res, jpgs = item2_named_archives(
         [{"name": path.name, "url": "http://local/" + path.name}],
-        500_000_000, opener, head_fn=head_fn,
+        500_000_000, opener, head_fn=head_fn, meta_dir=meta_dir,
     )
     rec = res["archives"][path.name]
     assert res["pass"] and rec["has_F0_L0_R0"]
     assert rec["stopped_reason"] == "needed_frames_stored"
+    assert rec["n_target_frames"] == 32
+    assert rec["n_stored_complete_frames"] == 32
+    assert rec["stored_names_sha256"]
+    assert rec["stored_names_sample"]
     assert rec["stopped_reason"] != "all_cameras_seen"
     r0 = rec["first_offset"]["CAM_R0"]
     assert r0 <= rec["bytes_read"]
@@ -476,9 +518,10 @@ def test_item2_does_not_stop_at_the_first_r0(tmp_path):
     _cam_major_tgz(path, _jpeg, include_r0=True, n_r0=1, extra_after=extra)
     file_size = path.stat().st_size
     opener, head_fn = _file_head_opener(tmp_path)
+    meta_dir = _write_head_pickle(tmp_path / "meta", n=32)
     res, _ = item2_named_archives(
         [{"name": path.name, "url": "http://local/" + path.name}],
-        500_000_000, opener, head_fn=head_fn,
+        500_000_000, opener, head_fn=head_fn, meta_dir=meta_dir,
     )
     rec = res["archives"][path.name]
     assert res["pass"] and rec["has_F0_L0_R0"]
@@ -501,9 +544,10 @@ def test_item2_r0_after_300mb_before_500mb_passes_and_records_offset(tmp_path):
     _cam_major_tgz(path, _jpeg, n_f0=32, n_l0=32, n_r0=32, pad_before_r0=pad,
                    include_r0=True, extra_after=8_000_000)
     opener, head_fn = _file_head_opener(tmp_path)
+    meta_dir = _write_head_pickle(tmp_path / "meta", n=32)
     res, _ = item2_named_archives(
         [{"name": path.name, "url": "http://local/" + path.name}],
-        500_000_000, opener, head_fn=head_fn,
+        500_000_000, opener, head_fn=head_fn, meta_dir=meta_dir,
     )
     rec = res["archives"][path.name]
     assert res["pass"] and rec["has_F0_L0_R0"]
@@ -525,9 +569,10 @@ def test_item2_r0_seen_but_fewer_than_32_by_500mb_still_passes(tmp_path):
     _cam_major_tgz(path, _jpeg, n_f0=32, n_l0=32, n_r0=3, include_r0=True,
                    pad_before_r0=490_000_000, extra_after=20_000_000)
     opener, head_fn = _file_head_opener(tmp_path)
+    meta_dir = _write_head_pickle(tmp_path / "meta", n=32)
     res, _ = item2_named_archives(
         [{"name": path.name, "url": "http://local/" + path.name}],
-        500_000_000, opener, head_fn=head_fn,
+        500_000_000, opener, head_fn=head_fn, meta_dir=meta_dir,
     )
     rec = res["archives"][path.name]
     assert rec["has_F0_L0_R0"]
@@ -549,9 +594,10 @@ def test_item2_r0_absent_at_500mb_fails(tmp_path):
     path = tmp_path / "openscene_sensor_test_camera_1.tgz"
     _cam_major_tgz(path, _jpeg, pad_before_r0=520_000_000, include_r0=False)
     opener, head_fn = _file_head_opener(tmp_path)
+    meta_dir = _write_head_pickle(tmp_path / "meta", n=32)
     res, _ = item2_named_archives(
         [{"name": path.name, "url": "http://local/" + path.name}],
-        500_000_000, opener, head_fn=head_fn,
+        500_000_000, opener, head_fn=head_fn, meta_dir=meta_dir,
     )
     rec = res["archives"][path.name]
     assert not res["pass"]
@@ -752,3 +798,162 @@ def test_job2_retry_guard_stops_before_a_retry_that_would_exceed_plan_size_budge
         store.close()
     assert len(calls) == 2
     assert rec["verified"] and rec["bytes"] == x + size
+
+def test_item2_missing_head_pickle_fails_clearly(tmp_path):
+    from tools.step0_checks import item2_named_archives
+    path = tmp_path / "openscene_sensor_test_camera_0.tgz"
+    _cam_major_tgz(path, _jpeg, n_f0=4, n_l0=4, n_r0=4, include_r0=True)
+    opener, head_fn = _file_head_opener(tmp_path)
+    meta_dir = tmp_path / "meta"
+    meta_dir.mkdir()
+    res, jpgs = item2_named_archives(
+        [{"name": path.name, "url": "http://local/" + path.name}],
+        500_000_000, opener, head_fn=head_fn, meta_dir=meta_dir,
+    )
+    rec = res["archives"][path.name]
+    assert not res["pass"]
+    assert rec["pickle_missing"] is True
+    assert rec["stopped_reason"] == "missing_pickle"
+    assert "logA" in (rec.get("pickle_error") or "")
+    assert jpgs[path.name] == {}
+
+
+def test_item4_fail_reason_distinguishes_cap_hit_from_no_match():
+    from tools.step0_checks import item4_insufficient_reason
+    cap = {"archives": {"a.tgz": {"stopped_reason": "max_bytes", "n_stored_complete_frames": 2}}}
+    reason_cap = item4_insufficient_reason(cap, 0)
+    assert "cap" in reason_cap.lower() or "head-mb" in reason_cap.lower()
+    assert "increase --head-mb" not in reason_cap
+    mismatch = {"archives": {"a.tgz": {"stopped_reason": "needed_frames_stored", "n_stored_complete_frames": 0}}}
+    reason_mismatch = item4_insufficient_reason(mismatch, 0)
+    assert "did not match" in reason_mismatch
+    assert "increase --head-mb" not in reason_mismatch
+    assert "not a --head-mb cap hit" in reason_mismatch
+    missing = {"archives": {"a.tgz": {"pickle_missing": True, "stopped_reason": "missing_pickle"}}}
+    reason_missing = item4_insufficient_reason(missing, 0)
+    assert "pickle" in reason_missing
+    assert "increase --head-mb" not in reason_missing
+
+
+META_TEST_ROOT = Path("/workspace/ic041_work/dl/meta_test_root/meta_datas/test")
+HEAD_LOGS = (
+    "2021.05.25.14.26.37_veh-27_04122_04279",
+    "2021.09.09.19.10.24_veh-39_00148_00372",
+)
+
+
+def _head_pickles_present():
+    return all((META_TEST_ROOT / f"{log}.pkl").is_file() for log in HEAD_LOGS)
+
+
+def _tiny_jpg():
+    return b"\xff\xd8\xff\xdb\x00\x43\x00" + b"\x00" * 64 + b"fakejpg"
+
+
+def _cam_major_hash_sorted_tgz(path, frames, cams=("CAM_F0", "CAM_L0", "CAM_L1", "CAM_L2", "CAM_R0")):
+    """Camera-major packing; within each camera, members are path-sorted (hash order). Tiny fake JPEG bytes."""
+    by_cam = {c: [] for c in cams}
+    for fr in frames:
+        for c in cams:
+            dp = ((fr.get("cams") or {}).get(c) or {}).get("data_path")
+            if dp:
+                by_cam[c].append(dp)
+    jpeg = _tiny_jpg()
+    prefix = "openscene-v1.1/sensor_blobs/test"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(path, "w:gz", compresslevel=1) as tf:
+        for c in cams:
+            for dp in sorted(by_cam[c], key=lambda p: p.split("/")[-1]):
+                name = f"{prefix}/{dp}"
+                ti = tarfile.TarInfo(name)
+                ti.size = len(jpeg)
+                tf.addfile(ti, io.BytesIO(jpeg))
+
+
+def _scan_store(path, handler, stop_fn=None, min_per_camera=32, cap=500_000_000):
+    from ic041.archive import BoundedStream, scan_until_cameras
+    with open(path, "rb") as f:
+        stream = BoundedStream(f, cap)
+        return scan_until_cameras(
+            stream, needed=("CAM_F0", "CAM_L0", "CAM_R0"), max_bytes=cap,
+            handler=handler, min_per_camera=min_per_camera, stop_fn=stop_fn,
+        )
+
+
+def _old_keep_first_32_tar_order(path):
+    """v3 item-2 store: first 32 members of each of F0/L0/R0 in tar order."""
+    needed = ("CAM_F0", "CAM_L0", "CAM_R0")
+    kept = {c: 0 for c in needed}
+    got = {}
+
+    def handler(rp, data, kept=kept, got=got):
+        cam = next((part for part in rp.split("/") if part.startswith("CAM_")), None)
+        if cam in needed and kept[cam] < 32:
+            got[rp] = data
+            kept[cam] += 1
+
+    def stop_fn(kept=kept):
+        if all(kept[c] >= 32 for c in needed):
+            return "needed_frames_stored"
+        return None
+
+    inv = _scan_store(path, handler, stop_fn=stop_fn)
+    return got, inv
+
+
+def _new_store_pickle_targets(path, path_set):
+    got = {}
+
+    def handler(rp, data, got=got, path_set=path_set):
+        if rp in path_set:
+            got[rp] = data
+
+    def stop_fn(got=got, path_set=path_set):
+        if path_set and path_set <= set(got):
+            return "needed_frames_stored"
+        return None
+
+    inv = _scan_store(path, handler, stop_fn=stop_fn)
+    return got, inv
+
+
+@pytest.mark.skipif(not _head_pickles_present(), reason="head-log metadata pickles are not present")
+def test_pickle_order_targets_recover_complete_frames_that_tar_order_misses():
+    """Reproduce the v3 item4 failure (n_scenes_found=0) on camera-major hash-sorted tars, and the fix.
+
+    Built tars and working files live under IC041_TEST_TMP; pickles are read in place and not copied.
+    """
+    from tools.step0_checks import (
+        load_log, select_head_target_frames, n_complete_stored_frames, KEEP_HEAD_FRAMES_PER_CAMERA,
+    )
+    root = Path(os.environ.get("IC041_TEST_TMP", "/workspace/ic041_work/pytest_tmp")) / "item2_path_targets"
+    if root.exists():
+        for child in root.iterdir():
+            if child.is_file():
+                child.unlink()
+    root.mkdir(parents=True, exist_ok=True)
+
+    for i, log in enumerate(HEAD_LOGS):
+        frames = load_log(META_TEST_ROOT / f"{log}.pkl")
+        targets, path_set = select_head_target_frames(frames, KEEP_HEAD_FRAMES_PER_CAMERA)
+        assert len(targets) == 32, log
+        assert len(path_set) == 96, log  # 32 frames × 3 cameras
+        tar_path = root / f"openscene_sensor_test_camera_{i}.tgz"
+        _cam_major_hash_sorted_tgz(tar_path, frames)
+
+        old_got, old_inv = _old_keep_first_32_tar_order(tar_path)
+        old_complete = n_complete_stored_frames(frames, set(old_got))
+        assert old_complete == 0, (log, old_complete, old_inv.get("stopped_reason"))
+        assert all(sum(1 for rp in old_got if f"/{cam}/" in rp) == 32 for cam in ("CAM_F0", "CAM_L0", "CAM_R0"))
+
+        new_got, new_inv = _new_store_pickle_targets(tar_path, path_set)
+        new_complete = n_complete_stored_frames(frames, set(new_got))
+        assert new_complete >= 6, (log, new_complete)
+        assert new_complete == 32, (log, new_complete)
+        assert set(new_got) == path_set
+        assert new_inv.get("stopped_reason") == "needed_frames_stored"
+        # Evidence of store order: hash of the stored name list.
+        names = sorted(new_got)
+        digest = hashlib.sha256("\n".join(names).encode()).hexdigest()
+        assert len(digest) == 64
+        assert names[:3]
