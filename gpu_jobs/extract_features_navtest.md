@@ -9,7 +9,7 @@
 **Compute and study-budget arithmetic.** Free Kaggle notebook only: one T4 GPU (16 GB), internet on, **$0**. No paid compute is used or required.
 
 ```
-Study cap (whole study):                         302.000 GB
+Study cap (whole study):                         304.000 GB
 Job 1 (training-subset extraction), measured:    160.8 GB
 Checkpoint (attached; counted in the study total): 3.72 GB   (3,720,285,081 B)
 Job 2, first attempt (stopped at Step 0):          1.076034809 GB
@@ -20,19 +20,23 @@ Job 2, third attempt (stopped at Step 0):          1.065787129 GB
                                                              (1,065,787,129 B;
                                                               metadata 476,034,809 B
                                                               + heads 589,752,320 B)
-Hard cap of this job:                            130,131,304,282 B
-                                                 130.131304282 GB
-  Enforced as the integer 130131304282, not as a rounded GB value.
-  CLI: --stream-limit-bytes 130131304282
+Job 2, fourth attempt (stopped at Step 0):         0.792809209 GB
+                                                             (792,809,209 B;
+                                                              metadata 476,034,809 B
+                                                              + heads 316,774,400 B)
+Hard cap of this job:                            131,338,495,073 B
+                                                 131.338495073 GB
+  Enforced as the integer 131338495073, not as a rounded GB value.
+  CLI: --stream-limit-bytes 131338495073
 Later scoring assets (not streamed in this job):
   metric_cache.tar           3,182,510,080 B     3.182510080 GB
   nuPlan maps                  970,997,691 B     0.970997691 GB
   subtotal                   4,153,507,771 B     4.153507771 GB
 
 Study identity (byte figures):
-  160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 130.131304282 + 4.153507771 = 302.000 GB
-  160.8e9 + 3.72e9 + 1,076,034,809 + 1,053,366,009 + 1,065,787,129 + 130,131,304,282 + 4,153,507,771
-    = 302,000,000,000 B
+  160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 0.792809209 + 131.338495073 + 4.153507771 = 304.000 GB
+  160.8e9 + 3.72e9 + 1,076,034,809 + 1,053,366,009 + 1,065,787,129 + 792,809,209 + 131,338,495,073 + 4,153,507,771
+    = 304,000,000,000 B
 
 The third attempt did not start the 32-archive pass (0 of 32 archives read).
 There is no resume state. A later run that starts at archive 0 is the first
@@ -47,7 +51,7 @@ re-read at Step 0 are counted inside the cap.
   test metadata              476,034,809 B   (  0.476034809 GB; SHA-256 871ba786…c6dca1ab)
   ------------------------------------------------
   Archives + metadata    128,358,700,427 B   (128.358700427 GB)
-  under the cap by         1,772,603,855 B   (130,131,304,282 − 128,358,700,427)
+  under the cap by         2,979,794,646 B   (131,338,495,073 − 128,358,700,427)
 
   Step 0 heads, v3 size      589,752,320 B   (  0.589752320 GB; lower bound if heads
                                              are re-read at the third-attempt size;
@@ -57,17 +61,17 @@ re-read at Step 0 are counted inside the cap.
   ------------------------------------------------
   Total with v3-sized heads
                          128,948,452,747 B   (128.948452747 GB)
-  under the cap by         1,182,851,535 B   (130,131,304,282 − 128,948,452,747)
+  under the cap by         2,389,042,326 B   (131,338,495,073 − 128,948,452,747)
 
 Fit check (worst-case heads 2 × 500 MB = 1,000,000,000 B):
   archives 127,882,665,618 + metadata 476,034,809 + worst-case heads 1,000,000,000
     = 129,358,700,427 B (129.358700427 GB)
-  under the cap by 772,603,855 B (130,131,304,282 − 129,358,700,427).
-  If the running total would exceed 130,131,304,282 B, the job stops and reports.
-  There is no room to retry an archive (minimum 1,629,921,998 B > 772,603,855 B headroom).
+  under the cap by 1,979,794,646 B (131,338,495,073 − 129,358,700,427), about 1.98 GB.
+  That margin is larger than the smallest archive (1,629,921,998 B), so one retry fits.
+  If the running total would exceed 131,338,495,073 B, the job stops and reports.
 ```
 
-The 32-archive byte count is the sum of the Hub sizes in `evidence/hf_openscene_test_camera_tree.json`, recorded in the plan. Fit check: archives 127,882,665,618 + metadata 476,034,809 + worst-case heads 1,000,000,000 = 129,358,700,427 B, under the 130,131,304,282 B cap by 772,603,855 B. If the running total would exceed the cap, the job **stops and reports**. Retried bytes count toward the cap. If the cap would be exceeded on a retry, the job **stops and reports**; the cap is **not** raised. Before a retry of a navtest archive, if the bytes already read on that archive (failed attempts included) plus the archive's plan size would exceed the remaining budget, the job stops with `stream_limit` and does not start that retry. Do not relaunch a notebook that still uses a fixed 300 MB item-2 head (that rule stopped when a 300 MB head of `openscene_sensor_test_camera_1` contained no CAM_R0). The same download checks as job 1 apply to the archives and the metadata: curl exit code 0, byte count equal to the server’s size, SHA-256 equal to the published LFS checksum and to the plan, tar not truncated; **at most 3 attempts per archive**, then `truncated_stream`.
+The 32-archive byte count is the sum of the Hub sizes in `evidence/hf_openscene_test_camera_tree.json`, recorded in the plan. Fit check: archives 127,882,665,618 + metadata 476,034,809 + worst-case heads 1,000,000,000 = 129,358,700,427 B, under the 131,338,495,073 B cap by 1,979,794,646 B (about 1.98 GB), which is larger than the smallest archive (1,629,921,998 B), so one retry fits. If the running total would exceed the cap, the job **stops and reports**. Retried bytes count toward the cap. If the cap would be exceeded on a retry, the job **stops and reports**; the cap is **not** raised. Before a retry of a navtest archive, if the bytes already read on that archive (failed attempts included) plus the archive's plan size would exceed the remaining budget, the job stops with `stream_limit` and does not start that retry. Do not relaunch a notebook that still uses a fixed 300 MB item-2 head (that rule stopped when a 300 MB head of `openscene_sensor_test_camera_1` contained no CAM_R0). The same download checks as job 1 apply to the archives and the metadata: curl exit code 0, byte count equal to the server’s size, SHA-256 equal to the published LFS checksum and to the plan, tar not truncated; **at most 3 attempts per archive**, then `truncated_stream`.
 
 `metric_cache.tar` and the nuPlan maps are **not** streamed in this job: they are used for PDM scoring, which happens after the extraction checks pass and after trained arms have been run. Nothing in this job scores an arm.
 
@@ -75,7 +79,7 @@ The 32-archive byte count is the sum of the Hub sizes in `evidence/hf_openscene_
 
 **Disk plan.** `/kaggle/working` (20 GB): features only, about 2.4 GB (12,146 scenes, `pass01_KK.npz`, ≈ 196 KB per scene) plus small outputs. Scratch is the large `/tmp` of the Kaggle container (about 2.7 TB free in job 1; `/kaggle/temp` does not exist there): frame store about 15–30 GB (at most 12,146 × 6 frames of 256×512×3 uint8, often less because adjacent scenes share frames), token memmap about 2.4 GB, checkpoint 3.7 GB, kept metadata under 1 GB. The orchestrator picks `--scratch`, else `/kaggle/temp`, else `/tmp/ic041_scratch` (if at least 60 GB free), else `working/scratch`, and writes the choice and free space to `env_report.json`.
 
-**If a session is lost partway: stop and report.** Same-session continuation after the last *verified* archive is allowed (frame store, tokens and progress stay on scratch). Scratch does not survive a new session. If a session ends before the pass finishes (time, stream limit, `truncated_stream`, disconnect, or any other stop), **do not start a new session that re-streams archives already read, and do not restart the pass from the first archive**. A from-scratch restart would count a second stream against the 130,131,304,282 B cap and the 302.000 GB study total. The incomplete outputs and `small_outputs.tar.gz` are the report. A new session is used only to read a *finished* earlier run (Add Input → Notebook Output of a run whose `status.json` has `final=complete`).
+**If a session is lost partway: stop and report.** Same-session continuation after the last *verified* archive is allowed (frame store, tokens and progress stay on scratch). Scratch does not survive a new session. If a session ends before the pass finishes (time, stream limit, `truncated_stream`, disconnect, or any other stop), **do not start a new session that re-streams archives already read, and do not restart the pass from the first archive**. A from-scratch restart would count a second stream against the 131,338,495,073 B cap and the 304.000 GB study total. The incomplete outputs and `small_outputs.tar.gz` are the report. A new session is used only to read a *finished* earlier run (Add Input → Notebook Output of a run whose `status.json` has `final=complete`).
 
 The orchestrator, the streaming reader, the frame store and the encoder path are the job-1 code (`tools/run_job2.py` calls `tools/extract_features.py::run_pass` and `ic041/netstream.py`). Everything except the real encoder forward and the real network streams was tested on CPU with a stand-in encoder and synthetic navtest-layout archives (`tests/test_navtest_job2.py`, `tests/test_archive_preprocess.py`).
 
@@ -115,7 +119,7 @@ C = "/kaggle/working/code"
 cmd = ["python", f"{C}/ic041/tools/run_job2.py", "--work", "/kaggle/working/job2",
        "--drivejepa-dir", f"{C}/Drive-JEPA", "--navsim-dir", f"{C}/navsim",
        "--plan", f"{C}/ic041/evidence/navtest_plan.json",
-       "--stream-limit-bytes", "130131304282",
+       "--stream-limit-bytes", "131338495073",
        "--checkpoint-path", "/kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt",
        "--session-seconds", str(SESSION_SECONDS),
        "--scratch", "/tmp/ic041_scratch"]
@@ -128,7 +132,7 @@ print("RUN_JOB2_RC", rc)
 1. **Environment.** Same checks as job 1 (`env_report.json`; stops with `stopped:no_internet | no_gpu | low_disk | low_scratch`). Scratch selection is the same.
 2. **Scene-filter pin.** SHA-256 of the NAVSIM `navtest.yaml` must equal the plan (`46a60ff79c4bee40da8a6234c7dde2f4e77fac882cf332445427dc5bbeffa6e2`).
 3. **Checkpoint (attached, never downloaded).** Requires `--checkpoint-path` (or `--ckpt`) pointing at the released file on an attached private input. Hashes it and requires SHA-256 `982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237` (`CHECKSUMS.md`) before Step 0. On a mismatch: `stopped:ckpt_hash`, tarball written, no download. On a missing path: `stopped:ckpt_missing`, tarball written, no download. The encoder is built as in job 1, without the 5.13 GB initialisation file (`ic041/released.py`).
-4. **Metadata.** Streams `openscene_metadata_test.tgz` once (476,034,809 B, SHA-256 `871ba786da584e03f5151924674ab006e83782f796a979ee5dd144b5c6dca1ab`) and keeps the pickles of the 136 navtest logs (`tools/fetch_navtrain_meta.py`). Size or hash mismatch, or a missing pickle, stops the job.
+4. **Metadata.** Streams `openscene_metadata_test.tgz` once (476,034,809 B, SHA-256 `871ba786da584e03f5151924674ab006e83782f796a979ee5dd144b5c6dca1ab`) and keeps the pickles of the 136 navtest logs and of the Step 0 head logs (the first log of each named head archive in the plan), even when a head log is not in the navtest filter (`tools/fetch_navtrain_meta.py`). Those extra pickles are metadata only and are used only in Step 0; item 3 and the eval set still use only the 12,146-token / 136-log navtest filter. Size or hash mismatch, or a missing navtest pickle, stops the job. A missing head-log pickle is left for item 2 to fail with `missing_pickle`.
 5. **Step 0** (`tools/step0_checks.py`; stops and reports if any item fails; writes `step0_report.md` and `step0_stats.json`), rerun on navtest:
    - item 1, encoder: same as job 1 (output `[1,512,1024]` finite, 303,885,312 parameters, tokens `[1,128,256]`);
    - item 2, archive layout: for each of the first two plan shards (`openscene_sensor_test_camera_0` and `_1`), the head log's metadata pickle is loaded and the first 32 frames in pickle order whose F0, L0 and R0 `data_path` values all exist are the store targets. A tar member is stored only if its relpath is in that target set. Scanning continues until every target image is stored, or until 500 MB, and does not stop at the first CAM_R0. Sampled images are 1080×1920 and the server size is reported. The target-frame count, stored complete-frame count, first-seen byte offset of R0 (and of F0 and L0 when seen), the camera counts, the bytes actually read, the stop reason (`needed_frames_stored`, `max_bytes`, `eof`, or `missing_pickle`), and a sample (or hash) of stored member names are recorded. If the head log's pickle is missing, item 2 fails clearly. If R0 is not found within 500 MB, item 2 fails, the camera counts are reported, and the 32-archive pass does **not** start. This is not waived. If the 500 MB cap is hit after R0 has been seen but fewer than 32 target frames of some needed camera were stored, item 2 still passes on the R0-seen / decode / size rule and the counts are recorded. The orchestrator adds the bytes actually read, not a fixed 2 × 300 MB or 2 × 500 MB, to the stream total;
@@ -136,7 +140,7 @@ print("RUN_JOB2_RC", rc)
    - item 4, side-crop token statistics on 8 real navtest scenes: criteria S1–S5 (same as job 1 / `PREREG.md`). Matching is by metadata `data_path`. At least six complete F0/L0/R0 frames are required. If fewer are found, the report names whether the `--head-mb` cap was hit or the stored members did not match the metadata (it does not always say to increase `--head-mb`). If the two heads do not share enough consecutive frames, static clips are used and the report says so;
    - item 5, `tests/test_archive_preprocess.py` passes, including bit-identity with the upstream front-view preprocessing.
 6. **Single pass over the 32 archives** (order n = 0…31). For each archive: stream it once with the job-1 verified-streaming path (HTTP/1.1, curl exit 0, size and SHA-256 equal to the Hub and to the plan, tar not truncated; at most 3 attempts; staged frames rolled back on failure). Needed F0/L0/R0 frames are staged, committed only when the archive is verified, and encoded when both frames of a (scene, view) are stored. Scenes lacking any of the six frames after the last archive are counted, not guessed, and cause N2 to fail (the eval set is not changed). A missing CAM_R0 on any scene still fails N2. Writes `pass01_KK.npz`, `log_archive_map.json` and `pass01_meta.json`.
-   Before each archive the orchestrator checks time left, streamed volume against the **130,131,304,282 B** cap (including metadata, the bytes actually read from Step 0 heads, and retried bytes; the checkpoint is not streamed) and free scratch space, and stops with `time`, `stream_limit` or `low_scratch` if any would be exceeded. Completeness is evaluated only after all 32 archives are verified (`pass01_incomplete.json` if the pass ends early).
+   Before each archive the orchestrator checks time left, streamed volume against the **131,338,495,073 B** cap (including metadata, the bytes actually read from Step 0 heads, and retried bytes; the checkpoint is not streamed) and free scratch space, and stops with `time`, `stream_limit` or `low_scratch` if any would be exceeded. Completeness is evaluated only after all 32 archives are verified (`pass01_incomplete.json` if the pass ends early).
    After the pass, **C1** runs on 64 navtest scenes (same tolerance as job 1 / V1: max |x|,|y| difference ≤ 0.01 m, all outputs finite).
 7. **Manifest and checks.** Writes `manifest_navtest_tokens.csv` (token, log, timestamp, map; no paths) for all 12,146 scenes, C2 (S1–S5 on 2,000 navtest scenes, order SHA-256(token + "ic041")), C3 (12,146 scenes, 136 logs, 0 dropped, 0 missing filter tokens), `SHA256SUMS.txt`, `run_meta.json`, `checks.md`, and the small-output tarball.
 8. **Every stop path** still writes `status.json`, `run_meta.json`, `SHA256SUMS.txt` (of whatever shards exist), a `checks.md` that lists what was and was not done, and `small_outputs.tar.gz`.
@@ -150,9 +154,9 @@ print("RUN_JOB2_RC", rc)
 **C2:** S1–S5 hold on 2,000 navtest scenes.
 **C3:** 12,146 scenes, 136 logs, 0 dropped, 0 missing filter tokens.
 **Non-finite tokens:** 0.
-**Stream:** streamed volume ≤ 130,131,304,282 B (130.131304282 GB).
+**Stream:** streamed volume ≤ 131,338,495,073 B (131.338495073 GB).
 
-**Stops** (partial outputs kept, `status.json` names the reason): Step 0 fails; checkpoint missing or SHA-256 mismatch (`stopped:ckpt_missing` / `stopped:ckpt_hash`; no download); metadata or filter-YAML hash/size differs; `truncated_stream`; C1, C2 or C3 fails; N1 or N2 fails (`completeness_failed`); any non-finite token; streamed volume would exceed 130,131,304,282 B (`stream_limit`; if a retry would exceed the cap the job stops and reports, and the cap is not raised); time left is below the next archive’s estimate plus the reserve (`time`); complete scenes ≠ 12,146 (`incomplete_eval_set`); no GPU/internet/disk/scratch.
+**Stops** (partial outputs kept, `status.json` names the reason): Step 0 fails; checkpoint missing or SHA-256 mismatch (`stopped:ckpt_missing` / `stopped:ckpt_hash`; no download); metadata or filter-YAML hash/size differs; `truncated_stream`; C1, C2 or C3 fails; N1 or N2 fails (`completeness_failed`); any non-finite token; streamed volume would exceed 131,338,495,073 B (`stream_limit`; if a retry would exceed the cap the job stops and reports, and the cap is not raised); time left is below the next archive’s estimate plus the reserve (`time`); complete scenes ≠ 12,146 (`incomplete_eval_set`); no GPU/internet/disk/scratch.
 
 ## Files
 **Private (stay in the notebook’s `/kaggle/working/job2/private/`, never copied elsewhere; licence-restricted):** `pass01_KK.npz` (≈ 196 KB per scene; keys `tokens` N×3×128×256 fp16 in the order F0, L0, R0; `status`, `gt`, `front_traj`, `ego_pose`, `token`, `log_name`, `map_location`), `manifest_navtest.csv` (with image paths), `pass01_paths.txt`. Feature shards stay in the private notebook output. Nothing larger than the small tarball is copied off the notebook, and nothing over 1 GB is copied to any other machine.

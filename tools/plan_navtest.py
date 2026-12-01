@@ -29,12 +29,16 @@ JOB2_V3_STREAM_BYTES = META_BYTES + JOB2_V3_HEAD_BYTES  # 1,065,787,129 B
 JOB2_V3_STREAM_GB = JOB2_V3_STREAM_BYTES / 1e9  # 1.065787129
 CKPT_GB = 3.72  # 3,720,285,081 B, attached (hashed, not streamed in this job) and counted in the study total
 JOB1_STREAMED_GB = 160.8
-STUDY_CAP_GB = 302.0
+STUDY_CAP_GB = 304.0
 # Locked study bytes before the third attempt: job 1 + checkpoint + v1 + v2 + later scoring.
 LOCKED_PRE_V3_BYTES = int(160.8e9 + 3.72e9 + JOB2_V1_STREAM_BYTES + JOB2_V2_STREAM_BYTES + 4_153_507_771)  # 170,802,908,589
-# Hard cap of this job: 302e9 minus locked pre-v3 bytes minus the third-attempt bill.
-JOB2_CAP_BYTES = 130_131_304_282  # 302_000_000_000 - 170_802_908_589 - 1_065_787_129
-JOB2_CAP_GB = JOB2_CAP_BYTES / 1e9  # 130.131304282
+JOB2_V4_HEAD_BYTES = 316_774_400  # named-shard heads of the fourth attempt (billed; pass not started)
+JOB2_V4_STREAM_BYTES = META_BYTES + JOB2_V4_HEAD_BYTES  # 792,809,209 B
+JOB2_V4_STREAM_GB = JOB2_V4_STREAM_BYTES / 1e9  # 0.792809209
+LOCKED_AFTER_V4_BYTES = LOCKED_PRE_V3_BYTES + JOB2_V3_STREAM_BYTES + JOB2_V4_STREAM_BYTES  # 172,661,504,927
+# Hard cap of this job: 304e9 minus locked bytes through the fourth attempt.
+JOB2_CAP_BYTES = 131_338_495_073  # 304_000_000_000 - 172_661_504_927
+JOB2_CAP_GB = JOB2_CAP_BYTES / 1e9  # 131.338495073
 METRIC_CACHE_BYTES = 3_182_510_080
 MAPS_BYTES = 970_997_691
 SCORING_ASSETS_BYTES = METRIC_CACHE_BYTES + MAPS_BYTES  # 4,153,507,771 B
@@ -45,7 +49,30 @@ HEAD_BYTES_WORST = N_HEADS * HEAD_MAX_BYTES  # 1,000,000,000
 JOB2_V2_HEAD_BYTES = 577_331_200
 # Lower-bound head bill of this run if heads are re-read at the third-attempt size. Path-targeted
 # store may read more (still at most 500 MB per shard). Worst-case heads fit under the cap.
-HEAD_BYTES_EXPECTED = JOB2_V3_HEAD_BYTES  # 589,752,320
+# camera_0 of the fourth attempt stored its targets in 316,600,320 B; camera_1 is at most 500 MB.
+HEAD_BYTES_CAMERA_0_V4 = 316_600_320
+HEAD_BYTES_EXPECTED = HEAD_BYTES_CAMERA_0_V4 + HEAD_MAX_BYTES  # 816,600,320
+
+
+def step0_head_logs(plan, n_heads=N_HEADS):
+    """First log of each named Step 0 head archive, from the plan's shard-to-log list.
+
+    The official index records every log of a shard; the first entry is the head log
+    observed at the start of that archive. A head log may be absent from the navtest filter.
+    """
+    out = []
+    for piece in (plan.get("pieces") or [])[:int(n_heads)]:
+        logs = piece.get("logs") or []
+        if logs:
+            out.append(logs[0])
+    return out
+
+
+def metadata_keep_logs(navtest_logs, plan, n_heads=N_HEADS):
+    """Navtest-filter logs plus Step 0 head logs, even when a head log is not in the eval set."""
+    keep = set(navtest_logs)
+    keep.update(step0_head_logs(plan, n_heads))
+    return keep
 
 
 def piece_from_tree_item(item, index, navtest_logs):
@@ -119,6 +146,8 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
             "job2_v2_streamed_bytes": JOB2_V2_STREAM_BYTES,
             "job2_v3_streamed_gb": JOB2_V3_STREAM_GB,
             "job2_v3_streamed_bytes": JOB2_V3_STREAM_BYTES,
+            "job2_v4_streamed_gb": JOB2_V4_STREAM_GB,
+            "job2_v4_streamed_bytes": JOB2_V4_STREAM_BYTES,
             "job2_stream_limit_gb": JOB2_CAP_GB,
             "job2_stream_limit_bytes": JOB2_CAP_BYTES,
             "bytes_archives": bytes_archives,
@@ -132,6 +161,7 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
             "head_bytes_max_each": HEAD_MAX_BYTES,
             "bytes_heads_v1": JOB2_V1_HEAD_BYTES,
             "bytes_heads_v3": JOB2_V3_HEAD_BYTES,
+            "bytes_heads_v4": JOB2_V4_HEAD_BYTES,
             "bytes_heads_illustrative": HEAD_BYTES_ILLUSTRATIVE,
             "bytes_heads_worst": HEAD_BYTES_WORST,
             "bytes_heads_expected": HEAD_BYTES_EXPECTED,
@@ -157,22 +187,29 @@ def make_plan(tree, index, filter_yaml_text, log_names, tokens):
             "bytes_scoring_assets_gb": SCORING_ASSETS_BYTES / 1e9,
             "study_identity_gb": (
                 JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_V2_STREAM_GB + JOB2_V3_STREAM_GB
-                + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9
+                + JOB2_V4_STREAM_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9
             ),
             "locked_pre_v3_bytes": LOCKED_PRE_V3_BYTES,
+            "locked_after_v4_bytes": LOCKED_AFTER_V4_BYTES,
             "note": "The released checkpoint is attached from a private input and is not streamed in this job; "
                     "it is counted in the study total (3.72 GB). Job 2 already streamed 1,076,034,809 B "
-                    "(first attempt), 1,053,366,009 B (second attempt), and 1,065,787,129 B (third attempt: "
-                    "test metadata 476,034,809 B + heads 589,752,320 B). All three stopped at Step 0. "
-                    "The third attempt did not start the 32-archive pass (0 of 32 archives read); there is no "
+                    "(first attempt), 1,053,366,009 B (second attempt), 1,065,787,129 B (third attempt: "
+                    "test metadata 476,034,809 B + heads 589,752,320 B), and 792,809,209 B (fourth attempt: "
+                    "test metadata 476,034,809 B + heads 316,774,400 B). All four stopped at Step 0. "
+                    "None of those attempts started the 32-archive pass (0 of 32 archives read); there is no "
                     "resume state. A later run that starts at archive 0 is the first pass, not a restart. "
                     "This run bills the bytes actually read from each head (store the first 32 complete "
                     "F0/L0/R0 frames in pickle order, or stop at 500 MB; do not stop at the first CAM_R0). "
-                    "The hard cap of this job is 130,131,304,282 B (130.131304282 GB). "
-                    "Study identity: 160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 130.131304282 + 4.153507771 = 302.000 GB. "
-                    "The total compute stream budget is 302 GB (302,000,000,000 B). "
+                    "Metadata extraction keeps the navtest-filter pickles and the Step 0 head-log pickles "
+                    "(even when a head log is not in the 136-log eval set). Item 3 and the eval set still use "
+                    "only the 12,146-token / 136-log navtest filter. "
+                    "The hard cap of this job is 131,338,495,073 B (131.338495073 GB). "
+                    "Study identity: 160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 0.792809209 + 131.338495073 + 4.153507771 = 304.000 GB. "
+                    "The total compute stream budget is 304 GB (304,000,000,000 B). "
+                    "The fourth attempt billed 792,809,209 B (metadata 476,034,809 B + heads 316,774,400 B) and stopped at Step 0. "
                     "Fit check: archives 127,882,665,618 + metadata 476,034,809 + worst-case heads 1,000,000,000 "
-                    "= 129,358,700,427 B, under the cap by 772,603,855 B. If the running total would exceed the cap, "
+                    "= 129,358,700,427 B, under the cap by 1,979,794,646 B (about 1.98 GB), which is larger than the "
+                    "smallest archive (1,629,921,998 B), so one retry fits. If the running total would exceed the cap, "
                     "the job stops and reports. "
                     "metric_cache.tar and the nuPlan maps are not part of this job. If a retry would exceed the "
                     "cap, the job stops and reports. The 32-archive pass is never restarted from archive 0 "

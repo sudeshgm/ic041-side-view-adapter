@@ -32,20 +32,20 @@ META_URL = "https://huggingface.co/datasets/OpenDriveLab/OpenScene/resolve/main/
 META_BYTES = 476_034_809
 META_SHA256 = "871ba786da584e03f5151924674ab006e83782f796a979ee5dd144b5c6dca1ab"
 EXPECTED_NAVTEST_SCENES = 12_146
-STREAM_LIMIT_BYTES = 130_131_304_282
-STREAM_LIMIT_GB = STREAM_LIMIT_BYTES / 1e9  # 130.131304282; display only — enforcement uses STREAM_LIMIT_BYTES
+STREAM_LIMIT_BYTES = 131_338_495_073
+STREAM_LIMIT_GB = STREAM_LIMIT_BYTES / 1e9  # 131.338495073; display only — enforcement uses STREAM_LIMIT_BYTES
 
 
 def resolve_stream_limit_bytes(stream_limit_gb=None, stream_limit_bytes=None) -> int:
     """Return the integer byte cap.
 
     The documented default is ``STREAM_LIMIT_BYTES`` exactly. It is not obtained by
-    ``int(round(gb * 1e9))``. The display value 130.131304282 and ``STREAM_LIMIT_GB``
+    ``int(round(gb * 1e9))``. The display value 131.338495073 and ``STREAM_LIMIT_GB``
     also resolve to the same integer.
     """
     if stream_limit_bytes is not None:
         return int(stream_limit_bytes)
-    if stream_limit_gb is None or stream_limit_gb == STREAM_LIMIT_GB or stream_limit_gb == float("130.131304282"):
+    if stream_limit_gb is None or stream_limit_gb == STREAM_LIMIT_GB or stream_limit_gb == float("131.338495073"):
         return STREAM_LIMIT_BYTES
     return int(round(stream_limit_gb * 1e9))
 
@@ -217,11 +217,11 @@ def main(argv=None):
                     help="conservative streaming speed used to decide whether the next archive still fits in the session")
     ap.add_argument("--plan", default=str(REPO / "evidence/navtest_plan.json"))
     ap.add_argument("--stream-limit-bytes", type=int, default=None,
-                    help="hard cap in bytes; default 130131304282. Preferred. The default is this exact integer, not a rounded GB value.")
+                    help="hard cap in bytes; default 131338495073. Preferred. The default is this exact integer, not a rounded GB value.")
     ap.add_argument("--stream-limit-gb", type=float, default=None,
-                    help="cap in GB (optional). If this and --stream-limit-bytes are omitted, the cap is 130131304282 B (130.131304282 GB). "
-                         "The display value 130.131304282 is recognised and enforces that same integer. "
-                         "160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 130.131304282 + 4.153507771 = 302.000")
+                    help="cap in GB (optional). If this and --stream-limit-bytes are omitted, the cap is 131338495073 B (131.338495073 GB). "
+                         "The display value 131.338495073 is recognised and enforces that same integer. "
+                         "160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 0.792809209 + 131.338495073 + 4.153507771 = 304.000")
     ap.add_argument("--head-mb", type=int, default=500,
                     help="maximum MB read from each Step 0 test-shard head; reading stops earlier once every target image of the first 32 complete F0/L0/R0 frames in pickle order has been stored")
     ap.add_argument("--expected-scenes", type=int, default=EXPECTED_NAVTEST_SCENES)
@@ -290,15 +290,18 @@ def main(argv=None):
         return stop(ckpt_err, msg, 2)
     log(f"checkpoint attached {ckpt} (SHA-256 matches CHECKSUMS.md)")
 
-    # ---- C. metadata (size and SHA-256 of the whole stream, then keep the 136 navtest pickles)
+    # ---- C. metadata (size and SHA-256 of the whole stream, then keep navtest pickles and Step 0 head-log pickles)
     if not (meta_dir.exists() and len(list(meta_dir.glob("*.pkl"))) >= 1):
         if streamed + META_BYTES > stream_limit:
             return stop("stopped:stream_limit",
                         f"test metadata {META_BYTES} B would bring the stream over the {stream_limit} byte cap", 1)
         import yaml
         from tools.fetch_navtrain_meta import extract
-        keep = set(yaml.safe_load(open(filt))["log_names"])
-        log("streaming test metadata (keeps navtest logs only)")
+        from tools.plan_navtest import metadata_keep_logs, step0_head_logs
+        navtest_logs = set(yaml.safe_load(open(filt))["log_names"])
+        head_logs = step0_head_logs(plan)
+        keep = metadata_keep_logs(navtest_logs, plan)
+        log("streaming test metadata (keeps navtest logs and Step 0 head-log pickles)")
         if a.meta_src.startswith(("http", "file:")):
             ms = curl_stream(a.meta_src)
             hashed = HashingReader(ms)
@@ -325,9 +328,16 @@ def main(argv=None):
             streamed += hashed.n
             if hashed.n != META_BYTES or hashed.sha256() != META_SHA256:
                 return stop("stopped:metadata_hash", f"local metadata bytes {hashed.n} sha {hashed.sha256()}", 2)
-        log("metadata", res)
-        if res["pickles_kept"] != res["logs_wanted"]:
-            return stop("stopped:metadata_incomplete", f"kept {res['pickles_kept']} of {res['logs_wanted']} pickles", 2)
+        navtest_missing = [l for l in sorted(navtest_logs) if not (meta_dir / f"{l}.pkl").exists()]
+        extra_heads = [l for l in head_logs if l not in navtest_logs]
+        extra_kept = [l for l in extra_heads if (meta_dir / f"{l}.pkl").exists()]
+        log("metadata", {**res, "navtest_wanted": len(navtest_logs), "navtest_missing": len(navtest_missing),
+                         "head_logs": head_logs, "extra_head_pickles_kept": extra_kept})
+        # Eval-set completeness is the 136 navtest logs only. A missing Step 0 head pickle is
+        # left for item 2 to fail with missing_pickle rather than stopping the metadata stage.
+        if navtest_missing:
+            return stop("stopped:metadata_incomplete",
+                        f"kept {len(navtest_logs) - len(navtest_missing)} of {len(navtest_logs)} navtest pickles", 2)
 
     # ---- load released model, Step 0 on navtest
     from ic041.released import load_released

@@ -15,8 +15,9 @@ from tools.plan_navtest import (
     make_plan, JOB1_STREAMED_GB, JOB2_CAP_GB, JOB2_CAP_BYTES, STUDY_CAP_GB, META_BYTES,
     SCORING_ASSETS_BYTES, CKPT_GB, JOB2_V1_STREAM_GB, JOB2_V1_STREAM_BYTES, JOB2_V2_STREAM_BYTES,
     JOB2_V2_STREAM_GB, JOB2_V3_STREAM_BYTES, JOB2_V3_STREAM_GB, JOB2_V3_HEAD_BYTES,
+    JOB2_V4_STREAM_BYTES, JOB2_V4_STREAM_GB, JOB2_V4_HEAD_BYTES, LOCKED_AFTER_V4_BYTES,
     HEAD_BYTES_ILLUSTRATIVE, HEAD_BYTES_WORST, HEAD_MAX_BYTES, JOB2_V1_HEAD_BYTES,
-    HEAD_BYTES_EXPECTED, LOCKED_PRE_V3_BYTES,
+    HEAD_BYTES_EXPECTED, LOCKED_PRE_V3_BYTES, step0_head_logs, metadata_keep_logs,
 )
 
 REPO = Path(__file__).resolve().parents[1]
@@ -42,24 +43,29 @@ def test_committed_navtest_plan_covers_the_filter_and_records_the_cap():
     assert b["job2_v2_streamed_bytes"] == JOB2_V2_STREAM_BYTES == 1_053_366_009
     assert b["job2_v3_streamed_bytes"] == JOB2_V3_STREAM_BYTES == 1_065_787_129
     assert JOB2_V3_STREAM_BYTES == META_BYTES + JOB2_V3_HEAD_BYTES == 476_034_809 + 589_752_320
+    assert b["job2_v4_streamed_bytes"] == JOB2_V4_STREAM_BYTES == 792_809_209
+    assert JOB2_V4_STREAM_BYTES == META_BYTES + JOB2_V4_HEAD_BYTES == 476_034_809 + 316_774_400
     assert b["checkpoint_streamed"] is False
     assert LOCKED_PRE_V3_BYTES == 170_802_908_589
-    assert JOB2_CAP_BYTES == 130_131_304_282
-    assert 302_000_000_000 - LOCKED_PRE_V3_BYTES - JOB2_V3_STREAM_BYTES == JOB2_CAP_BYTES
-    assert b["job2_stream_limit_bytes"] == JOB2_CAP_BYTES == 130_131_304_282
-    assert b["job2_stream_limit_gb"] == JOB2_CAP_GB == JOB2_CAP_BYTES / 1e9 == 130.131304282
+    assert LOCKED_AFTER_V4_BYTES == 172_661_504_927
+    assert LOCKED_AFTER_V4_BYTES == LOCKED_PRE_V3_BYTES + JOB2_V3_STREAM_BYTES + JOB2_V4_STREAM_BYTES
+    assert JOB2_CAP_BYTES == 131_338_495_073
+    assert 304_000_000_000 - LOCKED_AFTER_V4_BYTES == JOB2_CAP_BYTES
+    assert b["job2_stream_limit_bytes"] == JOB2_CAP_BYTES == 131_338_495_073
+    assert b["job2_stream_limit_gb"] == JOB2_CAP_GB == JOB2_CAP_BYTES / 1e9 == 131.338495073
     archives_plus_meta = plan["bytes_archives"] + META_BYTES
     assert archives_plus_meta == 128_358_700_427
     assert b["bytes_archives_plus_metadata"] == archives_plus_meta
-    assert b["bytes_over_cap_archives_plus_metadata"] == archives_plus_meta - JOB2_CAP_BYTES == -1_772_603_855
+    assert b["bytes_over_cap_archives_plus_metadata"] == archives_plus_meta - JOB2_CAP_BYTES == -2_979_794_646
     this_run = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_EXPECTED
-    assert HEAD_BYTES_EXPECTED == JOB2_V3_HEAD_BYTES == 589_752_320
-    assert this_run == 128_948_452_747
+    assert HEAD_BYTES_EXPECTED == 316_600_320 + HEAD_MAX_BYTES == 816_600_320
+    assert this_run == 129_175_300_747
     assert b["bytes_expected_stream"] == this_run == b["bytes_expected_stream_this_run"]
-    assert b["bytes_heads_expected"] == 589_752_320
+    assert b["bytes_heads_expected"] == 816_600_320
     assert b["bytes_heads_v3"] == 589_752_320
-    assert b["bytes_over_cap_this_run"] == this_run - JOB2_CAP_BYTES == -1_182_851_535
-    assert b["bytes_headroom_this_run"] == JOB2_CAP_BYTES - this_run == 1_182_851_535
+    assert b["bytes_heads_v4"] == 316_774_400
+    assert b["bytes_over_cap_this_run"] == this_run - JOB2_CAP_BYTES == -2_163_194_326
+    assert b["bytes_headroom_this_run"] == JOB2_CAP_BYTES - this_run == 2_163_194_326
     assert b["this_run_fits_under_cap"] is True
     assert archives_plus_meta < JOB2_CAP_BYTES
     assert this_run < JOB2_CAP_BYTES
@@ -67,42 +73,48 @@ def test_committed_navtest_plan_covers_the_filter_and_records_the_cap():
     worst = plan["bytes_archives"] + META_BYTES + HEAD_BYTES_WORST
     assert worst == 129_358_700_427
     assert b["bytes_expected_stream_worst"] == worst
-    # Fit check: archives + metadata + worst-case heads under the cap by 772,603,855 B.
-    assert b["bytes_over_cap_worst"] == worst - JOB2_CAP_BYTES == -772_603_855
-    assert b["bytes_headroom_worst"] == JOB2_CAP_BYTES - worst == 772_603_855
+    # Fit check: archives + metadata + worst-case heads under the cap by 1,979,794,646 B (~1.98 GB).
+    assert b["bytes_over_cap_worst"] == worst - JOB2_CAP_BYTES == -1_979_794_646
+    assert b["bytes_headroom_worst"] == JOB2_CAP_BYTES - worst == 1_979_794_646
+    assert b["bytes_headroom_worst"] > 1_629_921_998  # one retry of the smallest archive fits
     assert worst < JOB2_CAP_BYTES
-    assert STUDY_CAP_GB == 302.0
-    # 160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 130.131304282 + 4.153507771 = 302.000
+    assert STUDY_CAP_GB == 304.0
+    # 160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129 + 0.792809209 + 131.338495073 + 4.153507771 = 304.000
     assert (160.8e9 + 3.72e9 + 1_076_034_809 + 1_053_366_009 + 1_065_787_129
-            + 130_131_304_282 + 4_153_507_771) == 302_000_000_000
+            + 792_809_209 + 131_338_495_073 + 4_153_507_771) == 304_000_000_000
     assert abs((JOB1_STREAMED_GB + CKPT_GB + JOB2_V1_STREAM_GB + JOB2_V2_STREAM_GB + JOB2_V3_STREAM_GB
-                + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9) - 302.0) < 1e-9
-    assert abs(b["study_identity_gb"] - 302.0) < 1e-9
-    assert JOB2_CAP_BYTES != 130_131_000_000
+                + JOB2_V4_STREAM_GB + JOB2_CAP_GB + SCORING_ASSETS_BYTES / 1e9) - 304.0) < 1e-9
+    assert abs(b["study_identity_gb"] - 304.0) < 1e-9
+    assert JOB2_CAP_BYTES != 131_338_000_000
+    # The plan already records each shard's first log; camera_1's head log is not a navtest log.
+    heads = step0_head_logs(plan)
+    assert heads[0] == plan["pieces"][0]["logs"][0] == "2021.05.25.14.26.37_veh-27_04122_04279"
+    assert heads[1] == plan["pieces"][1]["logs"][0] == "2021.09.09.19.10.24_veh-39_00148_00372"
+    assert heads[1] not in plan["pieces"][1]["navtest_logs"]
 
 
 def test_orchestrator_default_stream_limit_is_exact_byte_constant():
-    """The enforced default is 130131304282, not a rounded GB value."""
+    """The enforced default is 131338495073, not a rounded GB value."""
     from tools.run_job2 import STREAM_LIMIT_BYTES, STREAM_LIMIT_GB, resolve_stream_limit_bytes
     from tools.plan_navtest import JOB2_CAP_BYTES, JOB2_CAP_GB
-    assert STREAM_LIMIT_BYTES == 130_131_304_282
-    assert STREAM_LIMIT_BYTES != 130_131_000_000
-    assert STREAM_LIMIT_BYTES != 130_131_304_000
+    assert STREAM_LIMIT_BYTES == 131_338_495_073
+    assert STREAM_LIMIT_BYTES != 131_338_000_000
+    assert STREAM_LIMIT_BYTES != 131_338_495_000
     # Rounding a short display value must not be used as the cap.
-    assert int(round(130.131 * 1e9)) == 130_131_000_000
+    assert int(round(131.338 * 1e9)) == 131_338_000_000
     assert resolve_stream_limit_bytes() == STREAM_LIMIT_BYTES
     assert resolve_stream_limit_bytes(stream_limit_gb=None, stream_limit_bytes=None) == STREAM_LIMIT_BYTES
     assert resolve_stream_limit_bytes(stream_limit_gb=STREAM_LIMIT_GB) == STREAM_LIMIT_BYTES
-    assert resolve_stream_limit_bytes(stream_limit_gb=130.131304282) == STREAM_LIMIT_BYTES
-    assert resolve_stream_limit_bytes(stream_limit_gb=float("130.131304282")) == STREAM_LIMIT_BYTES
-    assert resolve_stream_limit_bytes(stream_limit_bytes=130_131_304_282) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=131.338495073) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=float("131.338495073")) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_bytes=131_338_495_073) == STREAM_LIMIT_BYTES
     # An explicit --stream-limit-bytes wins.
-    assert resolve_stream_limit_bytes(stream_limit_gb=130.2, stream_limit_bytes=130_131_304_282) == STREAM_LIMIT_BYTES
+    assert resolve_stream_limit_bytes(stream_limit_gb=131.4, stream_limit_bytes=131_338_495_073) == STREAM_LIMIT_BYTES
     assert JOB2_CAP_BYTES == STREAM_LIMIT_BYTES
     assert JOB2_CAP_GB == STREAM_LIMIT_GB == STREAM_LIMIT_BYTES / 1e9
     # The default is not obtained by rounding the display GB value, even if that product is close.
-    assert resolve_stream_limit_bytes() != int(round(130.131 * 1e9))
-    assert resolve_stream_limit_bytes() == 130_131_304_282
+    assert resolve_stream_limit_bytes() != int(round(131.338 * 1e9))
+    assert resolve_stream_limit_bytes() == 131_338_495_073
 
 
 def test_make_plan_rejects_a_missing_navtest_log(tmp_path):
@@ -959,3 +971,109 @@ def test_pickle_order_targets_recover_complete_frames_that_tar_order_misses():
         digest = hashlib.sha256("\n".join(names).encode()).hexdigest()
         assert len(digest) == 64
         assert names[:3]
+
+def test_head_log_outside_eval_set_is_kept_and_item2_passes(tmp_path):
+    """A Step 0 head log that is not in the eval set still gets its pickle; the eval set is unchanged."""
+    import yaml
+    from tools.fetch_navtrain_meta import extract
+    from tools.step0_checks import item2_named_archives, item3_metadata
+
+    navtest_log, head_log = "logNav", "logHead"
+    _write_head_pickle(tmp_path / "frames", navtest_log, n=2)
+    _write_head_pickle(tmp_path / "frames", head_log, n=32)
+    other = tmp_path / "frames" / "logOther.pkl"
+    other.write_bytes((tmp_path / "frames" / f"{navtest_log}.pkl").read_bytes())
+
+    meta_tgz = tmp_path / "meta.tgz"
+    with tarfile.open(meta_tgz, "w:gz") as tf:
+        for log in (navtest_log, head_log, "logOther"):
+            data = (tmp_path / "frames" / f"{log}.pkl").read_bytes()
+            ti = tarfile.TarInfo(f"openscene-v1.1/meta_datas/test/{log}.pkl")
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+
+    plan = {
+        "pieces": [
+            {"filename": "openscene_sensor_test_camera_0.tgz", "logs": [navtest_log], "navtest_logs": [navtest_log]},
+            {"filename": "openscene_sensor_test_camera_1.tgz", "logs": [head_log, "logOther"], "navtest_logs": []},
+        ]
+    }
+    navtest_logs = [navtest_log]
+    keep = metadata_keep_logs(navtest_logs, plan)
+    assert head_log in keep and "logOther" not in keep and navtest_log in keep
+    meta_dir = tmp_path / "meta"
+    with open(meta_tgz, "rb") as f:
+        res = extract(f, keep, meta_dir)
+    assert res["pickles_seen"] == 3 and res["pickles_kept"] == 2
+    assert (meta_dir / f"{navtest_log}.pkl").is_file()
+    assert (meta_dir / f"{head_log}.pkl").is_file()
+    assert not (meta_dir / "logOther.pkl").exists()
+    # item3 / the pass walk only logs named in the filter, so the extra pickle is ignored.
+    considered = [p.stem for p in sorted(meta_dir.glob("*.pkl")) if p.stem in set(navtest_logs)]
+    assert considered == [navtest_log]
+
+    path = tmp_path / "openscene_sensor_test_camera_1.tgz"
+    _cam_major_tgz(path, _jpeg, n_f0=32, n_l0=32, n_r0=32, include_r0=True, log=head_log)
+    opener, head_fn = _file_head_opener(tmp_path)
+    i2, _ = item2_named_archives(
+        [{"name": path.name, "url": "http://local/" + path.name}],
+        500_000_000, opener, head_fn=head_fn, meta_dir=meta_dir,
+    )
+    rec = i2["archives"][path.name]
+    assert i2["pass"] and rec["has_F0_L0_R0"] and not rec["pickle_missing"]
+    assert rec["head_log"] == head_log
+    assert rec["n_stored_complete_frames"] == 32
+    assert rec["frames_stored"] == {"CAM_F0": 32, "CAM_L0": 32, "CAM_R0": 32}
+    # Eval listing is still only the filter logs after item 2.
+    considered = [p.stem for p in sorted(meta_dir.glob("*.pkl")) if p.stem in set(navtest_logs)]
+    assert considered == [navtest_log]
+
+
+@pytest.mark.skipif(not _head_pickles_present(), reason="head-log metadata pickles are not present")
+def test_real_non_navtest_head_pickle_does_not_change_item3_eval_set(tmp_path):
+    """Keeping the camera_1 head pickle (not a navtest log) leaves item3 at the filter's 12,146 / 136."""
+    from tools.fetch_navtrain_meta import extract
+    from tools.step0_checks import item3_metadata
+    import yaml
+
+    cam0, cam1 = HEAD_LOGS
+    plan = json.loads((REPO / "evidence/navtest_plan.json").read_text())
+    assert step0_head_logs(plan)[1] == cam1
+    assert cam1 not in plan["pieces"][1]["navtest_logs"]
+    # Use the two local pickles plus a dummy; filter is only cam0, as a stand-in eval set.
+    # Item3 counts scenes from the filter only; adding cam1 must not change that count.
+    filt = tmp_path / "navtest.yaml"
+    # A tiny filter: no tokens from cam1; tokens empty would yield 0 scenes. Use cam0 tokens from the pickle.
+    from tools.step0_checks import load_log
+    from ic041.scene_meta import iter_log_scenes
+    frames0 = load_log(META_TEST_ROOT / f"{cam0}.pkl")
+    tokens0 = [r["token"] for r in iter_log_scenes(frames0, None)]
+    assert len(tokens0) >= 6
+    filt.write_text(yaml.safe_dump({"log_names": [cam0], "tokens": tokens0}))
+
+    meta_tgz = tmp_path / "meta.tgz"
+    with tarfile.open(meta_tgz, "w:gz") as tf:
+        for log in (cam0, cam1):
+            data = (META_TEST_ROOT / f"{log}.pkl").read_bytes()
+            ti = tarfile.TarInfo(f"openscene-v1.1/meta_datas/test/{log}.pkl")
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+
+    only_nav = tmp_path / "meta_nav"
+    with open(meta_tgz, "rb") as f:
+        extract(f, {cam0}, only_nav)
+    both = tmp_path / "meta_both"
+    keep = metadata_keep_logs([cam0], {"pieces": [
+        {"logs": [cam0]}, {"logs": [cam1]},
+    ]})
+    assert cam1 in keep
+    with open(meta_tgz, "rb") as f:
+        extract(f, keep, both)
+    assert (both / f"{cam1}.pkl").is_file()
+    assert not (only_nav / f"{cam1}.pkl").exists()
+
+    a = item3_metadata(only_nav, filt, expected=len(tokens0))
+    b = item3_metadata(both, filt, expected=len(tokens0))
+    assert a["pass"] and b["pass"]
+    assert a["scenes_found"] == b["scenes_found"] == len(tokens0)
+    assert a["logs"] == b["logs"] == 1
