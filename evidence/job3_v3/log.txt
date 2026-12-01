@@ -1,0 +1,55 @@
+ic041 HEAD=2c168d4f98d95296273fcef94b5158216567e765 asserted=2c168d4f98d95296273fcef94b5158216567e765 stream_cap=6410358417
+inputs navtest_kernel_slug=hiddenslave/ic041-job2-extract-v5 train_kernel_slug=hiddenslave/ic041-job1-extract
+navtest feature dir=/kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5/job2/private
+train feature dir=/kaggle/input/notebooks/hiddenslave/ic041-job1-extract/job1/private
+navtest shard manifest checked 13 shards from /kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5/job2/small/SHA256SUMS.txt
+train shard manifest checked 19 shards from /kaggle/input/notebooks/hiddenslave/ic041-job1-extract/job1/small/SHA256SUMS.txt
+checkpoint hash matches CHECKSUMS.md (attached, not streamed)
+device=cuda session_seconds=32400
+env gate passed
+navtest scenes loaded: 12146
+V0 pass=True max_abs_A2=0.0 max_abs_A3=0.0
+streamed metric_cache.tar billed_total=3182510080
+maps sha256=444860429f9a3bcf89a6459d683fa82eb9219aa259d8d9b8cdefdb37f0b56b05 pin=444860429f9a3bcf89a6459d683fa82eb9219aa259d8d9b8cdefdb37f0b56b05
+streamed nuplan-maps-v1.1.zip billed_total=4153507771
+extracted metric_cache=/tmp/ic041_scratch/metric_cache_extract/metric_cache maps_root=/tmp/ic041_scratch/maps_extract/maps
+scorer preflight pass n=8 pdms=95.85171979522678
+V2 pass=True pdms=89.21657996148328 abs_diff=0.2165799614832764
+train scenes=16293 val scenes=2000
+Traceback (most recent call last):
+  File "/kaggle/working/code/ic041/tools/run_job3.py", line 818, in run
+    lr_rep = select_lr(core, train_data, val_data, base, lrs=LRS, adapter_params=adapter_params)
+  File "/kaggle/working/code/ic041/ic041/train.py", line 189, in select_lr
+    r = train(core, train_data, val_data, c, adapter_params)
+  File "/kaggle/working/code/ic041/ic041/train.py", line 114, in train
+    model, params = build_model(core, cfg, adapter_params)
+                    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/kaggle/working/code/ic041/ic041/train.py", line 54, in build_model
+    params = apply_lora(core, r, seed=cfg.seed)
+  File "/kaggle/working/code/ic041/ic041/adapter.py", line 199, in apply_lora
+    parametrize.register_parametrization(m, name, lp)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/torch/nn/utils/parametrize.py", line 626, in register_parametrization
+    parametrizations = ParametrizationList(
+        [parametrization], original, unsafe=unsafe
+    )
+  File "/usr/local/lib/python3.13/dist-packages/torch/nn/utils/parametrize.py", line 226, in __init__
+    Z = self()
+  File "/usr/local/lib/python3.13/dist-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/usr/local/lib/python3.13/dist-packages/torch/nn/utils/parametrize.py", line 312, in forward
+    x = self[0](self.original)
+  File "/usr/local/lib/python3.13/dist-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/kaggle/working/code/ic041/ic041/adapter.py", line 158, in forward
+    return w + self.scale * (self.B @ self.A)
+           ~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!
+
+RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!

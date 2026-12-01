@@ -79,6 +79,27 @@ def count(params) -> int:
     return int(sum(p.numel() for p in params))
 
 
+def module_device(model: nn.Module) -> torch.device:
+    """Device of the first parameter or buffer (CPU if the module is empty)."""
+    for p in model.parameters():
+        return p.device
+    for b in model.buffers():
+        return b.device
+    return torch.device("cpu")
+
+
+def assert_on_device(model: nn.Module, device) -> torch.device:
+    """Raise if any parameter or buffer is not on ``device``."""
+    want = torch.device(device)
+    for name, p in model.named_parameters():
+        if p.device != want:
+            raise RuntimeError(f"parameter {name} is on {p.device}, expected {want}")
+    for name, b in model.named_buffers():
+        if b.device != want:
+            raise RuntimeError(f"buffer {name} is on {b.device}, expected {want}")
+    return want
+
+
 def _to_t(d: Dict[str, np.ndarray], device: str):
     return (torch.from_numpy(d["tokens"]), torch.from_numpy(d["status"]).float(), torch.from_numpy(d["gt"]).float())
 
@@ -97,6 +118,7 @@ def predict(model: nn.Module, data: Dict[str, np.ndarray], cfg: TrainConfig, bat
         if partner is not None:
             tt = tok[partner[i:i + batch_size]].to(cfg.device).float()
             t = t.clone(); t[:, 1:] = tt[:, 1:]
+        # PDM export and numpy analysis require host memory: move off the accelerator first.
         out.append(model(t, st[i:i + batch_size].to(cfg.device)).float().cpu())
     return torch.cat(out).numpy()
 
@@ -112,7 +134,10 @@ def train(core: PlannerCore, train_data: Dict[str, np.ndarray], val_data: Dict[s
           adapter_params: Optional[int] = None) -> Dict:
     """Train one arm/seed. Returns dict with model, history, trainable parameter count and best-epoch state."""
     model, params = build_model(core, cfg, adapter_params)
+    # Adapter, LoRA, gate and any new buffers must follow the planner after wrapping.
+    # The optimiser is created only after this move so its state lives on the same device.
     model.to(cfg.device)
+    assert_on_device(model, cfg.device)
     hist: List[Dict] = []
     if not params:  # A0: nothing to train
         hist.append({"epoch": 0, "val_l1": eval_loss(model, val_data, cfg)})
@@ -153,7 +178,9 @@ def train(core: PlannerCore, train_data: Dict[str, np.ndarray], val_data: Dict[s
         if v < best[0]:
             best = (v, {k: x.detach().cpu().clone() for k, x in model.state_dict().items()}, ep + 1)
     if best[1] is not None:
-        model.load_state_dict(best[1])  # best validation epoch (L1 only)
+        model.load_state_dict(best[1])  # best validation epoch (L1 only); tensors were stored on CPU
+        model.to(cfg.device)
+        assert_on_device(model, cfg.device)
     return {"model": model, "history": hist, "n_trainable": count(params), "best_epoch": best[2], "cfg": asdict(cfg)}
 
 

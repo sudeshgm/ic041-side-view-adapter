@@ -15,8 +15,8 @@ from tools.plan_navtest import (
 from tools.run_job3 import (
     JOB3_STREAM_LIMIT_BYTES as RUN_CAP, TRAIN_ARMS, SEEDS, METRIC_CACHE_SHA256,
     METRIC_CACHE_BYTES as RUN_CACHE_BYTES, MAPS_BYTES as RUN_MAPS_BYTES,
-    JOB3_V1_STREAM_BYTES, JOB3_V2_STREAM_BYTES, STUDY_CAP_BYTES, STUDY_CAP_BYTES_AFTER_V5,
-    pack_small, sha256_file,
+    JOB3_V1_STREAM_BYTES, JOB3_V2_STREAM_BYTES, JOB3_V3_STREAM_BYTES, STUDY_CAP_BYTES, STUDY_CAP_BYTES_AFTER_V5,
+    pack_small, sha256_file, run_training_smoke,
     PREREG_S7_READING_RULE, PREREG_S7_VERDICT_CLAUSE,
     attach_analysis, gate_before_training, main,
     make_job3_stream_hook, parse_args, resolve_feature_dir, resolve_stream_limit_bytes,
@@ -48,10 +48,11 @@ def test_job3_byte_constants_keep_the_study_at_304_gb():
     # the study total rises by that measured bill.
     assert JOB3_V1_STREAM_BYTES == 4_153_507_771 == SCORING_ASSETS_BYTES
     assert JOB3_V2_STREAM_BYTES == 4_153_507_771 == SCORING_ASSETS_BYTES
+    assert JOB3_V3_STREAM_BYTES == 4_153_507_771 == SCORING_ASSETS_BYTES
     assert STUDY_CAP_BYTES_AFTER_V5 == 304_000_000_000
     assert STUDY_CAP_BYTES == (
-        304_000_000_000 + JOB3_V1_STREAM_BYTES + JOB3_V2_STREAM_BYTES
-    ) == 312_307_015_542
+        304_000_000_000 + JOB3_V1_STREAM_BYTES + JOB3_V2_STREAM_BYTES + JOB3_V3_STREAM_BYTES
+    ) == 316_460_523_313
     assert RUN_CAP == JOB3_STREAM_LIMIT_BYTES == 6_410_358_417
     # A full extra metric_cache after a fully billed failed attempt does not also leave room for the maps.
     assert METRIC_CACHE_BYTES + MAPS_BYTES + METRIC_CACHE_BYTES > JOB3_STREAM_LIMIT_BYTES
@@ -110,7 +111,7 @@ def _write_shards(dir: Path, n: int, prefix: str, seed: int = 0):
     return dir
 
 
-def _args(tmp: Path, n=32, session_seconds=3600, skip_stream=True, cap=None, skip_env_gate=True):
+def _args(tmp: Path, n=32, session_seconds=3600, skip_stream=True, cap=None, skip_env_gate=True, skip_smoke=True):
     nav = _write_shards(tmp / "nav", n, "pass01_")
     tr = tmp / "train"
     _write_shards(tr, 16, "train_", seed=1)
@@ -132,6 +133,8 @@ def _args(tmp: Path, n=32, session_seconds=3600, skip_stream=True, cap=None, ski
         cli.append("--skip-stream")
     if skip_env_gate:
         cli.append("--skip-env-gate")
+    if skip_smoke:
+        cli.append("--skip-smoke")
     if cap is not None:
         cli.extend(["--stream-limit-bytes", str(cap)])
     return parse_args(cli)
@@ -581,3 +584,80 @@ def test_pack_small_includes_sha256sums_over_other_members(tmp_path):
     assert set(lines) == {"a.txt", "b.txt"}
     # rewrite is consistent
     assert (small / "SHA256SUMS.txt").read_text() == sums
+
+
+def test_smoke_failure_bills_zero_bytes_and_packs_tarball(tmp_path):
+    import tarfile
+
+    args = _args(tmp_path, n=32, skip_stream=False, skip_smoke=False)
+    billed = []
+
+    def hook(url, dest, size, sha):
+        billed.append(size)
+        dest.write_bytes(b"partial")
+        return size
+
+    def bad_smoke():
+        raise RuntimeError("Expected all tensors to be on the same device, cuda:0 and cpu")
+
+    rc = run(
+        args, core=_core(), check_ckpt=False, expected_scenes=32, n_v0=8,
+        stream_hook=hook, training_smoke=bad_smoke,
+    )
+    assert rc == 1
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:smoke"
+    assert status["streamed_bytes"] == 0
+    assert billed == []
+    assert "V0" not in status["phases_done"]
+    assert "smoke" not in status["phases_done"]
+    smoke = json.loads((tmp_path / "work" / "small" / "training_smoke.json").read_text())
+    assert smoke["pass"] is False
+    assert "cuda:0" in smoke["reason"] or "device" in smoke["reason"]
+    assert smoke.get("traceback")
+    tarball = tmp_path / "work" / "small_outputs.tar.gz"
+    assert tarball.is_file()
+    with tarfile.open(tarball) as tar:
+        names = set(tar.getnames())
+    assert "status.json" in names
+    assert "SHA256SUMS.txt" in names
+    assert "training_smoke.json" in names
+
+
+def test_training_smoke_cpu_end_to_end(tmp_path):
+    """LR selection (g_lr grid), one truncated-seed epoch per arm, mocked PDM export, verdict, tarball."""
+    import tarfile
+    from ic041.planner import PlannerCore
+    from ic041.subsets import label_scenes
+    from tools.run_job3 import synthetic_job3_shards
+
+    torch.manual_seed(0)
+    core = PlannerCore(d_model=64, d_ffn=128, num_layers=1, num_head=4).eval()
+    work = tmp_path / "smoke"
+    rep = run_training_smoke(
+        core, device="cpu", work=work, epochs=1, lrs=(1e-3,), seed_cap=1,
+        batch_size=8, n_train=16, n_val=8, n_nav=16,
+    )
+    assert rep["pass"] is True
+    assert rep["tarball_exists"] is True
+    assert set(rep["arms"]) == {"A1", "A1b", "A2", "A3", "A4", "A5"}
+    # A2/A3/A4 try both g_lr multipliers with the single LR.
+    by_arm = {r["arm"]: r for r in rep["lr_reports"]}
+    for arm in ("A2", "A3", "A4"):
+        assert by_arm[arm]["n_hparams"] == 2
+    for arm in ("A1", "A1b", "A5"):
+        assert by_arm[arm]["n_hparams"] == 1
+    dest = Path(rep["tarball"])
+    with tarfile.open(dest) as tar:
+        names = set(tar.getnames())
+    for need in ("decision.json", "metrics.json", "scores_pdms.npz", "bootstrap_G.json",
+                 "stratified.json", "predicted_effects.json", "SHA256SUMS.txt",
+                 "navtest_stratum_labels.csv"):
+        assert need in names, need
+    decision = json.loads((work / "small" / "decision.json").read_text())
+    assert decision["verdict"] in {"KILL", "GO", "INCONCLUSIVE", "INVALID"}
+    # Labels from the synthetic kinematics include a primary subset.
+    nav = synthetic_job3_shards(16, 3, "nt", n_tok=128, d_model=64)
+    labels = label_scenes(nav["gt"])
+    assert "TURN" in set(labels.tolist())
+    assert "LCM" in set(labels.tolist())

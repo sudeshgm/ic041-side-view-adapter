@@ -146,13 +146,19 @@ class MultiCameraPlanner(nn.Module):
 class _LoRAParam(nn.Module):
     """Parametrisation W -> W + (alpha/r) * B @ A with B initialised at zero (identity at init)."""
 
-    def __init__(self, out_f: int, in_f: int, r: int, alpha: Optional[float] = None):
+    def __init__(self, out_f: int, in_f: int, r: int, alpha: Optional[float] = None,
+                 device=None, dtype=None, like: Optional[torch.Tensor] = None):
         super().__init__()
+        if like is not None:
+            device = like.device if device is None else device
+            dtype = like.dtype if dtype is None else dtype
         self.r = r
         self.scale = (alpha if alpha is not None else float(r)) / r
-        self.A = nn.Parameter(torch.empty(r, in_f))
-        nn.init.kaiming_uniform_(self.A, a=math.sqrt(5))
-        self.B = nn.Parameter(torch.zeros(out_f, r))
+        self.A = nn.Parameter(torch.empty(r, in_f, device=device, dtype=dtype))
+        self.B = nn.Parameter(torch.zeros(out_f, r, device=device, dtype=dtype))
+        # In-place init is not supported on meta tensors (used by device-consistency tests).
+        if self.A.device.type != "meta":
+            nn.init.kaiming_uniform_(self.A, a=math.sqrt(5))
 
     def forward(self, w: torch.Tensor) -> torch.Tensor:
         return w + self.scale * (self.B @ self.A)
@@ -194,8 +200,17 @@ def apply_lora(core: PlannerCore, r: int, seed: int = 0) -> List[nn.Parameter]:
     with torch.random.fork_rng(devices=[]):  # do not disturb the caller's global RNG stream
         torch.manual_seed(seed)
         for m, name in _lora_targets(core):
-            out_f, in_f = getattr(m, name).shape
-            lp = _LoRAParam(out_f, in_f, r)
+            w = getattr(m, name)
+            out_f, in_f = w.shape
+            # Place A/B on the same device and dtype as the frozen weight. Creating them on
+            # the default (CPU) device while the planner is on CUDA is the Job 3 v3 crash:
+            # register_parametrization immediately evaluates w + scale * (B @ A).
+            lp = _LoRAParam(out_f, in_f, r, like=w)
             parametrize.register_parametrization(m, name, lp)
+            if lp.A.device != w.device or lp.B.device != w.device:
+                raise RuntimeError(
+                    f"LoRA parameters for {type(m).__name__}.{name} landed on "
+                    f"{lp.A.device}/{lp.B.device}, expected {w.device}"
+                )
             params += [lp.A, lp.B]
     return params

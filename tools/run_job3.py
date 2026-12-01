@@ -27,9 +27,9 @@ sys.path.insert(0, str(REPO))
 
 from ic041.analysis import decide, nearest_train_distance, paired_bootstrap_G, predicted_effects, stratified_report
 from ic041.subsets import label_scenes
-from ic041.data import load_shards
+from ic041.data import SHARD_KEYS, load_shards
 from ic041.netstream import CurlError, StreamLimitExceeded, download_verified
-from ic041.planner import PlannerCore, load_released_state_dict
+from ic041.planner import D_MODEL, N_TOK, PlannerCore, load_released_state_dict
 from ic041.train import TrainConfig, build_model, predict, select_lr, train
 from ic041.validity import (
     V2_N_SCENES, V2_PUBLISHED_PDMS, V2_TOLERANCE,
@@ -52,7 +52,10 @@ JOB2_V5_STREAM_BYTES = 129_081_644_427
 STUDY_CAP_BYTES_AFTER_V5 = 304_000_000_000  # identity after Job 2 v5, before Job 3 v1
 JOB3_V1_STREAM_BYTES = 4_153_507_771  # measured v1 bill (no retries): metric_cache + maps
 JOB3_V2_STREAM_BYTES = 4_153_507_771  # measured v2 bill (no retries): metric_cache + maps
-STUDY_CAP_BYTES = STUDY_CAP_BYTES_AFTER_V5 + JOB3_V1_STREAM_BYTES + JOB3_V2_STREAM_BYTES  # 312,307,015,542
+JOB3_V3_STREAM_BYTES = 4_153_507_771  # measured v3 bill (no retries): metric_cache + maps
+STUDY_CAP_BYTES = (
+    STUDY_CAP_BYTES_AFTER_V5 + JOB3_V1_STREAM_BYTES + JOB3_V2_STREAM_BYTES + JOB3_V3_STREAM_BYTES
+)  # 316,460,523,313
 STUDY_REMAINING_BYTES = 2_256_850_646
 JOB3_PLANNED_STREAM_BYTES = SCORING_ASSETS_BYTES
 JOB3_STREAM_LIMIT_BYTES = 6_410_358_417  # planned scoring + remaining under 304 GB
@@ -436,6 +439,162 @@ def extract_maps_zip(zip_path: Path, dest: Path) -> Path:
     return resolve_maps_root(dest)
 
 
+
+def synthetic_job3_shards(n: int, seed: int, prefix: str = "smk",
+                          n_tok: int = N_TOK, d_model: int = D_MODEL) -> dict:
+    """Tiny cached-feature dict with the real shard keys, used only by the training smoke."""
+    rng = np.random.default_rng(seed)
+    tokens = rng.standard_normal((n, 3, n_tok, d_model)).astype(np.float16)
+    status = np.zeros((n, 8), dtype=np.float32)
+    for i in range(n):
+        status[i, i % 3] = 1.0  # one-hot driving command in the first four entries
+    gt = np.zeros((n, 8, 3), dtype=np.float32)
+    for i in range(n):
+        xs = np.linspace(0.0, 20.0 if i % 3 == 1 else 10.0, 8, dtype=np.float32)
+        ys = np.linspace(0.0, 3.0 if i % 3 == 1 else 0.0, 8, dtype=np.float32)
+        if i % 3 == 0:  # TURN: |heading| of the last pose >= 30 deg
+            heading = np.linspace(0.0, float(np.deg2rad(45.0)), 8, dtype=np.float32)
+        else:
+            heading = np.zeros(8, dtype=np.float32)
+        gt[i, :, 0] = xs
+        gt[i, :, 1] = ys
+        gt[i, :, 2] = heading
+    data = {
+        "tokens": tokens,
+        "status": status,
+        "gt": gt,
+        "front_traj": gt.copy(),
+        "ego_pose": np.stack([
+            np.zeros(n, dtype=np.float32),
+            np.zeros(n, dtype=np.float32),
+            np.zeros(n, dtype=np.float32),
+        ], axis=1),
+        "token": np.array([f"{prefix}{i:016x}" for i in range(n)]),
+        "log_name": np.array([f"log{i % 4}" for i in range(n)]),
+        "map_location": np.array(["us-ma-boston"] * n),
+    }
+    if set(data) != set(SHARD_KEYS):
+        raise RuntimeError(f"synthetic shards keys {sorted(data)} != {SHARD_KEYS}")
+    return data
+
+
+def default_smoke_scorer(traj):
+    """Deterministic stand-in PDMS used only by the training smoke (not the official scorer)."""
+    traj = np.asarray(traj, dtype=np.float64)
+    ps = 89.0 + 0.01 * traj[:, -1, 0]
+    return {
+        "overall_pdms": float(np.mean(ps)),
+        "n_scenes": int(len(ps)),
+        "per_scene": ps,
+        "components": {"NC": 1.0, "DAC": 1.0, "EP": 0.8, "TTC": 1.0, "C": 1.0},
+    }
+
+
+def run_training_smoke(core: PlannerCore, *, device: str, work: Path,
+                       scorer=None, epochs: int = 1, lrs=(1e-3,), seed_cap: int = 1,
+                       batch_size: int = 8, n_train: int = 16, n_val: int = 8,
+                       n_nav: int = 16) -> dict:
+    """LR selection (including the g_lr grid), one truncated-seed epoch per arm, score, decide, pack.
+
+    Uses tiny synthetic shards in the real key format. Does not read metric-cache or map files.
+    The planner is deep-copied inside train/build_model, so the caller's ``core`` is left intact.
+    """
+    work = Path(work)
+    small = work / "small"
+    small.mkdir(parents=True, exist_ok=True)
+    scorer = scorer or default_smoke_scorer
+    d_model = int(core._query_embedding.weight.shape[1])
+    n_tok = int(getattr(core, "num_keyval", N_TOK + 1) - 1)
+    train_data = synthetic_job3_shards(n_train, 1, "tr", n_tok=n_tok, d_model=d_model)
+    val_data = synthetic_job3_shards(n_val, 2, "va", n_tok=n_tok, d_model=d_model)
+    navtest = synthetic_job3_shards(n_nav, 3, "nt", n_tok=n_tok, d_model=d_model)
+    probe, probe_params = build_model(core, TrainConfig(arm="A2", seed=0, device=device))
+    probe.to(device)
+    adapter_params = int(sum(p.numel() for p in probe_params))
+    del probe
+    histories = {}
+    models = {}
+    cfgs = {}
+    smoke_lrs = []
+    for arm in TRAIN_ARMS:
+        base = TrainConfig(arm=arm, seed=0, epochs=epochs, batch_size=batch_size,
+                           device=device, amp_bf16=False)
+        lr_rep = select_lr(core, train_data, val_data, base, lrs=lrs, adapter_params=adapter_params)
+        best_lr = lr_rep["best_lr"]
+        best_g = float(lr_rep.get("best_gate_lr_mult", 1.0))
+        write_json(small / f"lr_{arm}.json", {
+            "best_lr": best_lr,
+            "best_gate_lr_mult": best_g,
+            "val_l1_by_lr": {str(k): v for k, v in lr_rep["val_l1_by_lr"].items()},
+            "val_l1_by_hparams": lr_rep.get("val_l1_by_hparams"),
+        })
+        smoke_lrs.append({"arm": arm, "best_lr": best_lr, "best_gate_lr_mult": best_g,
+                          "n_hparams": len(lr_rep.get("val_l1_by_hparams") or [])})
+        histories[arm] = {}
+        models[arm] = {}
+        cfgs[arm] = {}
+        for seed in SEEDS[arm][:seed_cap]:
+            cfg = TrainConfig(arm=arm, seed=seed, lr=best_lr, gate_lr_mult=best_g,
+                              epochs=epochs, batch_size=batch_size, device=device, amp_bf16=False)
+            result = train(core, train_data, val_data, cfg, adapter_params=adapter_params)
+            histories[arm][seed] = result["history"]
+            models[arm][seed] = result["model"]
+            cfgs[arm][seed] = cfg
+    # A0 (untrained) and trained arms: predict on the host, then .cpu() before numpy (inside predict).
+    cfg0 = TrainConfig(arm="A0", device=device)
+    a0_model, _ = build_model(core, cfg0)
+    a0_model.to(device)
+    traj_a0 = predict(a0_model, navtest, cfg0, batch_size=batch_size)
+    if not isinstance(traj_a0, np.ndarray):
+        raise RuntimeError("predict must return a numpy array after moving tensors to CPU")
+    scores = {"A0": {0: None}}
+    a0_raw = dict(scorer(traj_a0))
+    scores["A0"][0] = np.asarray(a0_raw["per_scene"], dtype=np.float64)
+    metrics = {"A0": {"0": {"overall_pdms": float(np.mean(scores["A0"][0])), "n_scenes": n_nav}}}
+    for arm in TRAIN_ARMS:
+        scores[arm] = {}
+        metrics[arm] = {}
+        for seed, model in models[arm].items():
+            traj = predict(model, navtest, cfgs[arm][seed], batch_size=batch_size)
+            raw = dict(scorer(traj))
+            ps = np.asarray(raw["per_scene"], dtype=np.float64)
+            if len(ps) != n_nav:
+                raise RuntimeError(f"{arm} seed {seed} per-scene length {len(ps)} != {n_nav}")
+            scores[arm][seed] = ps
+            metrics[arm][str(seed)] = {"overall_pdms": float(np.mean(ps)), "n_scenes": n_nav}
+    labels = label_scenes(navtest["gt"])
+    decision = decide(scores, np.asarray(labels), validity={"V0": True, "V2": True})
+    analysis = attach_analysis(scores, np.asarray(labels), navtest, train_data, decision)
+    decision = analysis["decision"]
+    write_label_outputs(small, analysis)
+    write_json(small / "predicted_effects.json", decision["predicted_effects"])
+    write_json(small / "bootstrap_G.json", decision["bootstrap_G"])
+    write_json(small / "stratified.json", decision["stratified"])
+    write_json(small / "metrics.json", {"metrics": metrics, "decision": decision})
+    write_json(small / "decision.json", decision)
+    np.savez(small / "scores_pdms.npz",
+             **{f"{arm}_{seed}": np.asarray(scores[arm][seed], dtype=np.float32)
+                for arm in scores for seed in scores[arm]})
+    dest = work / "small_outputs.tar.gz"
+    pack_small(small, [p.name for p in small.iterdir() if p.is_file()], dest)
+    return {
+        "pass": True,
+        "device": str(device),
+        "arms": list(TRAIN_ARMS),
+        "lrs_tried": [float(x) for x in lrs],
+        "g_lr_grid_arms": ["A2", "A3", "A4"],
+        "lr_reports": smoke_lrs,
+        "seed_cap": seed_cap,
+        "epochs": epochs,
+        "n_train": n_train,
+        "n_val": n_val,
+        "n_nav": n_nav,
+        "verdict": decision.get("verdict"),
+        "tarball": str(dest),
+        "tarball_exists": dest.is_file(),
+    }
+
+
 def parse_args(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", required=True)
@@ -471,6 +630,10 @@ def parse_args(argv=None):
                     help="testing only: do not download scoring assets")
     ap.add_argument("--skip-env-gate", action="store_true",
                     help="testing only: do not import the official scorer chain before the stream")
+    ap.add_argument("--skip-smoke", action="store_true",
+                    help="testing only: do not run the pre-stream training smoke")
+    ap.add_argument("--cpu-smoke", action="store_true",
+                    help="run only the pre-stream training smoke and exit (0 bytes billed)")
     ap.add_argument("--allow-cpu", action="store_true")
     return ap.parse_args(argv)
 
@@ -480,7 +643,8 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         core: Optional[PlannerCore] = None, expected_scenes: int = V2_N_SCENES,
         check_ckpt: bool = True, n_v0: int = 256,
         v0_override: Optional[Dict] = None,
-        env_gate: Optional[Callable] = None) -> int:
+        env_gate: Optional[Callable] = None,
+        training_smoke: Optional[Callable] = None) -> int:
     """Orchestrate Job 3. ``stream_hook(url, dest, size, sha)`` bills bytes or downloads.
 
     ``scorer(traj) -> {overall_pdms, n_scenes, components?, per_scene?}`` scores A0 (and later
@@ -634,15 +798,44 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
             return stop("stopped:session",
                         "session budget exhausted before V0; do not restart in a new session that re-streams billed assets", 1)
 
+        if core is None:
+            core = _load_core_from_ckpt(ckpt)
+        core.to(device)
+
+        # Training-path smoke (LR selection including g_lr, one truncated-seed epoch per arm,
+        # mocked PDM export, verdict/analysis, tarball). Runs on the job device with tiny
+        # synthetic shards so a crash in training code is stopped:smoke with 0 bytes billed.
+        if not getattr(args, "skip_smoke", False):
+            try:
+                if training_smoke is not None:
+                    smoke_rep = training_smoke()
+                else:
+                    smoke_rep = run_training_smoke(core, device=device, work=work / "smoke")
+                if not isinstance(smoke_rep, dict):
+                    smoke_rep = {"pass": True, "result": smoke_rep}
+                smoke_rep.setdefault("pass", True)
+                write_json(small / "training_smoke.json", smoke_rep)
+                status["phases_done"].append("smoke")
+                log("training smoke passed")
+                flush()
+            except Exception as e:
+                tb = traceback.format_exc()
+                write_json(small / "training_smoke.json", {"pass": False, "reason": str(e), "traceback": tb})
+                log(tb)
+                return stop("stopped:smoke", f"training smoke failed before any stream: {e}", 1)
+        else:
+            log("skip-smoke set (tests only); training-path smoke was not run")
+        if getattr(args, "cpu_smoke", False) and not getattr(args, "skip_smoke", False):
+            log("cpu-smoke only: stopping before the scoring-asset stream")
+            flush(final="smoke_passed", stop=None)
+            pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+            return 0
+
         # Load attached features already resolved and verified (never copied off the host; never committed).
         # V0 needs only these features and the checkpoint, not the scoring assets, so it runs before the stream.
         navtest = load_shards(str(nav_dir / NAVTEST_FEATURE_GLOBS[0]))
         n_nav = len(navtest["status"])
         log(f"navtest scenes loaded: {n_nav}")
-
-        if core is None:
-            core = _load_core_from_ckpt(ckpt)
-        core.to(device)
 
         # ----- V0 (before the stream and before the navtest scene-count stop) -----
         try:
@@ -802,7 +995,8 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         log(f"train scenes={len(train_data['status'])} val scenes={len(val_data['status'])}")
 
         # Adapter parameter count from an untrained A2, used to pick A1 LoRA rank.
-        probe, probe_params = build_model(core, TrainConfig(arm="A2", seed=0, device="cpu"))
+        probe, probe_params = build_model(core, TrainConfig(arm="A2", seed=0, device=device))
+        probe.to(device)
         adapter_params = int(sum(p.numel() for p in probe_params))
         del probe
 

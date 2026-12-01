@@ -1,0 +1,14 @@
+{
+ "final": "stopped:error",
+ "phases_done": [
+  "env",
+  "V0",
+  "scoring_assets",
+  "scorer_preflight",
+  "V2"
+ ],
+ "streamed_bytes": 4153507771,
+ "extraction_stop": "stopped:error",
+ "elapsed_sec": 1570.5512557029724,
+ "message": "RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!"
+}
