@@ -1,0 +1,5 @@
+{
+ "pass": false,
+ "reason": "parameter core._status_encoding.weight is on cuda:0, expected cuda",
+ "traceback": "Traceback (most recent call last):\n  File \"/kaggle/working/code/ic041/tools/run_job3.py\", line 813, in run\n    smoke_rep = run_training_smoke(core, device=device, work=work / \"smoke\")\n  File \"/kaggle/working/code/ic041/tools/run_job3.py\", line 522, in run_training_smoke\n    lr_rep = select_lr(core, train_data, val_data, base, lrs=lrs, adapter_params=adapter_params)\n  File \"/kaggle/working/code/ic041/ic041/train.py\", line 216, in select_lr\n    r = train(core, train_data, val_data, c, adapter_params)\n  File \"/kaggle/working/code/ic041/ic041/train.py\", line 140, in train\n    assert_on_device(model, cfg.device)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^\n  File \"/kaggle/working/code/ic041/ic041/train.py\", line 96, in assert_on_device\n    raise RuntimeError(f\"parameter {name} is on {p.device}, expected {want}\")\nRuntimeError: parameter core._status_encoding.weight is on cuda:0, expected cuda\n"
+}

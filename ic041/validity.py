@@ -24,7 +24,7 @@ import torch
 
 from .adapter import PlannerWithAdapter, ZeroGatedSideAdapter
 from .planner import PlannerCore
-from .train import TrainConfig, _FrontOnly, predict
+from .train import TrainConfig, _FrontOnly, normalize_device, predict
 
 V0_N_SCENES = 256
 V0_MAX_ABS_DIFF = 1e-5
@@ -91,12 +91,13 @@ def v0_report(traj_a0: np.ndarray, traj_a2: np.ndarray, traj_a3: np.ndarray,
 @torch.no_grad()
 def run_v0(core: PlannerCore, data: Mapping[str, np.ndarray], *,
            n_scenes: int = V0_N_SCENES, seed: int = V0_SAMPLE_SEED,
-           device: str = "cpu", batch_size: int = 64) -> Dict:
+           device="cpu", batch_size: int = 64) -> Dict:
     """Build untrained A0 / A2 / A3 (gate at 0) and compare trajectories on 256 random scenes."""
     tokens = [str(t) for t in np.asarray(data["token"]).tolist()]
     idx = select_v0_indices(tokens, n=n_scenes, seed=seed)
     subset = {k: np.asarray(v)[idx] for k, v in data.items()}
     core = core.eval()
+    device = normalize_device(device)
     d = core._query_embedding.weight.shape[1]
     cfg0 = TrainConfig(arm="A0", device=device)
     a0 = _FrontOnly(core)

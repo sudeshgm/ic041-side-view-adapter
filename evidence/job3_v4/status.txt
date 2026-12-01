@@ -1,0 +1,1 @@
+final=stopped:smoke streamed_bytes=0 extraction_stop=stopped:smoke

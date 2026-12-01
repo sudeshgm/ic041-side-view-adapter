@@ -7,16 +7,18 @@ import numpy as np
 import torch
 
 from .stepchecks import token_stats
+from .train import normalize_device
 
 C1_TOL_M = 1e-2
 
 
 @torch.no_grad()
-def c1_end_to_end(upstream_model, core, clips: np.ndarray, tokens_f0: np.ndarray, status: np.ndarray, device: str = "cpu",
+def c1_end_to_end(upstream_model, core, clips: np.ndarray, tokens_f0: np.ndarray, status: np.ndarray, device="cpu",
                   tol_m: float = C1_TOL_M, chunk: int = 8) -> Dict:
     """C1. ``upstream_model``: the released ``DriveJEPAModel`` (encoder fp32) fed raw preprocessed clips
     ``(N, 3, 2, 256, 512)`` in [0, 1] (previous, current). ``core``: the replica planner fed the cached fp16 F0 tokens.
     Pass iff max |x|,|y| difference <= 1e-2 m and every output is finite (heading difference is reported, in rad)."""
+    device = normalize_device(device)
     st = torch.from_numpy(np.asarray(status, dtype=np.float32)).to(device)
     clips_t = torch.from_numpy(np.asarray(clips, dtype=np.float32))
     ref = torch.cat([upstream_model(clips_t[i:i + chunk].to(device), st[i:i + chunk])["trajectory"].float().cpu()

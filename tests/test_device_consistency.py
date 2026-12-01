@@ -10,7 +10,7 @@ import torch.nn as nn
 
 from ic041.adapter import _LoRAParam, apply_lora
 from ic041.planner import PlannerCore
-from ic041.train import TrainConfig, assert_on_device, build_model, eval_loss, predict, train
+from ic041.train import TrainConfig, assert_on_device, build_model, eval_loss, normalize_device, predict, train
 from tools.run_job3 import synthetic_job3_shards
 
 
@@ -112,3 +112,50 @@ def test_lora_param_like_tensor_follows_dtype_and_device():
     lp = _LoRAParam(6, 4, 2, like=w)
     assert lp.A.device == w.device and lp.B.device == w.device
     assert lp.A.dtype == w.dtype and lp.B.dtype == w.dtype
+
+
+def test_normalize_device_cuda_bare_equals_indexed_and_cpu_unchanged(monkeypatch):
+    """Bare 'cuda' must equal cuda:<current_device>; already-indexed and CPU are left as-is."""
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "current_device", lambda: 0)
+    bare = normalize_device("cuda")
+    indexed = normalize_device("cuda:0")
+    already = normalize_device(torch.device("cuda:0"))
+    assert bare == torch.device("cuda:0")
+    assert bare == indexed == already
+    assert bare != torch.device("cuda")  # the v4 mismatch: un-normalised cuda != cuda:0
+    # A different index is preserved even if current_device is 0.
+    assert normalize_device("cuda:1") == torch.device("cuda:1")
+    assert normalize_device(torch.device("cuda:1")) == torch.device("cuda:1")
+    cpu = normalize_device("cpu")
+    assert cpu == torch.device("cpu") and cpu.index is None
+    assert normalize_device(torch.device("cpu")) == torch.device("cpu")
+    assert normalize_device(None) == torch.device("cpu")
+
+
+def test_assert_on_device_accepts_cuda0_param_when_job_device_is_cuda(monkeypatch):
+    """Job device 'cuda' must accept parameters on cuda:0 (the v4 smoke failure). CPU-only box: mock CUDA."""
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "current_device", lambda: 0)
+
+    class _FakeTensor:
+        def __init__(self, dev):
+            self.device = torch.device(dev)
+
+    class _FakeModule(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+
+        def named_parameters(self, *args, **kwargs):
+            yield "core._status_encoding.weight", _FakeTensor("cuda:0")
+
+        def named_buffers(self, *args, **kwargs):
+            return iter(())
+
+    mod = _FakeModule()
+    got = assert_on_device(mod, "cuda")
+    assert got == torch.device("cuda:0")
+    # Also accepts an already-normalised torch.device.
+    assert assert_on_device(mod, torch.device("cuda:0")) == torch.device("cuda:0")
+    with pytest.raises(RuntimeError, match="expected cpu"):
+        assert_on_device(mod, "cpu")

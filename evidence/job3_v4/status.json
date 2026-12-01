@@ -1,0 +1,10 @@
+{
+ "final": "stopped:smoke",
+ "phases_done": [
+  "env"
+ ],
+ "streamed_bytes": 0,
+ "extraction_stop": "stopped:smoke",
+ "elapsed_sec": 73.8237521648407,
+ "message": "training smoke failed before any stream: parameter core._status_encoding.weight is on cuda:0, expected cuda"
+}

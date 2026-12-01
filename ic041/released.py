@@ -13,6 +13,7 @@ import torch.nn as nn
 
 from .data import file_sha256
 from .planner import PlannerCore, load_released_state_dict
+from .train import is_cuda_device, normalize_device
 from .upstream import vision_transformer
 
 CKPT_SHA256 = "982960aed9e82900584d20c676ba9a7498add912bed94a3e7fa5f4d22bff6237"
@@ -40,19 +41,19 @@ class Released:
     image_fc: nn.Linear
     core: PlannerCore
     state_dict: Dict[str, torch.Tensor]
-    device: str
+    device: object
     n_encoder_params: int
     dim: int
 
     @torch.no_grad()
     def encode(self, clips: np.ndarray) -> np.ndarray:
         """(B, 3, 2, 256, 512) float32 in [0, 1] -> (B, 128, 256) fp16 tokens after avg-pool and image_fc."""
-        dev = self.device
+        dev = normalize_device(self.device)
         mean = torch.tensor([0.485, 0.456, 0.406], device=dev).view(1, 3, 1, 1, 1)
         std = torch.tensor([0.229, 0.224, 0.225], device=dev).view(1, 3, 1, 1, 1)
         x = (torch.from_numpy(clips).to(dev) - mean) / std
-        if dev.startswith("cuda"):
-            with torch.autocast(device_type="cuda", dtype=torch.float16):
+        if is_cuda_device(dev):
+            with torch.autocast(device_type=dev.type, dtype=torch.float16):
                 f = self.encoder(x.half())
         else:
             f = self.encoder(x)
@@ -62,8 +63,9 @@ class Released:
         return self.image_fc(g).half().cpu().numpy()
 
 
-def load_released(ckpt_path: str, drivejepa_dir: str, device: str = "cuda", arch: str = "vit_large",
+def load_released(ckpt_path: str, drivejepa_dir: str, device="cuda", arch: str = "vit_large",
                   expected_sha256: Optional[str] = CKPT_SHA256) -> Released:
+    device = normalize_device(device)
     if expected_sha256:
         got = file_sha256(ckpt_path)
         if got != expected_sha256:
@@ -86,5 +88,5 @@ def load_released(ckpt_path: str, drivejepa_dir: str, device: str = "cuda", arch
     core.eval().to(device)
     n_params = sum(p.numel() for p in enc.parameters())
     enc32 = enc.to(device)
-    enc_fast = copy.deepcopy(enc32).half() if device.startswith("cuda") else enc32
+    enc_fast = copy.deepcopy(enc32).half() if is_cuda_device(device) else enc32
     return Released(enc32, enc_fast, fc, core, sd_all, device, n_params, dim)

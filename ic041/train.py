@@ -35,7 +35,7 @@ class TrainConfig:
     weight_decay: float = 0.0
     k: int = 8
     lora_rank: Optional[int] = None  # A1; A1b uses 4x
-    device: str = "cpu"
+    device: object = "cpu"  # str or torch.device; normalised to torch.device in train/predict
     amp_bf16: bool = False
     log_every: int = 0
     gate_lr_mult: float = 1.0  # learning-rate multiplier for the adapter gate (adapter arms only)
@@ -79,6 +79,30 @@ def count(params) -> int:
     return int(sum(p.numel() for p in params))
 
 
+def normalize_device(device) -> torch.device:
+    """Canonical torch.device for comparisons and .to().
+
+    ``torch.device("cuda")`` is not equal to ``torch.device("cuda:0")``, even when
+    they name the same physical GPU (Job 3 v4: assert_on_device saw cuda:0 vs cuda).
+    A bare cuda device is therefore pinned to ``cuda:<current_device>``. CPU is left
+    unchanged. Accepts a string, a torch.device, or None (CPU).
+    """
+    if device is None:
+        dev = torch.device("cpu")
+    elif isinstance(device, torch.device):
+        dev = device
+    else:
+        dev = torch.device(device)
+    if dev.type == "cuda" and dev.index is None:
+        idx = int(torch.cuda.current_device()) if torch.cuda.is_available() else 0
+        dev = torch.device("cuda", idx)
+    return dev
+
+
+def is_cuda_device(device) -> bool:
+    return normalize_device(device).type == "cuda"
+
+
 def module_device(model: nn.Module) -> torch.device:
     """Device of the first parameter or buffer (CPU if the module is empty)."""
     for p in model.parameters():
@@ -89,8 +113,8 @@ def module_device(model: nn.Module) -> torch.device:
 
 
 def assert_on_device(model: nn.Module, device) -> torch.device:
-    """Raise if any parameter or buffer is not on ``device``."""
-    want = torch.device(device)
+    """Raise if any parameter or buffer is not on the normalised ``device``."""
+    want = normalize_device(device)
     for name, p in model.named_parameters():
         if p.device != want:
             raise RuntimeError(f"parameter {name} is on {p.device}, expected {want}")
@@ -98,6 +122,13 @@ def assert_on_device(model: nn.Module, device) -> torch.device:
         if b.device != want:
             raise RuntimeError(f"buffer {name} is on {b.device}, expected {want}")
     return want
+
+
+def train_config_dict(cfg: TrainConfig) -> dict:
+    d = asdict(cfg)
+    if isinstance(d.get("device"), torch.device):
+        d["device"] = str(d["device"])
+    return d
 
 
 def _to_t(d: Dict[str, np.ndarray], device: str):
@@ -108,6 +139,7 @@ def _to_t(d: Dict[str, np.ndarray], device: str):
 def predict(model: nn.Module, data: Dict[str, np.ndarray], cfg: TrainConfig, batch_size: int = 512) -> np.ndarray:
     """Trajectories (N, 8, 3) float32 for all scenes of ``data``. For A4 the shuffled partner rule is applied."""
     model.eval()
+    cfg.device = normalize_device(cfg.device)
     tok, st, _ = _to_t(data, cfg.device)
     partner = None
     if cfg.arm == "A4":
@@ -133,6 +165,7 @@ def eval_loss(model, data, cfg: TrainConfig) -> float:
 def train(core: PlannerCore, train_data: Dict[str, np.ndarray], val_data: Dict[str, np.ndarray], cfg: TrainConfig,
           adapter_params: Optional[int] = None) -> Dict:
     """Train one arm/seed. Returns dict with model, history, trainable parameter count and best-epoch state."""
+    cfg.device = normalize_device(cfg.device)
     model, params = build_model(core, cfg, adapter_params)
     # Adapter, LoRA, gate and any new buffers must follow the planner after wrapping.
     # The optimiser is created only after this move so its state lives on the same device.
@@ -141,7 +174,7 @@ def train(core: PlannerCore, train_data: Dict[str, np.ndarray], val_data: Dict[s
     hist: List[Dict] = []
     if not params:  # A0: nothing to train
         hist.append({"epoch": 0, "val_l1": eval_loss(model, val_data, cfg)})
-        return {"model": model, "history": hist, "n_trainable": 0, "cfg": asdict(cfg)}
+        return {"model": model, "history": hist, "n_trainable": 0, "cfg": train_config_dict(cfg)}
     gate = [p for n_, p in model.named_parameters() if n_.endswith("adapter.gate")]
     gate_ids = {id(p) for p in gate}
     rest = [p for p in params if id(p) not in gate_ids]
@@ -166,7 +199,8 @@ def train(core: PlannerCore, train_data: Dict[str, np.ndarray], val_data: Dict[s
             t = tok[idx].to(cfg.device).float()
             if partner is not None:
                 t = t.clone(); t[:, 1:] = tok[partner[idx]][:, 1:].to(cfg.device).float()
-            with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=cfg.amp_bf16 and cfg.device.startswith("cuda")):
+            with torch.autocast(device_type=cfg.device.type, dtype=torch.bfloat16,
+                                enabled=cfg.amp_bf16 and is_cuda_device(cfg.device)):
                 pred = model(t, st[idx].to(cfg.device))
             loss = l1_length_normalized_loss(pred.float(), gt[idx].to(cfg.device))
             opt.zero_grad(set_to_none=True)
@@ -181,7 +215,7 @@ def train(core: PlannerCore, train_data: Dict[str, np.ndarray], val_data: Dict[s
         model.load_state_dict(best[1])  # best validation epoch (L1 only); tensors were stored on CPU
         model.to(cfg.device)
         assert_on_device(model, cfg.device)
-    return {"model": model, "history": hist, "n_trainable": count(params), "best_epoch": best[2], "cfg": asdict(cfg)}
+    return {"model": model, "history": hist, "n_trainable": count(params), "best_epoch": best[2], "cfg": train_config_dict(cfg)}
 
 
 # Frozen PREREG.md §2: g_lr ∈ {1, 10} is a multiplier on the base LR, applied to the gate of A2, A3, A4 only.
@@ -204,6 +238,7 @@ def select_lr(core, train_data, val_data, base_cfg: TrainConfig, lrs=(3e-4, 1e-3
     """
     if gate_lr_mults is None:
         gate_lr_mults = gate_lr_mults_for(base_cfg.arm)
+    base_cfg.device = normalize_device(base_cfg.device)
     by_hparams = []
     res = {}
     best = None

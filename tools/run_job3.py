@@ -30,7 +30,7 @@ from ic041.subsets import label_scenes
 from ic041.data import SHARD_KEYS, load_shards
 from ic041.netstream import CurlError, StreamLimitExceeded, download_verified
 from ic041.planner import D_MODEL, N_TOK, PlannerCore, load_released_state_dict
-from ic041.train import TrainConfig, build_model, predict, select_lr, train
+from ic041.train import TrainConfig, build_model, is_cuda_device, normalize_device, predict, select_lr, train
 from ic041.validity import (
     V2_N_SCENES, V2_PUBLISHED_PDMS, V2_TOLERANCE,
     run_v0, run_v2, v2_report,
@@ -503,6 +503,7 @@ def run_training_smoke(core: PlannerCore, *, device: str, work: Path,
     small = work / "small"
     small.mkdir(parents=True, exist_ok=True)
     scorer = scorer or default_smoke_scorer
+    device = normalize_device(device)
     d_model = int(core._query_embedding.weight.shape[1])
     n_tok = int(getattr(core, "num_keyval", N_TOK + 1) - 1)
     train_data = synthetic_job3_shards(n_train, 1, "tr", n_tok=n_tok, d_model=d_model)
@@ -766,8 +767,8 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         else:
             log("checkpoint hash check skipped (injected core in tests)")
 
-        device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
-        if device == "cpu" and not args.allow_cpu:
+        device = normalize_device(args.device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        if device.type == "cpu" and not args.allow_cpu:
             return stop("stopped:no_gpu", "no GPU visible and --allow-cpu was not set", 1)
         log(f"device={device} session_seconds={args.session_seconds}")
 
@@ -1008,7 +1009,7 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
                 return stop("stopped:session",
                             f"session budget exhausted before training {arm}; stop and report, do not silently restart", 1)
             base = TrainConfig(arm=arm, seed=0, epochs=args.epochs, batch_size=args.batch_size,
-                               device=device, amp_bf16=device.startswith("cuda"))
+                               device=device, amp_bf16=is_cuda_device(device))
             lr_rep = select_lr(core, train_data, val_data, base, lrs=LRS, adapter_params=adapter_params)
             best_lr = lr_rep["best_lr"]
             best_g = float(lr_rep.get("best_gate_lr_mult", 1.0))
@@ -1027,7 +1028,7 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
                                 f"session budget exhausted during {arm} seed {seed}; stop and report, do not silently restart", 1)
                 cfg = TrainConfig(arm=arm, seed=seed, lr=best_lr, gate_lr_mult=best_g,
                                   epochs=args.epochs, batch_size=args.batch_size, device=device,
-                                  amp_bf16=device.startswith("cuda"))
+                                  amp_bf16=is_cuda_device(device))
                 result = train(core, train_data, val_data, cfg, adapter_params=adapter_params)
                 histories[arm][seed] = result["history"]
                 models[arm][seed] = result["model"]

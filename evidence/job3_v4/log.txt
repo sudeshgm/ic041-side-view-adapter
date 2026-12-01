@@ -1,0 +1,24 @@
+ic041 HEAD=d2325e7060cd5aa55b361073adb012d37ee8879a asserted=d2325e7060cd5aa55b361073adb012d37ee8879a stream_cap=6410358417
+inputs navtest_kernel_slug=hiddenslave/ic041-job2-extract-v5 train_kernel_slug=hiddenslave/ic041-job1-extract
+navtest feature dir=/kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5/job2/private
+train feature dir=/kaggle/input/notebooks/hiddenslave/ic041-job1-extract/job1/private
+navtest shard manifest checked 13 shards from /kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5/job2/small/SHA256SUMS.txt
+train shard manifest checked 19 shards from /kaggle/input/notebooks/hiddenslave/ic041-job1-extract/job1/small/SHA256SUMS.txt
+checkpoint hash matches CHECKSUMS.md (attached, not streamed)
+device=cuda session_seconds=32400
+env gate passed
+Traceback (most recent call last):
+  File "/kaggle/working/code/ic041/tools/run_job3.py", line 813, in run
+    smoke_rep = run_training_smoke(core, device=device, work=work / "smoke")
+  File "/kaggle/working/code/ic041/tools/run_job3.py", line 522, in run_training_smoke
+    lr_rep = select_lr(core, train_data, val_data, base, lrs=lrs, adapter_params=adapter_params)
+  File "/kaggle/working/code/ic041/ic041/train.py", line 216, in select_lr
+    r = train(core, train_data, val_data, c, adapter_params)
+  File "/kaggle/working/code/ic041/ic041/train.py", line 140, in train
+    assert_on_device(model, cfg.device)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/kaggle/working/code/ic041/ic041/train.py", line 96, in assert_on_device
+    raise RuntimeError(f"parameter {name} is on {p.device}, expected {want}")
+RuntimeError: parameter core._status_encoding.weight is on cuda:0, expected cuda
+
+training smoke failed before any stream: parameter core._status_encoding.weight is on cuda:0, expected cuda
