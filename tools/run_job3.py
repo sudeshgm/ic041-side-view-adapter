@@ -127,13 +127,24 @@ def _call_stream_hook(hook, url, dest, size, sha, already_streamed, reserved_aft
 
 
 def feature_dir_candidates(user_path=None, slug=None, input_prefixes=None):
-    """Mount roots to search: the given path, ``private/`` under it, and both Kaggle input forms of ``slug``."""
+    """Mount roots to search under both Kaggle input forms of ``slug`` and the given path.
+
+    Jobs 1 and 2 used ``--work /kaggle/working/job1`` and ``--work /kaggle/working/job2``
+    (``private_dir`` unset, so shards are at ``work/private``). The notebook output therefore
+    remounts as ``<mount>/job1/private`` and ``<mount>/job2/private``. Also try the mount
+    root, ``root/private``, and the generic ``root/*/private``.
+    """
     prefixes = tuple(input_prefixes) if input_prefixes is not None else KAGGLE_INPUT_PREFIXES
     out = []
 
     def add(p):
         p = Path(p)
-        for c in (p, p / "private"):
+        extras = [p, p / "private", p / "job1" / "private", p / "job2" / "private"]
+        if p.is_dir():
+            for child in sorted(p.iterdir()):
+                if child.is_dir():
+                    extras.append(child / "private")
+        for c in extras:
             if c not in out:
                 out.append(c)
 
@@ -150,11 +161,13 @@ def feature_dir_candidates(user_path=None, slug=None, input_prefixes=None):
 
 
 def resolve_feature_dir(user_path, slug, kind: str, input_prefixes=None) -> Path:
-    """Return the directory that holds the expected shards, or raise FileNotFoundError with the paths tried.
+    """Return the unique directory that holds the expected shards.
 
-    Navtest shards are Job 2 ``private/pass01_*.npz``. Train/val shards are Job 1
-    ``private/train_*.npz`` and ``private/val_*.npz`` (written under /kaggle/working/private
-    and remounted under /kaggle/input/...).
+    Navtest shards are Job 2 ``job2/private/pass01_*.npz``. Train/val shards are Job 1
+    ``job1/private/train_*.npz`` and ``job1/private/val_*.npz``. SHA256SUMS.txt is written
+    by both jobs to the sibling ``small/`` directory (``work/small/SHA256SUMS.txt``).
+    Raises FileNotFoundError if none match, ValueError if more than one distinct directory
+    matches (ambiguous).
     """
     if kind == "navtest":
         patterns = NAVTEST_FEATURE_GLOBS
@@ -163,16 +176,32 @@ def resolve_feature_dir(user_path, slug, kind: str, input_prefixes=None) -> Path
     else:
         raise ValueError(kind)
     tried = feature_dir_candidates(user_path, slug, input_prefixes=input_prefixes)
+    matches = []
+    seen = set()
     for c in tried:
         if c.is_dir() and all(sorted(c.glob(pat)) for pat in patterns):
-            return c
-    kind_hint = ("pass01_*.npz (navtest, Job 2 private/)" if kind == "navtest"
-                 else "train_*.npz and val_*.npz (job 1 private/)")
+            try:
+                key = c.resolve()
+            except OSError:
+                key = c
+            if key not in seen:
+                seen.add(key)
+                matches.append(c)
+    kind_hint = ("pass01_*.npz (navtest, Job 2 job2/private/)" if kind == "navtest"
+                 else "train_*.npz and val_*.npz (job 1 job1/private/)")
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        listed = ", ".join(str(p) for p in matches)
+        raise ValueError(
+            f"{kind} feature shards are ambiguous: more than one matching directory ({kind_hint}): {listed}"
+        )
     listed = ", ".join(str(p) for p in tried) or "(no candidates)"
     raise FileNotFoundError(
         f"{kind} feature shards ({kind_hint}) were not found. Tried: {listed}. "
         "Attach the extraction kernel output; Kaggle may mount it as "
-        "/kaggle/input/notebooks/<owner>/<slug>/ or /kaggle/input/<slug>/, with shards under private/."
+        "/kaggle/input/notebooks/<owner>/<slug>/ or /kaggle/input/<slug>/, "
+        "with shards under job1/private or job2/private (or private/)."
     )
 
 
@@ -520,6 +549,26 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         "stream_limit_bytes": cap,
     })
 
+    # Resolve and verify both feature dirs and SHA256SUMS before any scoring-asset stream,
+    # so a missing or ambiguous mount bills 0 bytes.
+    try:
+        nav_dir = resolve_feature_dir(args.navtest_features, navtest_slug, "navtest")
+        train_dir = resolve_feature_dir(args.train_features, train_slug, "train")
+        nav_man = verify_shard_manifest(nav_dir, NAVTEST_FEATURE_GLOBS)
+        train_man = verify_shard_manifest(train_dir, TRAIN_FEATURE_GLOBS)
+    except ValueError as e:
+        if "ambiguous" in str(e).lower():
+            return stop("stopped:features_ambiguous", str(e), 1)
+        return stop("stopped:features_missing", str(e), 1)
+    except FileNotFoundError as e:
+        return stop("stopped:features_missing", str(e), 1)
+    log(f"navtest feature dir={nav_dir}")
+    log(f"train feature dir={train_dir}")
+    if nav_man:
+        log(f"navtest shard manifest checked {nav_man['n_shards']} shards from {nav_man['manifest']}")
+    if train_man:
+        log(f"train shard manifest checked {train_man['n_shards']} shards from {train_man['manifest']}")
+
     ckpt = Path(args.checkpoint_path)
     ckpt_hash = None
     if check_ckpt:
@@ -606,17 +655,8 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         return stop("stopped:session",
                     "session budget exhausted before V0; do not restart in a new session that re-streams billed assets", 1)
 
-    # Load attached features (never copied off the host; never committed).
-    # Accept either Kaggle mount form and the private/ subdirectory used by Jobs 1 and 2.
-    try:
-        nav_dir = resolve_feature_dir(args.navtest_features, navtest_slug, "navtest")
-        log(f"navtest feature dir={nav_dir}")
-        man = verify_shard_manifest(nav_dir, NAVTEST_FEATURE_GLOBS)
-        if man:
-            log(f"navtest shard manifest checked {man['n_shards']} shards from {man['manifest']}")
-        navtest = load_shards(str(nav_dir / NAVTEST_FEATURE_GLOBS[0]))
-    except (FileNotFoundError, ValueError) as e:
-        return stop("stopped:features_missing", f"navtest features: {e}", 1)
+    # Load attached features already resolved and verified (never copied off the host; never committed).
+    navtest = load_shards(str(nav_dir / NAVTEST_FEATURE_GLOBS[0]))
     n_nav = len(navtest["status"])
     log(f"navtest scenes loaded: {n_nav}")
 
@@ -712,16 +752,8 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         return 0
 
     # ----- Train A1–A5 (not A6, not A0) -----
-    try:
-        train_dir = resolve_feature_dir(args.train_features, train_slug, "train")
-        log(f"train feature dir={train_dir}")
-        man = verify_shard_manifest(train_dir, TRAIN_FEATURE_GLOBS)
-        if man:
-            log(f"train shard manifest checked {man['n_shards']} shards from {man['manifest']}")
-        train_data = load_shards(str(train_dir / "train_*.npz"))
-        val_data = load_shards(str(train_dir / "val_*.npz"))
-    except (FileNotFoundError, ValueError) as e:
-        return stop("stopped:features_missing", f"train features: {e}", 1)
+    train_data = load_shards(str(train_dir / "train_*.npz"))
+    val_data = load_shards(str(train_dir / "val_*.npz"))
     log(f"train scenes={len(train_data['status'])} val scenes={len(val_data['status'])}")
 
     # Adapter parameter count from an untrained A2, used to pick A1 LoRA rank.

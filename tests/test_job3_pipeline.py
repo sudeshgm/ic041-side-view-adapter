@@ -323,30 +323,106 @@ def test_v0_runs_before_navtest_scene_count_stop(tmp_path):
 
 
 def test_resolve_feature_dir_accepts_both_kaggle_mount_forms(tmp_path):
+    # Flat private/ (still accepted) under one mount form at a time, so the match is unique.
     notebooks = tmp_path / "notebooks" / "hiddenslave" / "ic041-job2-extract-v5" / "private"
-    short = tmp_path / "ic041-job2-extract-v5" / "private"
+    short = tmp_path / "short" / "ic041-job2-extract-v5" / "private"
     _write_shards(notebooks, 4, "pass01_")
     _write_shards(short, 4, "pass01_")
-    prefixes = (str(tmp_path / "notebooks"), str(tmp_path))
-    d1 = resolve_feature_dir(None, "hiddenslave/ic041-job2-extract-v5", "navtest", input_prefixes=prefixes)
+    d1 = resolve_feature_dir(None, "hiddenslave/ic041-job2-extract-v5", "navtest",
+                             input_prefixes=(str(tmp_path / "notebooks"),))
     assert d1 == notebooks
-    # name-only mount /kaggle/input/<slug>
     d2 = resolve_feature_dir(None, "hiddenslave/ic041-job2-extract-v5", "navtest",
-                             input_prefixes=(str(tmp_path),))
-    # first candidate under this prefix with the full slug is tmp/hiddenslave/ic041-job2-extract-v5
-    # which does not exist; name-only tmp/ic041-job2-extract-v5/private does.
+                             input_prefixes=(str(tmp_path / "short"),))
     assert d2 == short
     train_root = tmp_path / "notebooks" / "hiddenslave" / "ic041-job1-extract" / "private"
     _write_shards(train_root, 4, "train_", seed=1)
     _write_shards(train_root, 2, "val_", seed=2)
     d3 = resolve_feature_dir(str(tmp_path / "notebooks" / "hiddenslave" / "ic041-job1-extract"),
-                             "hiddenslave/ic041-job1-extract", "train", input_prefixes=prefixes)
+                             "hiddenslave/ic041-job1-extract", "train",
+                             input_prefixes=(str(tmp_path / "notebooks"),))
     assert d3 == train_root
     try:
-        resolve_feature_dir(None, "no-such/kernel", "navtest", input_prefixes=prefixes)
+        resolve_feature_dir(None, "no-such/kernel", "navtest",
+                            input_prefixes=(str(tmp_path / "notebooks"),))
         raise AssertionError("expected FileNotFoundError")
     except FileNotFoundError as e:
         assert "not found" in str(e).lower() or "Tried:" in str(e)
+
+
+def test_resolve_feature_dir_nested_job1_job2_private_on_both_mount_forms(tmp_path):
+    """Jobs 1/2 wrote work/job1/private and work/job2/private; both Kaggle mount forms must find them."""
+    nb2 = (tmp_path / "notebooks" / "hiddenslave" / "ic041-job2-extract-v5" / "job2" / "private")
+    short2 = tmp_path / "short" / "ic041-job2-extract-v5" / "job2" / "private"
+    _write_shards(nb2, 4, "pass01_")
+    _write_shards(short2, 4, "pass01_")
+    # SHA256SUMS sits in the sibling small/ directory, as write_sums(small, private) does.
+    import hashlib
+    shard = next(nb2.glob("pass01_*.npz"))
+    digest = hashlib.sha256(shard.read_bytes()).hexdigest()
+    (nb2.parent / "small").mkdir(parents=True, exist_ok=True)
+    (nb2.parent / "small" / "SHA256SUMS.txt").write_text(f"{digest}  {shard.name}\n")
+
+    d1 = resolve_feature_dir(None, "hiddenslave/ic041-job2-extract-v5", "navtest",
+                             input_prefixes=(str(tmp_path / "notebooks"),))
+    assert d1 == nb2
+    d2 = resolve_feature_dir(None, "hiddenslave/ic041-job2-extract-v5", "navtest",
+                             input_prefixes=(str(tmp_path / "short"),))
+    assert d2 == short2
+    # Mount root passed as --navtest-features also finds job2/private.
+    d1b = resolve_feature_dir(str(tmp_path / "notebooks" / "hiddenslave" / "ic041-job2-extract-v5"),
+                              None, "navtest")
+    assert d1b == nb2
+
+    from tools.run_job3 import verify_shard_manifest, NAVTEST_FEATURE_GLOBS
+    man = verify_shard_manifest(nb2, NAVTEST_FEATURE_GLOBS)
+    assert man is not None and shard.name in man["checked"]
+
+    nb1 = (tmp_path / "notebooks" / "hiddenslave" / "ic041-job1-extract" / "job1" / "private")
+    short1 = tmp_path / "short" / "ic041-job1-extract" / "job1" / "private"
+    _write_shards(nb1, 4, "train_", seed=1)
+    _write_shards(nb1, 2, "val_", seed=2)
+    _write_shards(short1, 4, "train_", seed=1)
+    _write_shards(short1, 2, "val_", seed=2)
+    d3 = resolve_feature_dir(None, "hiddenslave/ic041-job1-extract", "train",
+                             input_prefixes=(str(tmp_path / "notebooks"),))
+    assert d3 == nb1
+    d4 = resolve_feature_dir(None, "hiddenslave/ic041-job1-extract", "train",
+                             input_prefixes=(str(tmp_path / "short"),))
+    assert d4 == short1
+
+
+def test_resolve_feature_dir_fails_when_two_private_dirs_match(tmp_path):
+    root = tmp_path / "mount" / "ic041-job2-extract-v5"
+    _write_shards(root / "private", 4, "pass01_")
+    _write_shards(root / "job2" / "private", 4, "pass01_")
+    try:
+        resolve_feature_dir(str(root), None, "navtest")
+        raise AssertionError("expected ValueError for an ambiguous match")
+    except ValueError as e:
+        assert "ambiguous" in str(e).lower()
+
+
+def test_missing_features_stop_before_any_stream_bytes(tmp_path):
+    """A missing mount must stop with stopped:features_missing and 0 bytes billed."""
+    args = _args(tmp_path, n=32, skip_stream=False)
+    # Point at an empty mount so resolution fails, while a hook would bill if called.
+    empty = tmp_path / "empty_mount"
+    empty.mkdir()
+    args.navtest_features = str(empty)
+    args.train_features = str(empty)
+    billed = []
+
+    def hook(url, dest, size, sha):
+        billed.append(size)
+        dest.write_bytes(b"partial")
+        return size
+
+    rc = run(args, core=_core(), check_ckpt=False, expected_scenes=32, n_v0=8, stream_hook=hook)
+    assert rc == 1
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:features_missing"
+    assert status["streamed_bytes"] == 0
+    assert billed == []
 
 
 def test_attach_analysis_writes_bootstrap_strata_effects_and_reading_rule():
