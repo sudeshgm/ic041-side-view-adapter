@@ -413,6 +413,60 @@ def aggregate_pdm_rows(rows: Sequence[Mapping], tokens: Sequence[str], *,
     }
 
 
+def _pdm_row_from_result(token: str, result) -> Dict:
+    row = {"token": token, "valid": True}
+    for short, field in COMPONENT_FIELDS.items():
+        row[field] = float(getattr(result, field))
+    row["score"] = float(result.score)
+    row["driving_direction_compliance"] = float(getattr(result, "driving_direction_compliance", 0.0))
+    return row
+
+
+def open_official_scorer_session(
+    *,
+    cache_root: Path,
+    maps_root: Path,
+    drivejepa_dir: Path,
+) -> Dict[str, Any]:
+    """Import official PDM once, rewrite metadata, and load the metric cache.
+
+    The returned session is reused for every arm × seed in a scoring session so the
+    cache is not re-indexed per run. This does not change the PDMS of any scene.
+    """
+    mods = import_official_pdm(drivejepa_dir, maps_root=maps_root)
+    rewrite_metric_cache_metadata(Path(cache_root))
+    loader = mods["MetricCacheLoader"](Path(cache_root))
+    simulator, scorer = build_simulator_and_scorer(mods)
+    return {
+        "mods": mods,
+        "loader": loader,
+        "simulator": simulator,
+        "scorer": scorer,
+        "cache_root": Path(cache_root),
+        "maps_root": Path(maps_root),
+        "drivejepa_dir": Path(drivejepa_dir),
+    }
+
+
+def _score_token_with_session(session: Mapping[str, Any], token: str, poses_row: np.ndarray) -> Dict:
+    mods = session["mods"]
+    loader = session["loader"]
+    simulator = session["simulator"]
+    scorer = session["scorer"]
+    metric_cache = loader.get_from_token(token)
+    traj = poses_to_navsim_trajectory(
+        poses_row, trajectory_cls=mods["Trajectory"], sampling_cls=mods["TrajectorySampling"]
+    )
+    result = mods["pdm_score"](
+        metric_cache=metric_cache,
+        model_trajectory=traj,
+        future_sampling=simulator.proposal_sampling,
+        simulator=simulator,
+        scorer=scorer,
+    )
+    return _pdm_row_from_result(token, result)
+
+
 def score_trajectories_official(
     poses: np.ndarray,
     tokens: Sequence[str],
@@ -422,12 +476,18 @@ def score_trajectories_official(
     drivejepa_dir: Path,
     expected_scenes: Optional[int] = None,
     token_subset: Optional[Sequence[str]] = None,
+    session: Optional[Mapping[str, Any]] = None,
+    n_workers: int = 0,
 ) -> Dict:
     """Score ego-frame pose arrays with the official pdm_score + metric cache.
 
     ``poses`` is (N, 8, 3), rows aligned with ``tokens``. ``token_subset`` scores
     only those tokens (preflight); the result still refuses missing/invalid rows
     inside the subset. Full V2 must pass ``expected_scenes`` equal to all of navtest.
+    ``session`` reuses a cache/simulator opened by :func:`open_official_scorer_session`.
+    ``n_workers`` > 1 maps tokens with a thread pool; rows are gathered in token
+    order so the aggregate PDMS is unchanged. Each worker thread gets its own
+    simulator and scorer; the metric-cache loader is shared.
     """
     tokens = [str(t) for t in tokens]
     poses = np.asarray(poses, dtype=np.float32)
@@ -441,9 +501,12 @@ def score_trajectories_official(
     missing = [t for t in want if t not in index]
     if missing:
         raise PDMScoreError(f"requested tokens are not in the trajectory table: {missing[:5]}")
-    mods = import_official_pdm(drivejepa_dir, maps_root=maps_root)
-    rewrite_metric_cache_metadata(Path(cache_root))
-    loader = mods["MetricCacheLoader"](Path(cache_root))
+    if session is None:
+        session = open_official_scorer_session(
+            cache_root=cache_root, maps_root=maps_root, drivejepa_dir=drivejepa_dir,
+        )
+    loader = session["loader"]
+    mods = session["mods"]
     cache_tokens = set(loader.tokens)
     not_in_cache = [t for t in want if t not in cache_tokens]
     if not_in_cache:
@@ -451,27 +514,24 @@ def score_trajectories_official(
             f"{len(not_in_cache)} tokens are missing from the metric cache "
             f"(first: {not_in_cache[:5]}); V2 cannot skip them"
         )
-    simulator, scorer = build_simulator_and_scorer(mods)
-    rows = []
-    for t in want:
-        metric_cache = loader.get_from_token(t)
-        traj = poses_to_navsim_trajectory(
-            poses[index[t]], trajectory_cls=mods["Trajectory"], sampling_cls=mods["TrajectorySampling"]
-        )
-        result = mods["pdm_score"](
-            metric_cache=metric_cache,
-            model_trajectory=traj,
-            future_sampling=simulator.proposal_sampling,
-            simulator=simulator,
-            scorer=scorer,
-        )
-        row = {"token": t, "valid": True}
-        # PDMResults is a dataclass; asdict-like via iter or __dict__ / attributes.
-        for short, field in COMPONENT_FIELDS.items():
-            row[field] = float(getattr(result, field))
-        row["score"] = float(result.score)
-        row["driving_direction_compliance"] = float(getattr(result, "driving_direction_compliance", 0.0))
-        rows.append(row)
+
+    # Thread-local simulator/scorer so parallel workers do not share mutable PDM state.
+    import threading
+    tls = threading.local()
+
+    def _one(token: str) -> Dict:
+        if int(n_workers or 0) > 1:
+            loc = getattr(tls, "pair", None)
+            if loc is None:
+                loc = build_simulator_and_scorer(mods)
+                tls.pair = loc
+            sim, scr = loc
+            local = {**dict(session), "simulator": sim, "scorer": scr}
+            return _score_token_with_session(local, token, poses[index[token]])
+        return _score_token_with_session(session, token, poses[index[token]])
+
+    from .job3_sessions import map_ordered
+    rows = map_ordered(_one, want, n_workers=int(n_workers or 0))
     exp = expected_scenes if token_subset is None else len(want)
     return aggregate_pdm_rows(rows, want, expected_scenes=exp)
 
@@ -483,15 +543,33 @@ def make_official_scorer(
     maps_root: Path,
     drivejepa_dir: Path,
     expected_scenes: int,
+    n_workers: int = 0,
+    session: Optional[Mapping[str, Any]] = None,
 ) -> Callable[[np.ndarray], Dict]:
-    """Return ``scorer(traj) -> dict`` for ``run_v2`` / Job 3, bound to these tokens and paths."""
+    """Return ``scorer(traj) -> dict`` for ``run_v2`` / Job 3, bound to these tokens and paths.
+
+    The official metric cache, simulator and scorer are opened once and reused
+    for every subsequent call (every arm × seed in the session).
+    """
     tokens = [str(t) for t in tokens]
+    state = {"session": session}
 
     def scorer(traj: np.ndarray) -> Dict:
+        if state["session"] is None:
+            # Open once, on the first call, so tests can monkeypatch
+            # score_trajectories_official without importing the official stack.
+            try:
+                state["session"] = open_official_scorer_session(
+                    cache_root=cache_root, maps_root=maps_root, drivejepa_dir=drivejepa_dir,
+                )
+            except PDMScoreError:
+                # Leave session None; score_trajectories_official may itself be
+                # a test stand-in that does not need the official imports.
+                state["session"] = None
         return score_trajectories_official(
             traj, tokens,
             cache_root=cache_root, maps_root=maps_root, drivejepa_dir=drivejepa_dir,
-            expected_scenes=expected_scenes,
+            expected_scenes=expected_scenes, session=state["session"], n_workers=n_workers,
         )
 
     return scorer

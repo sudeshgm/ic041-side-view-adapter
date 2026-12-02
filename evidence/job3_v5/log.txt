@@ -1,0 +1,44 @@
+ic041 HEAD=ec42ed687f2d56cba66fd88d9ff5af81c925080b asserted=ec42ed687f2d56cba66fd88d9ff5af81c925080b stream_cap=6410358417
+inputs navtest_kernel_slug=hiddenslave/ic041-job2-extract-v5 train_kernel_slug=hiddenslave/ic041-job1-extract
+navtest feature dir=/kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5/job2/private
+train feature dir=/kaggle/input/notebooks/hiddenslave/ic041-job1-extract/job1/private
+navtest shard manifest checked 13 shards from /kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5/job2/small/SHA256SUMS.txt
+train shard manifest checked 19 shards from /kaggle/input/notebooks/hiddenslave/ic041-job1-extract/job1/small/SHA256SUMS.txt
+checkpoint hash matches CHECKSUMS.md (attached, not streamed)
+device=cuda:0 session_seconds=32400
+env gate passed
+training smoke passed
+navtest scenes loaded: 12146
+V0 pass=True max_abs_A2=0.0 max_abs_A3=0.0
+streamed metric_cache.tar billed_total=3182510080
+maps sha256=444860429f9a3bcf89a6459d683fa82eb9219aa259d8d9b8cdefdb37f0b56b05 pin=444860429f9a3bcf89a6459d683fa82eb9219aa259d8d9b8cdefdb37f0b56b05
+streamed nuplan-maps-v1.1.zip billed_total=4153507771
+extracted metric_cache=/tmp/ic041_scratch/metric_cache_extract/metric_cache maps_root=/tmp/ic041_scratch/maps_extract/maps
+scorer preflight pass n=8 pdms=95.85171979522678
+V2 pass=True pdms=89.21657996148328 abs_diff=0.2165799614832764
+train scenes=16293 val scenes=2000
+trained A1 seed=0 best_epoch=12 n_trainable=661311
+trained A1 seed=1 best_epoch=12 n_trainable=661311
+trained A1 seed=2 best_epoch=13 n_trainable=661311
+trained A1 seed=3 best_epoch=8 n_trainable=661311
+trained A1 seed=4 best_epoch=20 n_trainable=661311
+trained A1b seed=0 best_epoch=5 n_trainable=2645244
+trained A1b seed=1 best_epoch=8 n_trainable=2645244
+trained A1b seed=2 best_epoch=8 n_trainable=2645244
+trained A2 seed=0 best_epoch=10 n_trainable=664064
+trained A2 seed=1 best_epoch=10 n_trainable=664064
+trained A2 seed=2 best_epoch=6 n_trainable=664064
+trained A2 seed=3 best_epoch=14 n_trainable=664064
+trained A2 seed=4 best_epoch=14 n_trainable=664064
+trained A3 seed=0 best_epoch=10 n_trainable=529920
+trained A3 seed=1 best_epoch=9 n_trainable=529920
+trained A3 seed=2 best_epoch=6 n_trainable=529920
+trained A4 seed=0 best_epoch=10 n_trainable=664064
+trained A4 seed=1 best_epoch=11 n_trainable=664064
+trained A4 seed=2 best_epoch=6 n_trainable=664064
+trained A4 seed=3 best_epoch=6 n_trainable=664064
+trained A4 seed=4 best_epoch=4 n_trainable=664064
+trained A5 seed=0 best_epoch=18 n_trainable=5895427
+trained A5 seed=1 best_epoch=19 n_trainable=5895427
+trained A5 seed=2 best_epoch=17 n_trainable=5895427
+session budget exhausted while scoring A1; stop and report

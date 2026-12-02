@@ -1,0 +1,21 @@
+{
+ "final": "stopped:session",
+ "phases_done": [
+  "env",
+  "smoke",
+  "V0",
+  "scoring_assets",
+  "scorer_preflight",
+  "V2",
+  "train_A1",
+  "train_A1b",
+  "train_A2",
+  "train_A3",
+  "train_A4",
+  "train_A5"
+ ],
+ "streamed_bytes": 4153507771,
+ "extraction_stop": "stopped:session",
+ "elapsed_sec": 31776.179411649704,
+ "message": "session budget exhausted while scoring A1; stop and report"
+}

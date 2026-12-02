@@ -15,7 +15,7 @@ from tools.plan_navtest import (
 from tools.run_job3 import (
     JOB3_STREAM_LIMIT_BYTES as RUN_CAP, TRAIN_ARMS, SEEDS, METRIC_CACHE_SHA256,
     METRIC_CACHE_BYTES as RUN_CACHE_BYTES, MAPS_BYTES as RUN_MAPS_BYTES,
-    JOB3_V1_STREAM_BYTES, JOB3_V2_STREAM_BYTES, JOB3_V3_STREAM_BYTES, STUDY_CAP_BYTES, STUDY_CAP_BYTES_AFTER_V5,
+    JOB3_V1_STREAM_BYTES, JOB3_V2_STREAM_BYTES, JOB3_V3_STREAM_BYTES, JOB3_V5_STREAM_BYTES, STUDY_CAP_BYTES, STUDY_CAP_BYTES_AFTER_V5,
     pack_small, sha256_file, run_training_smoke,
     PREREG_S7_READING_RULE, PREREG_S7_VERDICT_CLAUSE,
     attach_analysis, gate_before_training, main,
@@ -49,10 +49,13 @@ def test_job3_byte_constants_keep_the_study_at_304_gb():
     assert JOB3_V1_STREAM_BYTES == 4_153_507_771 == SCORING_ASSETS_BYTES
     assert JOB3_V2_STREAM_BYTES == 4_153_507_771 == SCORING_ASSETS_BYTES
     assert JOB3_V3_STREAM_BYTES == 4_153_507_771 == SCORING_ASSETS_BYTES
+    assert JOB3_V5_STREAM_BYTES == 4_153_507_771 == SCORING_ASSETS_BYTES
     assert STUDY_CAP_BYTES_AFTER_V5 == 304_000_000_000
+    # v4 billed 0 B. v5 billed the scoring assets once more; the per-run cap is unchanged.
     assert STUDY_CAP_BYTES == (
-        304_000_000_000 + JOB3_V1_STREAM_BYTES + JOB3_V2_STREAM_BYTES + JOB3_V3_STREAM_BYTES
-    ) == 316_460_523_313
+        304_000_000_000 + JOB3_V1_STREAM_BYTES + JOB3_V2_STREAM_BYTES
+        + JOB3_V3_STREAM_BYTES + JOB3_V5_STREAM_BYTES
+    ) == 320_614_031_084
     assert RUN_CAP == JOB3_STREAM_LIMIT_BYTES == 6_410_358_417
     # A full extra metric_cache after a fully billed failed attempt does not also leave room for the maps.
     assert METRIC_CACHE_BYTES + MAPS_BYTES + METRIC_CACHE_BYTES > JOB3_STREAM_LIMIT_BYTES

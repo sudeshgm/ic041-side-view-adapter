@@ -1,0 +1,66 @@
+{
+ "pass": true,
+ "device": "cuda:0",
+ "arms": [
+  "A1",
+  "A1b",
+  "A2",
+  "A3",
+  "A4",
+  "A5"
+ ],
+ "lrs_tried": [
+  0.001
+ ],
+ "g_lr_grid_arms": [
+  "A2",
+  "A3",
+  "A4"
+ ],
+ "lr_reports": [
+  {
+   "arm": "A1",
+   "best_lr": 0.001,
+   "best_gate_lr_mult": 1.0,
+   "n_hparams": 1
+  },
+  {
+   "arm": "A1b",
+   "best_lr": 0.001,
+   "best_gate_lr_mult": 1.0,
+   "n_hparams": 1
+  },
+  {
+   "arm": "A2",
+   "best_lr": 0.001,
+   "best_gate_lr_mult": 10.0,
+   "n_hparams": 2
+  },
+  {
+   "arm": "A3",
+   "best_lr": 0.001,
+   "best_gate_lr_mult": 10.0,
+   "n_hparams": 2
+  },
+  {
+   "arm": "A4",
+   "best_lr": 0.001,
+   "best_gate_lr_mult": 10.0,
+   "n_hparams": 2
+  },
+  {
+   "arm": "A5",
+   "best_lr": 0.001,
+   "best_gate_lr_mult": 1.0,
+   "n_hparams": 1
+  }
+ ],
+ "seed_cap": 1,
+ "epochs": 1,
+ "n_train": 16,
+ "n_val": 8,
+ "n_nav": 16,
+ "verdict": "INCONCLUSIVE",
+ "tarball": "/kaggle/working/job3/smoke/small_outputs.tar.gz",
+ "tarball_exists": true
+}

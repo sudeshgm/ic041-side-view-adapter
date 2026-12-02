@@ -21,7 +21,7 @@
 Free Kaggle notebook only: one T4 GPU (16 GB), internet on, **$0**. No paid compute is used or required.
 
 ```
-Study cap (whole study):                         316.460523313 GB = 316,460,523,313 B
+Study cap (whole study, after Job 3 v5):         320.614031084 GB = 320,614,031,084 B
 Job 1, measured:                                 160.8 GB
 Checkpoint (attached; counted):                    3.72 GB          (3,720,000,000 B in the identity)
 Job 2 v1 (stopped at Step 0):                      1,076,034,809 B
@@ -44,18 +44,25 @@ Job 3 v3 (stopped:error after V2, during LoRA attach; measured, no retries):
   metric_cache.tar           3,182,510,080 B
   nuPlan maps                  970,997,691 B
   subtotal                   4,153,507,771 B
-Later scoring assets (still required for a later run):
+Job 3 v4 (stopped:smoke; measured):                      0 B
+Job 3 v5 (stopped:session after all training; measured, no retries):
+  metric_cache.tar           3,182,510,080 B
+  nuPlan maps                  970,997,691 B
+  subtotal                   4,153,507,771 B
+Next cache-prep stream (session C; later sessions attach this kernel output and bill 0 B):
   metric_cache.tar           3,182,510,080 B
   nuPlan maps                  970,997,691 B
   subtotal                   4,153,507,771 B
 Remaining unallocated:           2,256,850,646 B
 ------------------------------------------------
-Study identity:
+Study identity after v5:
   160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129
     + 0.792809209 + 129.081644427 + 4.153507771
-    + 4.153507771 + 4.153507771 + 4.153507771 + 2.256850646
-    = 316.460523313 GB
-  = 316,460,523,313 B
+    + 4.153507771 + 4.153507771 + 4.153507771 + 4.153507771 + 2.256850646
+    = 320.614031084 GB
+  = 320,614,031,084 B
+After session C bills the same 4,153,507,771 B once more (and packs it as kernel output):
+  320,614,031,084 + 4,153,507,771 = 324,767,538,855 B (324.767538855 GB).
 
 Job 3 planned stream:            4,153,507,771 B   (scoring assets only)
 Job 3 stream cap (per run):      6,410,358,417 B   (planned + remaining; unchanged)
@@ -67,20 +74,26 @@ Features and the checkpoint are attached and do not count against this job's str
 
 The same download checks as Jobs 1 and 2 apply: curl exit code 0, byte count equal to the published size, SHA-256 equal to the pinned value where one exists, archive not truncated; at most 3 attempts per asset, then stop and report. Retried bytes are billed.
 
-**Time.** Estimated wall time **about 3–6 T4-hours** on one T4. The frozen PREREG.md §2 grid adds a gate learning-rate multiplier g_lr ∈ {1, 10} on the gate of A2, A3 and A4 only, chosen on validation L1 like the other hyperparameters, so seed-0 selection is 27 runs (3 LRs for A1, A1b, A5; 3 LRs × 2 g_lr for A2, A3, A4) plus 24 seed trainings (seeds 0–4 for A1, A2, A4 and 0–2 for A1b, A3, A5). That is 51 training runs, up from 42. Per-phase estimate (T4-hours):
+**Time (measured on Job 3 v5, one T4).** Training plus V2 does not leave enough of a 9 h session to score every arm × seed. Measured walls:
 
-| Phase | Estimate |
-| Stream and unpack scoring assets (≈ 4.15 GB) | 0.05–0.15 |
-| V0 (256 scenes) | < 0.05 |
-| A0 infer, official-scorer preflight (8 scenes), V2 PDMS on 12,146 | 0.3–1.2 |
-| Hparam selection, 27 seed-0 runs (20 epochs, cached tokens) | 0.9–2.5 |
-| Seed training, 24 runs | 0.8–2.5 |
-| Score the 24 trained checkpoints | 0.5–1.5 |
-| Analysis (bootstrap, strata, predicted effects) | < 0.05 |
+- Stream + extract scoring assets: 1.9 min (0.03 T4-h).
+- V0: < 1 s. Training smoke: 11 s.
+- V2 (A0 official PDM on 12,146 scenes): **23 min 25 s (1,405 s, 0.390 T4-h)**.
+- All LR selection + all 24 seed trainings: **7 h 11 min (7.184 T4-h)**.
+- Serial official scoring of 25 tables (A0 + 24 trained) at that V2 rate: **9 h 45 min (9.757 T4-h)**, which does not fit with training in one 9 h session.
 
-The high end (**about 6 T4-hours**, and **up to ~8 T4-hours** if official PDM scoring of every trained checkpoint is slow) **exceeds about 5 T4-h**. It is still aimed at **one 9 h session** (`SESSION_SECONDS=32400` minus a 30 min reserve, 8.5 h usable) if a full-navtest PDM pass stays on the order of 15–20 minutes. If scoring all 25 tables (A0 + 24 trained) is slower than that, one 9 h session may not be enough; stop and report (same-session continuation of a later phase is allowed when scratch remains; a new session must not re-stream billed assets). Do not enable a paid accelerator.
+The job is therefore split into sessions that each fit 8.5 h usable (`SESSION_SECONDS=32400`, reserve 300–600 s). Estimates below use the measured serial V2 rate and do not assume a worker speedup (workers are allowed only as a same-metric implementation; token order is preserved).
 
-**Disk plan.** `/kaggle/working` (20 GB): small outputs only (metrics JSON, run_meta, logs, checksums, compact per-scene PDMS tables, training L1 histories). Scratch (`/tmp/ic041_scratch` or the large `/tmp` of the container): extracted metric cache and maps (about 4–8 GB after unpack), temporary planner states. Attached feature shards and the checkpoint stay under `/kaggle/input` and are not copied into `/kaggle/working`.
+| Session | What it does | T4-h (measured / conservative) | Stream |
+| C (cache-prep) | Stream metric cache + maps, pack tars and extract under `/kaggle/working/job3/scoring_assets` | 0.05–0.15 (CPU kernel preferred) | 4,153,507,771 B once |
+| T (train) | Env, smoke, V0, train every adapter, write sha256-manifested checkpoints | ~7.75 (7.18 train + 0.1 setup/save; no V2) | 0 B |
+| S1 | Attach C + T; preflight + V2; score A0 and A1, A1b, A2, A3 (17 runs) | ~6.9 (17 × 0.390 + 0.25 overhead) | 0 B |
+| S2 | Attach C + T; score A4 and A5 (8 runs) | ~3.4 (8 × 0.390 + 0.25 overhead) | 0 B |
+| merge (CPU) | Union of flushed per-run scores + labels; frozen decision rule | none (CPU) | 0 B |
+
+Session C fits a short remaining GPU (or, better, a CPU) window. Sessions T, S1 and S2 do **not** fit a 2.3 h remainder. After a quota refresh they fit in one 30 h period (~7.75 + 6.9 + 3.4 ≈ 18 T4-h). Do not enable a paid accelerator.
+
+**Disk plan.** `/kaggle/working` (20 GB kernel output limit): session C writes `scoring_assets/` (compressed 4,153,507,771 B plus the extract, well under 20 GB). Session T writes `checkpoints/` (24 full planner state dicts, about 0.6–0.8 GB total, each with a sha256 in `checkpoints_manifest.json`) and small outputs. Scoring sessions write flushed `scores_ARM_seedN.json/.npz` (per-scene PDMS only) into `small/` and pack `small_outputs.tar.gz` after every run. Scratch may still hold a temporary extract if a session attaches only the compressed tars. Attached feature shards and the released checkpoint stay under `/kaggle/input`.
 
 ## Validity checks (before any trained arm)
 
@@ -105,7 +118,7 @@ Exactly as `PREREG.md` §4, §5, §6, §9, §10 and `ic041/train.py` / `ic041/an
 
 ## Session-loss rule
 
-**If a session is lost partway: stop and report. Do not silently restart.** Same-session continuation of a later phase is allowed when scratch and `status.json` progress remain. Scratch does not survive a new session. A new session must not re-stream scoring assets already billed in that same incomplete run, must not redo a finished V0/V2, and must not restart training from scratch in a way that would bill a second stream against the 6,410,358,417 B per-run cap. The incomplete `small_outputs.tar.gz` is the report. A new session is used only to read a *finished* earlier run (`status.json` `final=complete` or a completed gate stop).
+**If a session is lost partway: stop and report. Do not silently restart.** Checkpoints and per-run official scores are flushed under `/kaggle/working` as each arm × seed finishes, so a later scoring session can attach that kernel output and continue the pre-listed remainder without retraining. Scratch (`/tmp`) does not survive a new session. A scoring session must attach the packed metric cache and maps from session C (or an equivalent packed kernel output) and must not re-stream them (`stopped:assets_missing` unless `--allow-stream`). The incomplete `small_outputs.tar.gz` plus any checkpoints already in the kernel output are the report.
 
 
 ## Kernel setup (scorer environment)
@@ -123,21 +136,41 @@ pip -q install -r /kaggle/working/code/ic041/gpu_jobs/requirements-job3-scorer.t
 ## Notebook settings
 
 
-- Accelerator: **GPU T4** (one GPU is used even if "T4 x2" is offered). Internet: **On**. Visibility: **Private**.
+- Accelerator: **CPU** for session C (cache-prep); **GPU T4** for sessions T, S1 and S2 (one GPU is used even if "T4 x2" is offered). Internet: **On**. Visibility: **Private**. Merge can run on a CPU notebook or on the study machine.
 - Run with **Save Version → Save & Run All (Commit)**.
-- Read the session length and GPU quota on the Kaggle page and pass the session length minus a margin as `SESSION_SECONDS` (default 32400 = 9 h).
+- Read the session length and GPU quota on the Kaggle page and pass the session length minus a margin as `SESSION_SECONDS` (default 32400 = 9 h). Scoring sessions use `--reserve-seconds 300` and `--score-seconds-estimate 1405`.
 - Do not enable a paid accelerator.
-- Add Input: the v5 extraction kernel output, the job 1 extraction kernel output, and the private checkpoint dataset.
+- Add Input: the v5 extraction kernel output and the job 1 extraction kernel output (T, S1, S2, merge as needed), the private released checkpoint dataset (T, S1, S2), the session-C scoring-asset output (S1, S2), and the session-T checkpoint output (S1, S2). Suggested kernel slugs: `hiddenslave/ic041-job3-cache`, `hiddenslave/ic041-job3-train-arms` (session T), `hiddenslave/ic041-job3-score-s1`, `hiddenslave/ic041-job3-score-s2`.
 
 ## HEAD pin
 
 `--assert-head` is required on the Job 3 host and **must equal the final cpu-agent commit that is pushed with this job** (`git -C ic041 rev-parse HEAD` on that checkout, the 40-character tip hash). It is not an ancestor of that tip and is not a constant filled in an earlier commit. A missing flag stops with `stopped:head_pin`. A mismatch stops with `stopped:head_mismatch` before any stream or check. The value is also written to `run_meta.json`.
 
-## Run command
+## Run commands
+
+`--assert-head` is the final pushed cpu-agent tip of this change (40-character `git rev-parse HEAD`). Session C may be a CPU notebook and still needs the pin. Scoring sessions set `--score-workers 8`; this only parallelises official PDM rows and gathers them in token order, so PDMS is unchanged. If a worker path errors, rerun with `--score-workers 0` (serial, 1,405 s/run).
+
+### Session C — cache-prep (CPU preferred; 4,153,507,771 B once)
 
 ```
 python /kaggle/working/code/ic041/tools/run_job3.py \
+  --session cache \
   --work /kaggle/working/job3 \
+  --assets-out /kaggle/working/job3/scoring_assets \
+  --scratch /tmp/ic041_scratch \
+  --stream-limit-bytes 6410358417 \
+  --session-seconds 32400 \
+  --reserve-seconds 300 \
+  --assert-head <FINAL_PUSHED_CPU_AGENT_TIP>
+```
+
+### Session T — train every adapter, write checkpoints (T4, 0 B)
+
+```
+python /kaggle/working/code/ic041/tools/run_job3.py \
+  --session train \
+  --work /kaggle/working/job3 \
+  --checkpoint-out /kaggle/working/job3/checkpoints \
   --drivejepa-dir /kaggle/working/code/Drive-JEPA \
   --navsim-dir /kaggle/working/code/navsim \
   --navtest-features /kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5 \
@@ -145,11 +178,55 @@ python /kaggle/working/code/ic041/tools/run_job3.py \
   --navtest-kernel-slug hiddenslave/ic041-job2-extract-v5 \
   --train-kernel-slug hiddenslave/ic041-job1-extract \
   --checkpoint-path /kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt \
-  --stream-limit-bytes 6410358417 \
   --session-seconds 32400 \
+  --reserve-seconds 600 \
   --scratch /tmp/ic041_scratch \
   --assert-head <FINAL_PUSHED_CPU_AGENT_TIP>
 ```
+
+### Session S1 — score A0 and A1, A1b, A2, A3 (T4, 0 B; attach C and T)
+
+```
+python /kaggle/working/code/ic041/tools/run_job3.py \
+  --session score \
+  --score-runs S1 \
+  --work /kaggle/working/job3 \
+  --assets-dir /kaggle/input/notebooks/hiddenslave/ic041-job3-cache \
+  --assets-kernel-slug hiddenslave/ic041-job3-cache \
+  --checkpoint-dir /kaggle/input/notebooks/hiddenslave/ic041-job3-train-arms \
+  --drivejepa-dir /kaggle/working/code/Drive-JEPA \
+  --navsim-dir /kaggle/working/code/navsim \
+  --navtest-features /kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5 \
+  --train-features /kaggle/input/notebooks/hiddenslave/ic041-job1-extract \
+  --navtest-kernel-slug hiddenslave/ic041-job2-extract-v5 \
+  --train-kernel-slug hiddenslave/ic041-job1-extract \
+  --checkpoint-path /kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt \
+  --score-workers 8 \
+  --score-seconds-estimate 1405 \
+  --session-seconds 32400 \
+  --reserve-seconds 300 \
+  --scratch /tmp/ic041_scratch \
+  --assert-head <FINAL_PUSHED_CPU_AGENT_TIP>
+```
+
+### Session S2 — score A4 and A5 (T4, 0 B; attach C and T)
+
+Same as S1 with `--score-runs S2` and a distinct kernel / version (for example `hiddenslave/ic041-job3-score-s2`) so S1's flushed scores remain attachable for the merge.
+
+### CPU merge — decision.json from flushed S1 + S2 scores
+
+```
+python /kaggle/working/code/ic041/tools/run_job3.py \
+  --session merge \
+  --work /kaggle/working/job3 \
+  --score-inputs /kaggle/input/notebooks/hiddenslave/ic041-job3-score-s1,/kaggle/input/notebooks/hiddenslave/ic041-job3-score-s2 \
+  --allow-cpu \
+  --session-seconds 3600 \
+  --assert-head <FINAL_PUSHED_CPU_AGENT_TIP>
+```
+
+The merge can also be run on the study machine against extracted `small/` directories. It requires `navtest_stratum_labels.csv` (written by S1) and a `scores_ARM_seedN.json/.npz` for every pre-registered arm × seed, then applies the frozen decision rule.
+
 
 `--navtest-features` and `--train-features` may be the kernel-output mount root; the job looks in that directory, in `private/`, in `job1/private`, in `job2/private`, and in `*/private` for the shards (`job2/private/pass01_*.npz` for navtest; `job1/private/train_*.npz` and `val_*.npz` for job 1). It also accepts the shorter mount `/kaggle/input/<slug>/`, or a path that already points at the `private/` directory. SHA256SUMS.txt is read from the sibling `small/` directory when present (`job1/small/` or `job2/small/`). Feature dirs are resolved and checksums checked **before** any scoring-asset stream; a miss stops with `stopped:features_missing` and 0 bytes billed, and more than one match stops with `stopped:features_ambiguous`. The env gate, the training-path smoke, and V0 also run before the stream; an env or smoke failure is `stopped:env` or `stopped:smoke` with 0 bytes billed. `--assert-head` must be the final pushed cpu-agent tip (see above). The official PDM scorer is built on this host from the extracted metric cache, `NUPLAN_MAPS_ROOT`, and Drive-JEPA `navsim_v1` (`ic041/pdm_score.py`). Scoring assets are downloaded with `ic041/netstream.py` (HTTP/1.1, exit 0, size and sha256, maps sha recorded if unpinned, at most 3 attempts, retried bytes billed, stop if a retry plus later assets would exceed 6,410,358,417 B). CPU tests inject a stand-in scorer and never stream the assets.
 
@@ -157,6 +234,6 @@ A planned stop (`stopped:env`, `stopped:smoke`, `stopped:V0`, `stopped:V2`, `sto
 
 ## Small outputs (the only files that come back)
 
-`status.json` / `status.txt`, `run_meta.json`, `log.txt`, `ckpt_sha256.txt`, `maps_sha256.txt`, `env_gate.json`, `training_smoke.json`, `scorer_preflight.json`, `v0.json`, `v2.json`, `validity.json`, `metrics.json`, `decision.json`, `scores_pdms.npz` (per-scene PDMS only, not features), `lr_*.json`, `bootstrap_G.json`, `stratified.json`, `predicted_effects.json`, `navtest_stratum_labels.csv` (token, kinematic label, map, distance, near/far; no features), `navtest_label_counts.json`. `small_outputs.tar.gz` also contains `SHA256SUMS.txt` computed over the other members of that archive. **No per-scene features, no raw images, no metric-cache extract, no maps.** Per-scene labels are metadata of the same kind as the existing token manifests; DATA.md and PREREG forbid raw images and derived per-scene features, not these labels.
+`status.json` / `status.txt`, `run_meta.json`, `log.txt`, `ckpt_sha256.txt`, `maps_sha256.txt`, `env_gate.json`, `training_smoke.json`, `scorer_preflight.json`, `v0.json`, `v2.json`, `validity.json`, `metrics.json`, `decision.json`, `scores_pdms.npz` (per-scene PDMS only, not features), `scores_ARM_seedN.json` / `scores_ARM_seedN.npz` (one flushed official table per arm × seed), `checkpoints_manifest.json`, `assets_manifest.json`, `lr_*.json`, `bootstrap_G.json`, `stratified.json`, `predicted_effects.json`, `navtest_stratum_labels.csv` (token, kinematic label, map, distance, near/far; no features), `navtest_label_counts.json`. `small_outputs.tar.gz` also contains `SHA256SUMS.txt` computed over the other members of that archive. **No per-scene features, no raw images, no metric-cache extract, no maps.** Per-scene labels are metadata of the same kind as the existing token manifests; DATA.md and PREREG forbid raw images and derived per-scene features, not these labels.
 
-The job **passes the gate phase** if V0 and V2 both pass. It **completes training** if `status.json` has `final=complete` and `decision.json` records a KILL, GO or INCONCLUSIVE verdict under the pre-registered rule (or INVALID if a validity check could not be kept). If V0 or V2 fails, stop; do not train; do not change the eval set; do not raise the stream cap; do not restart.
+Session C completes with `final=cache_complete`. Session T completes with `final=train_complete` and a sha256 manifest of 24 checkpoints (V0 must have passed; V2 is scored in S1). A scoring session completes with `final=score_complete` when every run on its pre-listed set has been flushed, or `stopped:session` if the time guard fires after writing the finished runs. The study **completes** when the CPU merge writes `decision.json` and `status.json` has `final=complete` with a KILL, GO or INCONCLUSIVE verdict under the pre-registered rule (or INVALID if a validity check could not be kept). If V0 or V2 fails, stop; do not use trained-arm PDMS for the decision; do not change the eval set; do not raise the stream cap; do not restart.
