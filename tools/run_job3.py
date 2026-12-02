@@ -37,14 +37,14 @@ from ic041.validity import (
     run_v0, run_v2, v2_report,
 )
 from ic041.pdm_score import (
-    PREFLIGHT_N, PDMScoreError, load_maps_pin_from_repo, make_official_scorer,
-    preflight_official_scorer, resolve_maps_root, rewrite_metric_cache_metadata,
-    run_env_gate,
+    PREFLIGHT_N, PDMScoreError, env_gate_requirement_error, load_maps_pin_from_repo,
+    make_official_scorer, preflight_official_scorer, resolve_maps_root,
+    rewrite_metric_cache_metadata, run_env_gate,
 )
 from ic041.job3_sessions import (
     ASSET_MAPS, ASSET_TAR, SCORE_SECONDS_ESTIMATE, SCORE_SESSION_RUNS,
     collect_scores, find_asset_bundle, find_checkpoint_dir,
-    load_run_checkpoint, parse_score_runs, prereg_runs,
+    load_run_checkpoint, parse_score_runs, prereg_runs, prior_billed_bytes,
     save_run_checkpoint, should_stop_before_run, write_manifest, write_run_score,
 )
 
@@ -61,10 +61,12 @@ JOB3_V1_STREAM_BYTES = 4_153_507_771  # measured v1 bill (no retries): metric_ca
 JOB3_V2_STREAM_BYTES = 4_153_507_771  # measured v2 bill (no retries): metric_cache + maps
 JOB3_V3_STREAM_BYTES = 4_153_507_771  # measured v3 bill (no retries): metric_cache + maps
 JOB3_V5_STREAM_BYTES = 4_153_507_771  # measured v5 bill (no retries): metric_cache + maps; v4 billed 0 B
+JOB3_V6_CACHE_STREAM_BYTES = 4_153_507_771  # measured session-C bill (no retries): metric_cache + maps
 STUDY_CAP_BYTES = (
     STUDY_CAP_BYTES_AFTER_V5
-    + JOB3_V1_STREAM_BYTES + JOB3_V2_STREAM_BYTES + JOB3_V3_STREAM_BYTES + JOB3_V5_STREAM_BYTES
-)  # 320,614,031,084
+    + JOB3_V1_STREAM_BYTES + JOB3_V2_STREAM_BYTES + JOB3_V3_STREAM_BYTES
+    + JOB3_V5_STREAM_BYTES + JOB3_V6_CACHE_STREAM_BYTES
+)  # 324,767,538,855
 STUDY_REMAINING_BYTES = 2_256_850_646
 JOB3_PLANNED_STREAM_BYTES = SCORING_ASSETS_BYTES
 JOB3_STREAM_LIMIT_BYTES = 6_410_358_417  # planned scoring + remaining under 304 GB
@@ -803,7 +805,9 @@ def parse_args(argv=None):
                     help="testing only: do not run the pre-stream training smoke")
     ap.add_argument("--cpu-smoke", action="store_true",
                     help="run only the pre-stream training smoke and exit (0 bytes billed)")
-    ap.add_argument("--allow-cpu", action="store_true")
+    ap.add_argument("--allow-cpu", action="store_true",
+                    help="permit a CPU device; cache and merge sessions do not need a GPU "
+                         "and do not require this flag")
     ap.add_argument("--session", default="all", choices=("all", "cache", "train", "score", "merge"),
                     help="all=legacy one-shot; cache=pack scoring assets; train=adapters only; "
                          "score=score a fixed run list from saved checkpoints; merge=CPU decision")
@@ -828,8 +832,12 @@ def parse_args(argv=None):
 
 
 
-def _stream_scoring_assets(args, *, scratch, cap, streamed, stream_hook, small, stop, log, flush, status):
-    """Download metric_cache.tar and the maps zip under the stream cap. Returns (streamed, paths, err_rc)."""
+def _stream_scoring_assets(args, *, scratch, cap, bill, stream_hook, small, stop, log, flush, status):
+    """Download metric_cache.tar and the maps zip under the stream cap. Returns (streamed, paths, err_rc).
+
+    ``bill["streamed"]`` is this session's billed total. ``bill["prior"]`` is
+    bytes already billed by an attached cache session and counts against the cap.
+    """
     assets = [
         ("metric_cache.tar", args.metric_cache_url, METRIC_CACHE_BYTES, METRIC_CACHE_SHA256),
         ("nuplan-maps-v1.1.zip", args.maps_url, MAPS_BYTES, None),
@@ -839,30 +847,45 @@ def _stream_scoring_assets(args, *, scratch, cap, streamed, stream_hook, small, 
     asset_paths = {}
     if stream_hook is None:
         stream_hook = make_job3_stream_hook(cap)
+    prior = int(bill.get("prior") or 0)
+    streamed = int(bill.get("streamed") or 0)
+
+    def _commit():
+        bill["streamed"] = streamed
+
     for i, (name, url, size, sha) in enumerate(assets):
         reserved_after = sum(assets[j][2] for j in range(i + 1, len(assets)))
-        if not stream_allows(streamed, size + reserved_after, cap):
+        against = prior + streamed
+        if not stream_allows(against, size + reserved_after, cap):
+            _commit()
             return streamed, asset_paths, stop("stopped:stream_limit",
-                        f"{name} {size} B would bring the stream from {streamed} to {streamed + size}, "
-                        f"over the {cap} byte cap", 1)
+                        f"{name} {size} B would bring the stream from {against} "
+                        f"(prior {prior} B already billed, this session {streamed} B) "
+                        f"to {against + size}, over the {cap} byte cap", 1)
         dest = scratch / name
         try:
             billed = _call_stream_hook(stream_hook, url, dest, size, sha,
-                                       already_streamed=streamed, reserved_after=reserved_after)
+                                       already_streamed=against, reserved_after=reserved_after)
             streamed += int(billed)
+            _commit()
         except StreamLimitExceeded as e:
             streamed += int(e.billed)
+            _commit()
             return streamed, asset_paths, stop("stopped:stream_limit",
-                f"{name}: {e} (billed {e.billed} B on failed attempts; total {streamed} B)", 1)
+                f"{name}: {e} (billed {e.billed} B on failed attempts; "
+                f"this session {streamed} B, prior {prior} B)", 1)
         except CurlError as e:
             extra = int((e.info or {}).get("bytes") or 0)
             streamed += extra
+            _commit()
             return streamed, asset_paths, stop("stopped:stream_verify",
                 f"{name} failed verification after billed attempts ({extra} B this asset, "
-                f"total {streamed} B): {e}", 1)
-        if streamed > cap:
+                f"this session {streamed} B, prior {prior} B): {e}", 1)
+        if prior + streamed > cap:
+            _commit()
             return streamed, asset_paths, stop("stopped:stream_limit",
-                f"streaming {name} brought the total to {streamed} B, over the {cap} byte cap", 1)
+                f"streaming {name} brought the total to {prior + streamed} B "
+                f"(prior {prior} B, this session {streamed} B), over the {cap} byte cap", 1)
         if dest.is_file():
             got = sha256_file(dest)
             if name.startswith("nuplan-maps"):
@@ -876,21 +899,22 @@ def _stream_scoring_assets(args, *, scratch, cap, streamed, stream_hook, small, 
                 if got != sha:
                     return streamed, asset_paths, stop("stopped:asset_hash", f"{name} SHA-256 {got} != {sha}", 1)
         asset_paths[name] = str(dest)
-        log(f"streamed {name} billed_total={streamed}")
+        log(f"streamed {name} billed_total={streamed}" + (f" prior={prior}" if prior else ""))
         flush()
     return streamed, asset_paths, None
 
 
-def _run_cache_session(args, *, work, small, scratch, cap, streamed, stream_hook,
+def _run_cache_session(args, *, work, small, scratch, cap, bill, stream_hook,
                        t_start, status, stop, log, flush, device) -> int:
     """Session C: stream scoring assets once, pack them under --assets-out, do not train."""
     if getattr(args, "skip_stream", False):
         return stop("stopped:assets_missing", "cache session cannot run with --skip-stream", 1)
     streamed, asset_paths, err = _stream_scoring_assets(
-        args, scratch=scratch, cap=cap, streamed=streamed, stream_hook=stream_hook,
+        args, scratch=scratch, cap=cap, bill=bill, stream_hook=stream_hook,
         small=small, stop=stop, log=log, flush=flush, status=status,
     )
-    # stop() already packed; streamed is local here
+    bill["streamed"] = streamed
+    # stop() already packed and flushed with the updated bill
     if err is not None:
         return err
     assets_out = Path(args.assets_out) if args.assets_out else (work / "scoring_assets")
@@ -902,7 +926,6 @@ def _run_cache_session(args, *, work, small, scratch, cap, streamed, stream_hook
     )
     status["phases_done"].append("scoring_assets")
     log(f"packed scoring assets under {assets_out} cache={packed['cache_root']} maps={packed['maps_root']}")
-    status["streamed_bytes"] = streamed
     flush(final="cache_complete")
     pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
     return 0
@@ -998,25 +1021,28 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
     t_start = time.time()
     cap = resolve_stream_limit_bytes(getattr(args, "stream_limit_gb", None),
                                      getattr(args, "stream_limit_bytes", None))
-    streamed = 0
+    bill = {"streamed": 0, "prior": 0}
     official = False
     navtest_slug = None
     train_slug = None
     want = None
     cache_root = None
     maps_root = None
-    status = {"final": "running", "phases_done": [], "streamed_bytes": 0, "extraction_stop": None}
+    status = {"final": "running", "phases_done": [], "streamed_bytes": 0,
+              "prior_streamed_bytes": 0, "extraction_stop": None}
 
     def flush(final=None, stop=None):
         if final:
             status["final"] = final
         if stop is not None:
             status["extraction_stop"] = stop
-        status["streamed_bytes"] = streamed
+        status["streamed_bytes"] = int(bill["streamed"])
+        status["prior_streamed_bytes"] = int(bill["prior"])
         status["elapsed_sec"] = time.time() - t_start
         write_json(small / "status.json", status)
         (small / "status.txt").write_text(
-            f"final={status['final']} streamed_bytes={streamed} extraction_stop={status['extraction_stop']}\n"
+            f"final={status['final']} streamed_bytes={bill['streamed']} "
+            f"prior_streamed_bytes={bill['prior']} extraction_stop={status['extraction_stop']}\n"
         )
 
     def stop(final, msg, rc):
@@ -1077,7 +1103,7 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
 
         if session_mode == "merge":
             return _run_merge_session(args, work=work, small=small, status=status,
-                                      streamed=streamed, cap=cap, stop=stop, log=log, flush=flush,
+                                      streamed=bill["streamed"], cap=cap, stop=stop, log=log, flush=flush,
                                       pack=lambda: pack_small(small, [p.name for p in small.iterdir() if p.is_file()],
                                                               work / "small_outputs.tar.gz"))
 
@@ -1123,16 +1149,21 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
             log("checkpoint hash check skipped (injected core in tests)")
 
         device = normalize_device(args.device or ("cuda" if torch.cuda.is_available() else "cpu"))
-        if device.type == "cpu" and not args.allow_cpu:
+        needs_gpu = session_mode not in ("cache", "merge")
+        if device.type == "cpu" and not args.allow_cpu and needs_gpu:
             return stop("stopped:no_gpu", "no GPU visible and --allow-cpu was not set", 1)
         log(f"device={device} session_seconds={args.session_seconds}")
 
         # Env gate: official import chain + synthetic construction, before any stream.
+        # Cache, train, score, and the one-shot path all run it; merge returns earlier.
         if not getattr(args, "skip_env_gate", False):
             try:
                 if env_gate is not None:
                     env_rep = env_gate()
                 else:
+                    req = env_gate_requirement_error(args.drivejepa_dir, args.navsim_dir)
+                    if req:
+                        raise PDMScoreError(req)
                     dj = Path(args.drivejepa_dir) if args.drivejepa_dir else None
                     env_rep = run_env_gate(dj)
                 if not isinstance(env_rep, dict):
@@ -1152,7 +1183,7 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
 
         if session_mode == "cache":
             return _run_cache_session(args, work=work, small=small, scratch=Path(args.scratch),
-                                      cap=cap, streamed=streamed, stream_hook=stream_hook,
+                                      cap=cap, bill=bill, stream_hook=stream_hook,
                                       t_start=t_start, status=status, stop=stop, log=log, flush=flush,
                                       device=device)
 
@@ -1230,7 +1261,7 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         asset_paths = {}
         want_stream = (not args.skip_stream) and session_mode != "train"
         attached = None
-        if session_mode != "train" and (args.assets_dir or args.assets_kernel_slug or session_mode == "score"):
+        if args.assets_dir or args.assets_kernel_slug or session_mode == "score":
             try:
                 attached = resolve_attached_assets(args.assets_dir, args.assets_kernel_slug)
             except FileNotFoundError as e:
@@ -1241,37 +1272,49 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
                 log(f"no attached scoring assets ({e})")
         if attached:
             log(f"attached scoring assets from {attached['root']}")
-            want_stream = False
-            if attached.get("cache_root") is not None:
-                cache_root = Path(attached["cache_root"])
-            elif attached.get("metric_cache_tar") is not None:
-                cache_root = extract_metric_cache_tar(Path(attached["metric_cache_tar"]),
-                                                      scratch / "metric_cache_extract")
-            else:
-                cache_root = Path(args.metric_cache_dir) if args.metric_cache_dir else None
-            if attached.get("maps_root") is not None:
-                maps_root = Path(attached["maps_root"])
-            elif attached.get("maps_zip") is not None:
-                maps_root = extract_maps_zip(Path(attached["maps_zip"]), scratch / "maps_extract")
-            else:
-                maps_root = Path(args.maps_dir) if args.maps_dir else None
-            if cache_root is not None:
-                rewrite_metric_cache_metadata(cache_root)
-            if attached.get("maps_zip") and Path(attached["maps_zip"]).is_file():
-                got = sha256_file(Path(attached["maps_zip"]))
-                (small / "maps_sha256.txt").write_text(f"{got}  {ASSET_MAPS}\n")
-                pin = args.maps_sha256 or load_maps_pin_from_repo(REPO)
-                log(f"maps sha256={got} pin={pin}")
-                if pin and got != pin:
-                    return stop("stopped:maps_hash", f"{ASSET_MAPS} SHA-256 {got} != pinned {pin}", 1)
-            log(f"using attached metric_cache={cache_root} maps_root={maps_root}")
-            status["phases_done"].append("scoring_assets")
+            bill["prior"] = prior_billed_bytes(
+                Path(args.assets_dir) if args.assets_dir else attached.get("root"),
+                attached,
+            )
+            if bill["prior"]:
+                log(f"attached cache session already billed {bill['prior']} B; "
+                    f"this counts against the {cap} byte cap")
             flush()
+            want_stream = False
+            if session_mode == "train":
+                # Train does not score or extract; the attach is only for cap accounting.
+                log("train session: attached assets used only to count prior billed bytes; V2 is scored later")
+            else:
+                if attached.get("cache_root") is not None:
+                    cache_root = Path(attached["cache_root"])
+                elif attached.get("metric_cache_tar") is not None:
+                    cache_root = extract_metric_cache_tar(Path(attached["metric_cache_tar"]),
+                                                          scratch / "metric_cache_extract")
+                else:
+                    cache_root = Path(args.metric_cache_dir) if args.metric_cache_dir else None
+                if attached.get("maps_root") is not None:
+                    maps_root = Path(attached["maps_root"])
+                elif attached.get("maps_zip") is not None:
+                    maps_root = extract_maps_zip(Path(attached["maps_zip"]), scratch / "maps_extract")
+                else:
+                    maps_root = Path(args.maps_dir) if args.maps_dir else None
+                if cache_root is not None:
+                    rewrite_metric_cache_metadata(cache_root)
+                if attached.get("maps_zip") and Path(attached["maps_zip"]).is_file():
+                    got = sha256_file(Path(attached["maps_zip"]))
+                    (small / "maps_sha256.txt").write_text(f"{got}  {ASSET_MAPS}\n")
+                    pin = args.maps_sha256 or load_maps_pin_from_repo(REPO)
+                    log(f"maps sha256={got} pin={pin}")
+                    if pin and got != pin:
+                        return stop("stopped:maps_hash", f"{ASSET_MAPS} SHA-256 {got} != pinned {pin}", 1)
+                log(f"using attached metric_cache={cache_root} maps_root={maps_root}")
+                status["phases_done"].append("scoring_assets")
+                flush()
         elif want_stream:
             if stream_hook is None:
                 stream_hook = make_job3_stream_hook(cap)
             streamed, asset_paths, err = _stream_scoring_assets(
-                args, scratch=scratch, cap=cap, streamed=streamed, stream_hook=stream_hook,
+                args, scratch=scratch, cap=cap, bill=bill, stream_hook=stream_hook,
                 small=small, stop=stop, log=log, flush=flush, status=status,
             )
             if err is not None:
@@ -1574,7 +1617,8 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
                 "train_features": str(args.train_features),
                 "checkpoint_path": str(args.checkpoint_path),
             },
-            "streamed_bytes": streamed,
+            "streamed_bytes": bill["streamed"],
+            "prior_streamed_bytes": bill["prior"],
             "stream_limit_bytes": cap,
             "job2_v5_stream_bytes": JOB2_V5_STREAM_BYTES,
             "job3_planned_stream_bytes": JOB3_PLANNED_STREAM_BYTES,
@@ -1595,7 +1639,7 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         write_json(small / "run_meta.json", meta)
         flush(final="complete")
         pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
-        log(f"complete verdict={decision.get('verdict')} streamed={streamed}")
+        log(f"complete verdict={decision.get('verdict')} streamed={bill['streamed']} prior={bill['prior']}")
         return 0
     except Exception as e:
         tb = traceback.format_exc()

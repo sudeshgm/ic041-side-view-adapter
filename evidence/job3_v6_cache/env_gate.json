@@ -1,0 +1,21 @@
+{
+ "pass": true,
+ "nuplan_devkit_commit": "ce3c323af01c0d7ec5672f7832ef53f9c679aab0",
+ "synthetic": "Trajectory+PDMSimulator+PDMScorer+StateSE2",
+ "n_poses": 8,
+ "map_locations": [
+  "sg-one-north",
+  "us-ma-boston",
+  "us-nv-las-vegas-strip",
+  "us-pa-pittsburgh-hazelwood"
+ ],
+ "symbols": [
+  "navsim.evaluate.pdm_score.pdm_score",
+  "PDMSimulator",
+  "PDMScorer",
+  "MetricCacheLoader",
+  "NuPlanMapFactory",
+  "get_maps_api",
+  "MAP_LOCATIONS"
+ ]
+}

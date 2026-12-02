@@ -1,0 +1,10 @@
+{
+ "final": "cache_complete",
+ "phases_done": [
+  "env",
+  "scoring_assets"
+ ],
+ "streamed_bytes": 0,
+ "extraction_stop": null,
+ "elapsed_sec": 188.30555248260498
+}

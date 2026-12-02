@@ -21,7 +21,7 @@
 Free Kaggle notebook only: one T4 GPU (16 GB), internet on, **$0**. No paid compute is used or required.
 
 ```
-Study cap (whole study, after Job 3 v5):         320.614031084 GB = 320,614,031,084 B
+Study cap (whole study, after Job 3 v6 session C): 324.767538855 GB = 324,767,538,855 B
 Job 1, measured:                                 160.8 GB
 Checkpoint (attached; counted):                    3.72 GB          (3,720,000,000 B in the identity)
 Job 2 v1 (stopped at Step 0):                      1,076,034,809 B
@@ -49,20 +49,23 @@ Job 3 v5 (stopped:session after all training; measured, no retries):
   metric_cache.tar           3,182,510,080 B
   nuPlan maps                  970,997,691 B
   subtotal                   4,153,507,771 B
-Next cache-prep stream (session C; later sessions attach this kernel output and bill 0 B):
+Job 3 v6 session C (cache_complete; measured, no retries; packed as kernel output):
   metric_cache.tar           3,182,510,080 B
   nuPlan maps                  970,997,691 B
   subtotal                   4,153,507,771 B
+  (status.json recorded streamed_bytes 0; the measured bill is the log value 4,153,507,771 B)
 Remaining unallocated:           2,256,850,646 B
 ------------------------------------------------
-Study identity after v5:
+Study identity after v6 session C:
   160.8 + 3.72 + 1.076034809 + 1.053366009 + 1.065787129
     + 0.792809209 + 129.081644427 + 4.153507771
-    + 4.153507771 + 4.153507771 + 4.153507771 + 4.153507771 + 2.256850646
-    = 320.614031084 GB
-  = 320,614,031,084 B
-After session C bills the same 4,153,507,771 B once more (and packs it as kernel output):
-  320,614,031,084 + 4,153,507,771 = 324,767,538,855 B (324.767538855 GB).
+    + 4.153507771 + 4.153507771 + 4.153507771 + 4.153507771
+    + 4.153507771 + 2.256850646
+    = 324.767538855 GB
+  = 324,767,538,855 B
+Later train and score sessions attach this kernel output and bill 0 B if they do not re-stream.
+Their cap checks count the 4,153,507,771 B already billed by C, reading a positive
+status.json streamed_bytes when present, or the packed assets manifest if that field is 0.
 
 Job 3 planned stream:            4,153,507,771 B   (scoring assets only)
 Job 3 stream cap (per run):      6,410,358,417 B   (planned + remaining; unchanged)
@@ -148,15 +151,20 @@ pip -q install -r /kaggle/working/code/ic041/gpu_jobs/requirements-job3-scorer.t
 
 ## Run commands
 
-`--assert-head` is the final pushed cpu-agent tip of this change (40-character `git rev-parse HEAD`). Session C may be a CPU notebook and still needs the pin. Scoring sessions set `--score-workers 8`; this only parallelises official PDM rows and gathers them in token order, so PDMS is unchanged. If a worker path errors, rerun with `--score-workers 0` (serial, 1,405 s/run).
+`--assert-head` is passed at launch and must be the final pushed cpu-agent tip of the checkout (40-character `git rev-parse HEAD`). It is not a constant filled in an earlier commit, so the placeholder below is replaced at launch. Session C may be a CPU notebook and still needs the pin. Sessions C, T, S1 and S2 run the env gate and therefore need `--drivejepa-dir` and `--navsim-dir`; a missing or non-directory path stops with `stopped:env` and 0 bytes billed. Merge does not run the env gate. Scoring sessions set `--score-workers 8`; this only parallelises official PDM rows and gathers them in token order, so PDMS is unchanged. If a worker path errors, rerun with `--score-workers 0` (serial, 1,405 s/run).
 
 ### Session C — cache-prep (CPU preferred; 4,153,507,771 B once)
+
+Session C runs the env gate, so it needs `--drivejepa-dir` and `--navsim-dir`. It does not need a GPU; `--allow-cpu` is documented here, and the orchestrator also permits a CPU device for `--session cache` without that flag. Do not launch another session C: the v6 cache kernel already packed the assets.
 
 ```
 python /kaggle/working/code/ic041/tools/run_job3.py \
   --session cache \
+  --allow-cpu \
   --work /kaggle/working/job3 \
   --assets-out /kaggle/working/job3/scoring_assets \
+  --drivejepa-dir /kaggle/working/code/Drive-JEPA \
+  --navsim-dir /kaggle/working/code/navsim \
   --scratch /tmp/ic041_scratch \
   --stream-limit-bytes 6410358417 \
   --session-seconds 32400 \
@@ -171,6 +179,8 @@ python /kaggle/working/code/ic041/tools/run_job3.py \
   --session train \
   --work /kaggle/working/job3 \
   --checkpoint-out /kaggle/working/job3/checkpoints \
+  --assets-dir /kaggle/input/notebooks/hiddenslave/ic041-job3-cache \
+  --assets-kernel-slug hiddenslave/ic041-job3-cache \
   --drivejepa-dir /kaggle/working/code/Drive-JEPA \
   --navsim-dir /kaggle/working/code/navsim \
   --navtest-features /kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5 \

@@ -1,0 +1,9 @@
+ic041 HEAD=e0acbfd149053ef4b115be7a0e05252336920235 asserted=e0acbfd149053ef4b115be7a0e05252336920235 stream_cap=6410358417
+inputs navtest_kernel_slug=None train_kernel_slug=None
+checkpoint hash check skipped (injected core in tests)
+device=cpu session_seconds=32400
+env gate passed
+streamed metric_cache.tar billed_total=3182510080
+maps sha256=444860429f9a3bcf89a6459d683fa82eb9219aa259d8d9b8cdefdb37f0b56b05 pin=444860429f9a3bcf89a6459d683fa82eb9219aa259d8d9b8cdefdb37f0b56b05
+streamed nuplan-maps-v1.1.zip billed_total=4153507771
+packed scoring assets under /kaggle/working/job3/scoring_assets cache=/kaggle/working/job3/scoring_assets/metric_cache_extract/metric_cache maps=/kaggle/working/job3/scoring_assets/maps_extract/maps

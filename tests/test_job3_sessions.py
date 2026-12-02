@@ -361,3 +361,260 @@ def test_score_session_refuses_to_stream_without_attached_assets(tmp_path):
     status = json.loads((tmp_path / "score_work" / "small" / "status.json").read_text())
     assert status["final"] == "stopped:assets_missing"
     assert status["streamed_bytes"] == 0
+
+
+def _tiny_scoring_archives(tmp: Path):
+    """Minimal metric-cache tar and maps zip that persist_scoring_assets can extract."""
+    import tarfile
+    import zipfile
+
+    src = tmp / "asset_src"
+    cache = src / "metric_cache"
+    (cache / "metadata").mkdir(parents=True)
+    (cache / "metadata" / "metadata.csv").write_text("token\n")
+    tar = tmp / "metric_cache.tar"
+    with tarfile.open(tar, "w") as tf:
+        tf.add(cache, arcname="metric_cache")
+    maps = tmp / "maps_src" / "maps"
+    maps.mkdir(parents=True)
+    (maps / "dummy.gpkg").write_bytes(b"map")
+    zpath = tmp / "nuplan-maps-v1.1.zip"
+    with zipfile.ZipFile(zpath, "w") as zf:
+        zf.write(maps / "dummy.gpkg", "maps/dummy.gpkg")
+    return tar, zpath
+
+
+def _copy_stream_hook(tar: Path, zpath: Path, billed_cache=3_182_510_080, billed_maps=970_997_691):
+    import shutil
+
+    def hook(url, dest, size, sha, already_streamed=0, reserved_after=0):
+        dest = Path(dest)
+        if dest.name.endswith(".tar"):
+            shutil.copy2(tar, dest)
+            return billed_cache
+        shutil.copy2(zpath, dest)
+        return billed_maps
+
+    return hook
+
+
+def _v6_like_asset_bundle(tmp: Path, streamed_bytes=0, manifest_bytes=(3_182_510_080, 970_997_691)):
+    """Kernel-output layout like Job 3 v6 session C: status 0, manifest has the real sizes."""
+    import hashlib
+
+    root = tmp / "ic041-job3-cache" / "job3"
+    assets = root / "scoring_assets"
+    small = root / "small"
+    assets.mkdir(parents=True)
+    small.mkdir(parents=True)
+    tar, zpath = _tiny_scoring_archives(tmp / "src")
+    import shutil
+    shutil.copy2(tar, assets / "metric_cache.tar")
+    shutil.copy2(zpath, assets / "nuplan-maps-v1.1.zip")
+    man = {
+        "metric_cache.tar": {
+            "path": "metric_cache.tar",
+            "sha256": hashlib.sha256((assets / "metric_cache.tar").read_bytes()).hexdigest(),
+            "bytes": manifest_bytes[0],
+        },
+        "nuplan-maps-v1.1.zip": {
+            "path": "nuplan-maps-v1.1.zip",
+            "sha256": hashlib.sha256((assets / "nuplan-maps-v1.1.zip").read_bytes()).hexdigest(),
+            "bytes": manifest_bytes[1],
+        },
+        "cache_root": "metric_cache_extract/metric_cache",
+        "maps_root": "maps_extract/maps",
+    }
+    (assets / "ASSETS_MANIFEST.json").write_text(json.dumps(man) + "\n")
+    (small / "assets_manifest.json").write_text(json.dumps(man) + "\n")
+    (small / "status.json").write_text(json.dumps({
+        "final": "cache_complete",
+        "phases_done": ["env", "scoring_assets"],
+        "streamed_bytes": streamed_bytes,
+    }) + "\n")
+    return root, assets
+
+
+def test_cache_session_does_not_need_a_gpu(tmp_path):
+    import hashlib
+    import subprocess
+    import tools.run_job3 as rj
+
+    tar, zpath = _tiny_scoring_archives(tmp_path)
+    maps_sha = hashlib.sha256(zpath.read_bytes()).hexdigest()
+    cache_sha = hashlib.sha256(tar.read_bytes()).hexdigest()
+    head = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
+    args = parse_args([
+        "--work", str(tmp_path / "work"),
+        "--scratch", str(tmp_path / "scratch"),
+        "--assets-out", str(tmp_path / "work" / "scoring_assets"),
+        "--session", "cache",
+        "--session-seconds", "3600",
+        "--reserve-seconds", "0",
+        "--ic041-dir", str(REPO),
+        "--skip-env-gate",
+        "--skip-smoke",
+        "--maps-sha256", maps_sha,
+        "--assert-head", head,
+        # no --allow-cpu: cache session must still run on CPU
+    ])
+    orig = rj.METRIC_CACHE_SHA256
+    rj.METRIC_CACHE_SHA256 = cache_sha
+    try:
+        rc = run(args, stream_hook=_copy_stream_hook(tar, zpath), check_ckpt=False)
+    finally:
+        rj.METRIC_CACHE_SHA256 = orig
+    assert rc == 0
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "cache_complete"
+    assert status["final"] != "stopped:no_gpu"
+    assert status["streamed_bytes"] == 4_153_507_771
+
+
+def test_env_gate_requires_drivejepa_and_navsim_dirs(tmp_path):
+    args = parse_args([
+        "--work", str(tmp_path / "work"),
+        "--scratch", str(tmp_path / "scratch"),
+        "--session", "cache",
+        "--allow-cpu",
+        "--ic041-dir", str(REPO),
+        "--skip-smoke",
+        "--session-seconds", "3600",
+        "--reserve-seconds", "0",
+        # no --skip-env-gate, no --drivejepa-dir, no --navsim-dir
+    ])
+    rc = run(args, check_ckpt=False)
+    assert rc == 1
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:env"
+    assert status["streamed_bytes"] == 0
+    env = json.loads((tmp_path / "work" / "small" / "env_gate.json").read_text())
+    assert env["pass"] is False
+    reason = env.get("reason") or ""
+    assert "--drivejepa-dir" in reason and "--navsim-dir" in reason
+
+    # Merge does not reach the env gate and does not require those dirs.
+    # (A missing score list is a merge-input stop, not stopped:env.)
+    args_m = parse_args([
+        "--work", str(tmp_path / "merge_work"),
+        "--session", "merge",
+        "--allow-cpu",
+        "--ic041-dir", str(REPO),
+        "--skip-env-gate",
+        "--skip-smoke",
+        "--session-seconds", "60",
+        "--reserve-seconds", "0",
+    ])
+    # Even without skip-env-gate, merge returns before the gate. Test that path:
+    args_m.skip_env_gate = False
+    rc = run(args_m, check_ckpt=False)
+    assert rc == 1
+    status = json.loads((tmp_path / "merge_work" / "small" / "status.json").read_text())
+    assert status["final"] != "stopped:env"
+    assert status["final"].startswith("stopped:merge_")
+
+
+def test_cache_session_records_streamed_bytes_and_later_sessions_count_prior(tmp_path):
+    import hashlib
+    from tools.run_job3 import JOB3_STREAM_LIMIT_BYTES, _stream_scoring_assets, stream_allows
+    from ic041.job3_sessions import prior_billed_bytes
+
+    # Unit: v6 layout (status 0) falls back to the manifest sizes.
+    root, assets = _v6_like_asset_bundle(tmp_path / "c0", streamed_bytes=0)
+    bundle = find_asset_bundle(root)
+    assert prior_billed_bytes(root, bundle) == 4_153_507_771
+    assert prior_billed_bytes(assets, bundle) == 4_153_507_771
+    # A positive status (retries) wins over the manifest.
+    root2, assets2 = _v6_like_asset_bundle(tmp_path / "c1", streamed_bytes=5_000_000_000)
+    assert prior_billed_bytes(root2, find_asset_bundle(root2)) == 5_000_000_000
+
+    # Cache session flush must record this session's billed total, not 0.
+    import tools.run_job3 as rj
+    tar, zpath = _tiny_scoring_archives(tmp_path / "fresh")
+    maps_sha = hashlib.sha256(zpath.read_bytes()).hexdigest()
+    cache_sha = hashlib.sha256(tar.read_bytes()).hexdigest()
+    args = parse_args([
+        "--work", str(tmp_path / "cache_work"),
+        "--scratch", str(tmp_path / "scratch"),
+        "--assets-out", str(tmp_path / "cache_work" / "scoring_assets"),
+        "--session", "cache",
+        "--allow-cpu",
+        "--ic041-dir", str(REPO),
+        "--skip-env-gate",
+        "--skip-smoke",
+        "--maps-sha256", maps_sha,
+        "--session-seconds", "3600",
+        "--reserve-seconds", "0",
+    ])
+    orig = rj.METRIC_CACHE_SHA256
+    rj.METRIC_CACHE_SHA256 = cache_sha
+    try:
+        rc = run(args, stream_hook=_copy_stream_hook(tar, zpath), check_ckpt=False)
+    finally:
+        rj.METRIC_CACHE_SHA256 = orig
+    assert rc == 0
+    status = json.loads((tmp_path / "cache_work" / "small" / "status.json").read_text())
+    assert status["final"] == "cache_complete"
+    assert status["streamed_bytes"] == 4_153_507_771
+    assert status["prior_streamed_bytes"] == 0
+
+    # Cap checks in a later session add the attached C bill. Re-streaming the
+    # same assets would exceed 6,410,358,417 B.
+    assert not stream_allows(4_153_507_771, 4_153_507_771, JOB3_STREAM_LIMIT_BYTES)
+    bill = {"streamed": 0, "prior": 4_153_507_771}
+    seen = []
+
+    def hook(url, dest, size, sha, already_streamed=0, reserved_after=0):
+        seen.append(already_streamed)
+        raise AssertionError("must not start a re-stream when the cache session already billed the cap")
+
+    stopped = {}
+
+    def stop(final, msg, rc):
+        stopped["final"] = final
+        stopped["msg"] = msg
+        return rc
+
+    def log(_msg):
+        return None
+
+    def flush(final=None, stop=None):
+        return None
+
+    streamed, paths, err = _stream_scoring_assets(
+        args, scratch=tmp_path / "scratch2", cap=JOB3_STREAM_LIMIT_BYTES, bill=bill,
+        stream_hook=hook, small=tmp_path / "cache_work" / "small",
+        stop=stop, log=log, flush=flush, status={},
+    )
+    assert err == 1
+    assert stopped["final"] == "stopped:stream_limit"
+    assert seen == []
+    assert bill["streamed"] == 0
+
+    # A score session that attaches the v6-like bundle records prior_streamed_bytes
+    # and does not add them to this session's streamed_bytes.
+    _tiny_args(tmp_path, n=16, session="train")
+    maps_sha = __import__("hashlib").sha256((assets / "nuplan-maps-v1.1.zip").read_bytes()).hexdigest()
+    args_s = parse_args([
+        "--work", str(tmp_path / "score_work"),
+        "--scratch", str(tmp_path / "scratch"),
+        "--navtest-features", str(tmp_path / "nav"),
+        "--train-features", str(tmp_path / "train"),
+        "--checkpoint-path", str(tmp_path / "dummy.ckpt"),
+        "--session", "score",
+        "--score-runs", "A0:0",
+        "--assets-dir", str(root),
+        "--maps-sha256", maps_sha,
+        "--allow-cpu",
+        "--ic041-dir", str(REPO),
+        "--skip-stream",
+        "--skip-env-gate",
+        "--skip-smoke",
+        "--session-seconds", "3600",
+        "--reserve-seconds", "0",
+    ])
+    rc = run(args_s, core=_core(), check_ckpt=False, expected_scenes=16, n_v0=8,
+             scorer=_const_scorer(16, 89.0))
+    status = json.loads((tmp_path / "score_work" / "small" / "status.json").read_text())
+    assert status["prior_streamed_bytes"] == 4_153_507_771
+    assert status["streamed_bytes"] == 0

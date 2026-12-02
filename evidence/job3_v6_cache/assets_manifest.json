@@ -1,0 +1,14 @@
+{
+ "metric_cache.tar": {
+  "path": "metric_cache.tar",
+  "sha256": "9107c2ce88e62e75c2e5cbdcf5d8417a6ebb4acdc4ff1c4caa850a27239d88d5",
+  "bytes": 3182510080
+ },
+ "nuplan-maps-v1.1.zip": {
+  "path": "nuplan-maps-v1.1.zip",
+  "sha256": "444860429f9a3bcf89a6459d683fa82eb9219aa259d8d9b8cdefdb37f0b56b05",
+  "bytes": 970997691
+ },
+ "cache_root": "metric_cache_extract/metric_cache",
+ "maps_root": "maps_extract/maps"
+}

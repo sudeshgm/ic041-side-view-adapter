@@ -1,0 +1,15 @@
+{
+ "git": {
+  "ic041_repo": "e0acbfd149053ef4b115be7a0e05252336920235",
+  "asserted_head": "e0acbfd149053ef4b115be7a0e05252336920235"
+ },
+ "inputs": {
+  "navtest_kernel_slug": null,
+  "train_kernel_slug": null,
+  "navtest_features": null,
+  "train_features": null,
+  "checkpoint_path": null,
+  "session": "cache"
+ },
+ "stream_limit_bytes": 6410358417
+}

@@ -197,6 +197,29 @@ def build_simulator_and_scorer(mods: Mapping[str, Any]) -> Tuple[Any, Any]:
 
 
 
+def env_gate_requirement_error(drivejepa_dir, navsim_dir) -> Optional[str]:
+    """Return a clear error if the env gate is missing its required checkouts, else None.
+
+    The official import chain lives under Drive-JEPA ``navsim_v1``. The navsim
+    checkout is the pinned tree used with that scorer on the Job 3 host.
+    """
+    problems = []
+    if not drivejepa_dir:
+        problems.append(
+            "--drivejepa-dir is required (Drive-JEPA "
+            "548bb8215e3aae18e162a0f12f1ba83b4d3eb57e, navsim_v1 first on sys.path)"
+        )
+    elif not Path(drivejepa_dir).is_dir():
+        problems.append(f"--drivejepa-dir is not a directory: {drivejepa_dir}")
+    if not navsim_dir:
+        problems.append("--navsim-dir is required (navsim 0a380a9063d7162ec93d0f51e9990ebac585f720)")
+    elif not Path(navsim_dir).is_dir():
+        problems.append(f"--navsim-dir is not a directory: {navsim_dir}")
+    if not problems:
+        return None
+    return "env gate requires --drivejepa-dir and --navsim-dir; " + "; ".join(problems)
+
+
 def run_env_gate(drivejepa_dir: Optional[Path]) -> Dict[str, Any]:
     """Import the official scorer chain and build a tiny synthetic Trajectory / simulator.
 

@@ -341,3 +341,106 @@ def find_checkpoint_dir(root: Path) -> Path:
     if pts:
         return pts[0].parent
     raise FileNotFoundError(f"no Job 3 checkpoints under {root}")
+
+
+def _as_int(value, default=0) -> int:
+    try:
+        if value is None:
+            return default
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _manifest_asset_bytes(doc: dict) -> int:
+    """Sum metric_cache.tar and maps zip sizes recorded in a packed-asset manifest."""
+    if not isinstance(doc, dict):
+        return 0
+    total = 0
+    found = False
+    for key in (ASSET_TAR, ASSET_MAPS):
+        entry = doc.get(key)
+        if isinstance(entry, dict) and "bytes" in entry:
+            total += _as_int(entry.get("bytes"))
+            found = True
+    return total if found else 0
+
+
+def _status_streamed_bytes(path: Path) -> Optional[int]:
+    if not path.is_file():
+        return None
+    try:
+        doc = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return None
+    if not isinstance(doc, dict) or "streamed_bytes" not in doc:
+        return None
+    return _as_int(doc.get("streamed_bytes"))
+
+
+def prior_billed_bytes(root=None, bundle=None) -> int:
+    """Bytes already billed by the cache session that packed these assets.
+
+    Prefer a positive ``status.json`` ``streamed_bytes`` (includes retries).
+    If every status file is missing or reports 0 (the v6 cache session flushed
+    0 because of a bookkeeping bug), fall back to the sum of asset sizes in
+    ``ASSETS_MANIFEST.json`` / ``assets_manifest.json``.
+    """
+    seeds = []
+    if bundle:
+        if bundle.get("root") is not None:
+            seeds.append(Path(bundle["root"]))
+        for key in ("metric_cache_tar", "maps_zip"):
+            p = bundle.get(key)
+            if p is not None:
+                seeds.append(Path(p).parent)
+    if root is not None:
+        seeds.append(Path(root))
+
+    expanded = []
+    seen = set()
+    for d in seeds:
+        for cand in (
+            d,
+            d / "small",
+            d / "scoring_assets",
+            d / "job3",
+            d / "job3" / "small",
+            d / "job3" / "scoring_assets",
+            d.parent,
+            d.parent / "small",
+            d.parent / "job3" / "small",
+            d.parent / "scoring_assets",
+        ):
+            try:
+                key = cand.resolve() if cand.exists() else cand
+            except OSError:
+                key = cand
+            if key in seen:
+                continue
+            seen.add(key)
+            expanded.append(cand)
+
+    status_values = []
+    manifest_values = []
+    for d in expanded:
+        v = _status_streamed_bytes(d / "status.json")
+        if v is not None:
+            status_values.append(v)
+        for name in ("ASSETS_MANIFEST.json", "assets_manifest.json"):
+            p = d / name
+            if not p.is_file():
+                continue
+            try:
+                doc = json.loads(p.read_text())
+            except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+                continue
+            n = _manifest_asset_bytes(doc)
+            if n:
+                manifest_values.append(n)
+    for v in status_values:
+        if v > 0:
+            return v
+    if manifest_values:
+        return max(manifest_values)
+    return 0
