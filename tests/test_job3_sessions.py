@@ -10,12 +10,16 @@ import pytest
 import torch
 
 from ic041.job3_sessions import (
-    SCORE_SECONDS_ESTIMATE, SCORE_SESSION_RUNS, collect_scores, find_asset_bundle,
-    load_run_checkpoint, map_ordered, parse_score_runs, prereg_runs,
-    save_run_checkpoint, should_stop_before_run, write_run_score,
+    SCORE_SECONDS_ESTIMATE, SCORE_SESSION_RUNS, accept_existing_checkpoint,
+    atomic_torch_save, atomic_write_text, checkpoint_is_complete, collect_scores,
+    existing_run_score_ok, find_asset_bundle, load_expected_ckpt_shas,
+    load_run_checkpoint, load_train_state, map_ordered, matching_resume_record,
+    merge_manifest_rows, parse_score_runs, prereg_runs, remaining_train_runs,
+    save_run_checkpoint, save_train_state, should_stop_before_run,
+    train_session_stop_message, write_run_score,
 )
 from ic041.planner import PlannerCore
-from ic041.train import TrainConfig, build_model
+from ic041.train import TrainConfig, build_model, train as train_arm
 from tools.run_job3 import SEEDS, TRAIN_ARMS, parse_args, run
 
 from tests.test_job3_pipeline import _args, _core, _write_shards
@@ -136,6 +140,12 @@ def _tiny_args(tmp: Path, n=16, **extra):
                 argv[i + 1] = str(extra["session_seconds"])
     if extra.get("skip_stream") is False:
         argv.remove("--skip-stream")
+    if extra.get("resume_checkpoints"):
+        argv.append("--resume-checkpoints")
+    if extra.get("no_resume_checkpoints"):
+        argv.append("--no-resume-checkpoints")
+    if extra.get("expected_ckpt_sha"):
+        argv.extend(["--expected-ckpt-sha", extra["expected_ckpt_sha"]])
     return parse_args(argv)
 
 
@@ -618,3 +628,378 @@ def test_cache_session_records_streamed_bytes_and_later_sessions_count_prior(tmp
     status = json.loads((tmp_path / "score_work" / "small" / "status.json").read_text())
     assert status["prior_streamed_bytes"] == 4_153_507_771
     assert status["streamed_bytes"] == 0
+
+
+def test_matching_resume_skips_on_sha_match_and_retrains_otherwise(tmp_path):
+    ckpt = tmp_path / "A1_seed0.pt"
+    ckpt.write_bytes(b"ckpt-a1-s0")
+    from ic041.job3_sessions import sha256_file
+    sha = sha256_file(ckpt)
+    man = {"runs": [{"arm": "A1", "seed": 0, "path": "A1_seed0.pt", "sha256": sha, "bytes": 10}]}
+    rec, reason = matching_resume_record(ckpt, "A1", 0, man)
+    assert reason == "match" and rec["sha256"] == sha
+
+    rec, reason = matching_resume_record(tmp_path / "missing.pt", "A1", 0, man)
+    assert rec is None and reason == "missing"
+
+    rec, reason = matching_resume_record(ckpt, "A1", 0, {"runs": []})
+    assert rec is None and reason == "no_manifest_entry"
+
+    man["runs"][0]["sha256"] = "0" * 64
+    rec, reason = matching_resume_record(ckpt, "A1", 0, man)
+    assert rec is None and reason == "sha256_mismatch"
+
+
+def test_merge_manifest_keeps_old_entries_and_adds_new():
+    old = [
+        {"arm": "A1", "seed": 0, "sha256": "aa"},
+        {"arm": "A1", "seed": 1, "sha256": "bb"},
+    ]
+    new = [
+        {"arm": "A1", "seed": 1, "sha256": "BB-new"},  # retrained, replaces
+        {"arm": "A5", "seed": 0, "sha256": "cc"},
+    ]
+    merged = merge_manifest_rows(old, new, SEEDS, TRAIN_ARMS)
+    by = {(r["arm"], r["seed"]): r["sha256"] for r in merged}
+    assert by[("A1", 0)] == "aa"
+    assert by[("A1", 1)] == "BB-new"
+    assert by[("A5", 0)] == "cc"
+    arms_order = [(r["arm"], r["seed"]) for r in merged]
+    assert arms_order == [("A1", 0), ("A1", 1), ("A5", 0)]
+
+
+def test_train_stop_message_lists_remaining_runs():
+    remaining = remaining_train_runs([("A1", 0)], {"A1": (0, 1), "A5": (0, 1, 2)}, ("A1", "A5"))
+    assert remaining == [("A1", 1), ("A5", 0), ("A5", 1), ("A5", 2)]
+    msg = train_session_stop_message("A5", 0, remaining, when="before")
+    assert "before training A5 seed 0" in msg
+    assert "remaining A1:1, A5:0, A5:1, A5:2" in msg
+
+
+def _write_dummy_ckpt(dir: Path, arm: str, seed: int, payload=None):
+    from ic041.job3_sessions import checkpoint_name, sha256_file
+    dir.mkdir(parents=True, exist_ok=True)
+    path = dir / checkpoint_name(arm, seed)
+    path.write_bytes(payload if payload is not None else f"{arm}:{seed}".encode())
+    return {"arm": arm, "seed": int(seed), "path": path.name,
+            "sha256": sha256_file(path), "bytes": int(path.stat().st_size)}
+
+
+def _partial_train_bundle(tmp: Path, *, include_a5=False, mismatch_a5_0=False, drop_a5_1_entry=False):
+    """Write dummy A1–A4 (and optionally A5) checkpoints + manifest + lr json."""
+    ckpt = tmp / "checkpoints"
+    rows = []
+    for arm in TRAIN_ARMS:
+        if arm == "A5" and not include_a5:
+            continue
+        for seed in SEEDS[arm]:
+            rows.append(_write_dummy_ckpt(ckpt, arm, seed))
+        (ckpt / f"lr_{arm}.json").write_text(json.dumps({
+            "best_lr": 0.001, "best_gate_lr_mult": 1.0,
+            "val_l1_by_lr": {"0.001": 0.1},
+        }) + "\n")
+    if mismatch_a5_0:
+        # Change the file after hashing so the manifest no longer matches.
+        (ckpt / "A5_seed0.pt").write_bytes(b"corrupted-a5-0")
+    if drop_a5_1_entry:
+        rows = [r for r in rows if not (r["arm"] == "A5" and r["seed"] == 1)]
+    man = {"runs": rows, "adapter_params": 1}
+    (ckpt / "checkpoints_manifest.json").write_text(json.dumps(man, indent=1) + "\n")
+    return ckpt, man
+
+
+def test_resume_skips_matches_retrains_mismatch_and_merges_manifest(tmp_path):
+    ckpt, _man = _partial_train_bundle(tmp_path, include_a5=True,
+                                       mismatch_a5_0=True, drop_a5_1_entry=True)
+    # No recorded A5 LR, so selection is rerun (deterministic) for the retrained seeds.
+    (ckpt / "lr_A5.json").unlink()
+    from ic041.job3_sessions import sha256_file
+    sha_a1_0 = sha256_file(ckpt / "A1_seed0.pt")
+    sha_a5_2 = sha256_file(ckpt / "A5_seed2.pt")
+    args = _tiny_args(tmp_path, n=16, session="train", resume_checkpoints=True,
+                      checkpoint_out=str(ckpt))
+    rc = run(args, core=_core(), check_ckpt=False, expected_scenes=16, n_v0=8,
+             scorer=_const_scorer(16))
+    assert rc == 0
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "train_complete"
+    assert "A1:0" in status["resumed_runs"]
+    assert "A5:2" in status["resumed_runs"]
+    assert "A5:0" in status["trained_runs"]
+    assert "A5:1" in status["trained_runs"]
+    assert "A5:2" not in status["trained_runs"]
+    assert status["remaining_runs"] == []
+    assert status["lr_selection"]["A1"]["method"] == "reused"
+    assert status["lr_selection"]["A5"]["method"] == "rerun"
+    man = json.loads((ckpt / "checkpoints_manifest.json").read_text())
+    by = {(r["arm"], r["seed"]): r for r in man["runs"]}
+    assert len(man["runs"]) == 24
+    assert by[("A1", 0)]["sha256"] == sha_a1_0
+    assert by[("A5", 2)]["sha256"] == sha_a5_2
+    assert by[("A5", 0)]["sha256"] != sha_a5_2
+    assert by[("A5", 0)]["sha256"] != "corrupted"
+    assert by[("A5", 1)]["sha256"]
+    # The retrained files are real planner checkpoints, not the dummy payloads.
+    assert sha256_file(ckpt / "A5_seed0.pt") == by[("A5", 0)]["sha256"]
+    log = (tmp_path / "work" / "small" / "log.txt").read_text()
+    assert "resumed A1 seed=0 sha256=" in log
+    assert "retrain A5 seed=0: sha256=" in log
+    assert "retrain A5 seed=1: checkpoint present but incomplete or unreadable" in log
+
+
+def test_train_session_stop_reports_remaining_runs(tmp_path):
+    ckpt, _man = _partial_train_bundle(tmp_path, include_a5=False)
+    args = _tiny_args(tmp_path, n=16, session="train", resume_checkpoints=True,
+                      checkpoint_out=str(ckpt), session_seconds=100, reserve_seconds=0)
+    import tools.run_job3 as rj
+    orig = rj.time.time
+
+    def wrapped():
+        # After A4 has been recorded as resumed, the next time check is A5.
+        status_path = tmp_path / "work" / "small" / "status.json"
+        if status_path.is_file():
+            try:
+                st = json.loads(status_path.read_text())
+            except json.JSONDecodeError:
+                st = {}
+            if "A4:4" in st.get("resumed_runs", []):
+                return 10_000.0
+        return 0.0
+
+    rj.time.time = wrapped
+    try:
+        rc = run(args, core=_core(), check_ckpt=False, expected_scenes=16, n_v0=8,
+                 scorer=_const_scorer(16))
+    finally:
+        rj.time.time = orig
+    assert rc == 1
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "stopped:session"
+    assert status["remaining_runs"] == ["A5:0", "A5:1", "A5:2"]
+    assert "A4:4" in status["resumed_runs"]
+    assert "A5:0" not in status.get("trained_runs", [])
+    assert not (ckpt / "A5_seed0.pt").is_file()
+    man = json.loads((ckpt / "checkpoints_manifest.json").read_text())
+    assert all(r["arm"] != "A5" for r in man["runs"])
+    assert { (r["arm"], r["seed"]) for r in man["runs"] } == {
+        (arm, int(s)) for arm in TRAIN_ARMS if arm != "A5" for s in SEEDS[arm]
+    }
+    log = (tmp_path / "work" / "small" / "log.txt").read_text()
+    assert "remaining A5:0, A5:1, A5:2" in log
+
+
+def test_resume_checkpoints_is_on_by_default():
+    args = parse_args([
+        "--work", str(REPO / "out" / "parse_only"), "--session", "train",
+        "--allow-cpu", "--ic041-dir", str(REPO), "--skip-stream",
+    ])
+    assert args.resume_checkpoints is True
+    args = parse_args([
+        "--work", str(REPO / "out" / "parse_only"), "--session", "train",
+        "--allow-cpu", "--ic041-dir", str(REPO), "--skip-stream",
+        "--no-resume-checkpoints",
+    ])
+    assert args.resume_checkpoints is False
+
+
+def _complete_blob(arm="A1", seed=0):
+    return {
+        "state_dict": {"w": torch.zeros(3)},
+        "arm": arm,
+        "seed": int(seed),
+        "cfg": {"arm": arm, "seed": int(seed), "lr": 0.001, "epochs": 1},
+    }
+
+
+def test_load_expected_ckpt_shas_and_accept_existing(tmp_path):
+    a1 = tmp_path / "A1_seed0.pt"
+    atomic_torch_save(_complete_blob("A1", 0), a1)
+    from ic041.job3_sessions import sha256_file
+    sha = sha256_file(a1)
+    pin = tmp_path / "expected.txt"
+    pin.write_text(f"# comment\n{sha}  A1_seed0.pt\n")
+    shas = load_expected_ckpt_shas(pin)
+    assert shas[("A1", 0)] == sha
+
+    rec, reason = accept_existing_checkpoint(a1, "A1", 0, manifest={"runs": []}, expected_shas=shas)
+    assert reason == "match_expected" and rec["sha256"] == sha
+
+    rec, reason = accept_existing_checkpoint(
+        a1, "A1", 0, manifest={"runs": [{"arm": "A1", "seed": 0, "sha256": "0" * 64}]},
+        expected_shas={("A1", 0): "0" * 64},
+    )
+    assert rec is None and reason == "sha256_mismatch"
+
+    # Stale manifest (no entry): a complete file is accepted and its sha recorded.
+    rec, reason = accept_existing_checkpoint(a1, "A1", 0, manifest={"runs": []}, expected_shas=None)
+    assert reason == "loaded_complete" and rec["sha256"] == sha
+
+    # Manifest match still wins when there is no expected pin.
+    rec, reason = accept_existing_checkpoint(
+        a1, "A1", 0, manifest={"runs": [{"arm": "A1", "seed": 0, "sha256": sha}]},
+        expected_shas=None,
+    )
+    assert reason == "match_manifest"
+
+    junk = tmp_path / "A1_seed1.pt"
+    junk.write_bytes(b"not-a-checkpoint")
+    rec, reason = accept_existing_checkpoint(junk, "A1", 1, manifest={"runs": []})
+    assert rec is None and reason == "incomplete"
+    ok, detail = checkpoint_is_complete(junk)
+    assert ok is False
+
+
+def test_atomic_writes_replace_a_complete_file(tmp_path):
+    dest = tmp_path / "A1_seed0.pt"
+    atomic_write_text(dest, "one\n")
+    assert dest.read_text() == "one\n"
+    assert not (tmp_path / "A1_seed0.pt.tmp").is_file()
+    atomic_torch_save(_complete_blob(), dest)
+    assert dest.is_file() and dest.stat().st_size > 0
+    assert not list(tmp_path.glob("*.tmp"))
+    ok, sha = checkpoint_is_complete(dest)
+    assert ok and len(sha) == 64
+
+
+def test_existing_run_score_ok_requires_both_files_and_length(tmp_path):
+    rec = write_run_score(tmp_path, "A1", 0, {"per_scene": np.arange(8, dtype=np.float64)}, 8)
+    got, ps = existing_run_score_ok(tmp_path, "A1", 0, 8)
+    assert got["overall_pdms"] == rec["overall_pdms"] and len(ps) == 8
+    assert existing_run_score_ok(tmp_path, "A1", 0, 16)[0] is None
+    (tmp_path / "scores_A1_seed0.npz").unlink()
+    assert existing_run_score_ok(tmp_path, "A1", 0, 8)[0] is None
+
+
+def test_mid_seed_train_state_resumes_remaining_epochs():
+    core = PlannerCore(d_model=32, d_ffn=64, num_layers=1, num_head=4).eval()
+    rng = np.random.default_rng(0)
+    def pack(n, seed):
+        tok = rng.normal(size=(n, 3, 16, 32)).astype(np.float16)
+        status = np.zeros((n, 8), np.float32)
+        status[np.arange(n), rng.integers(0, 3, n)] = 1
+        gt = np.zeros((n, 8, 3), np.float32)
+        gt[:, :, 0] = np.linspace(1, 8, 8)[None]
+        return {"tokens": tok, "status": status, "gt": gt, "log_name": np.array([f"l{i}" for i in range(n)])}
+    tr, va = pack(32, 0), pack(16, 1)
+    cfg = TrainConfig(arm="A2", seed=0, lr=1e-3, epochs=2, batch_size=16)
+    states = []
+    r1 = train_arm(core, tr, va, cfg, after_epoch=states.append)
+    assert len(states) == 2 and states[0]["epoch"] == 1
+    # Replay from the epoch-1 state: the second epoch must run once more.
+    states2 = []
+    r2 = train_arm(core, tr, va, cfg, resume_state=states[0], after_epoch=states2.append)
+    assert [s["epoch"] for s in states2] == [2]
+    assert len(r2["history"]) == 2
+    assert r2["history"][0]["epoch"] == 1
+    assert r2["n_trainable"] == r1["n_trainable"]
+
+
+def test_resume_uses_expected_sha_when_manifest_is_stale(tmp_path):
+    args_t = _tiny_args(tmp_path, n=16, session="train", no_resume_checkpoints=True)
+    assert run(args_t, core=_core(), check_ckpt=False, expected_scenes=16, n_v0=8,
+               scorer=_const_scorer(16)) == 0
+    ckpt = tmp_path / "work" / "checkpoints"
+    from ic041.job3_sessions import sha256_file, checkpoint_name
+    rows = []
+    lines = []
+    for arm in TRAIN_ARMS:
+        for seed in SEEDS[arm]:
+            path = ckpt / checkpoint_name(arm, seed)
+            sha = sha256_file(path)
+            lines.append(f"{sha}  {path.name}")
+            # Stale manifest: only through A2 seed 3, as on the interrupted volume.
+            if arm in ("A1", "A1b") or (arm == "A2" and int(seed) <= 3):
+                rows.append({"arm": arm, "seed": int(seed), "path": path.name, "sha256": sha,
+                             "bytes": int(path.stat().st_size)})
+    (ckpt / "checkpoints_manifest.json").write_text(json.dumps({"runs": rows, "adapter_params": 1}, indent=1) + "\n")
+    pin = tmp_path / "expected_ckpt_sha256.txt"
+    pin.write_text("\n".join(lines) + "\n")
+    args = _tiny_args(tmp_path, n=16, session="train", checkpoint_out=str(ckpt),
+                      expected_ckpt_sha=str(pin))
+    rc = run(args, core=_core(), check_ckpt=False, expected_scenes=16, n_v0=8,
+             scorer=_const_scorer(16))
+    assert rc == 0
+    status = json.loads((tmp_path / "work" / "small" / "status.json").read_text())
+    assert status["final"] == "train_complete"
+    assert status["trained_runs"] == []
+    assert "A2:4" in status["resumed_runs"]
+    assert "A3:0" in status["resumed_runs"]
+    assert "A4:4" in status["resumed_runs"]
+    assert "A5:2" in status["resumed_runs"]
+    assert len(status["resumed_runs"]) == 24
+    log = (tmp_path / "work" / "small" / "log.txt").read_text()
+    assert "via=match_expected" in log
+    man = json.loads((ckpt / "checkpoints_manifest.json").read_text())
+    assert len(man["runs"]) == 24
+
+
+def test_s1_scores_without_a4_a5_or_train_complete(tmp_path):
+    args_t = _tiny_args(tmp_path, n=16, session="train", no_resume_checkpoints=True)
+    assert run(args_t, core=_core(), check_ckpt=False, expected_scenes=16, n_v0=8,
+               scorer=_const_scorer(16)) == 0
+    src = tmp_path / "work" / "checkpoints"
+    s1_ckpt = tmp_path / "s1_ckpts"
+    s1_ckpt.mkdir()
+    from ic041.job3_sessions import sha256_file, checkpoint_name, SCORE_SESSION_RUNS
+    s1_trained = [(a, s) for a, s in SCORE_SESSION_RUNS["S1"] if a != "A0"]
+    lines = []
+    for arm, seed in s1_trained:
+        path = src / checkpoint_name(arm, seed)
+        dest = s1_ckpt / path.name
+        dest.write_bytes(path.read_bytes())
+        lines.append(f"{sha256_file(dest)}  {dest.name}")
+    # Deliberately no manifest, no lr_A4/lr_A5, no A4/A5 checkpoints, no train_complete status.
+    assert not (s1_ckpt / "A4_seed0.pt").is_file()
+    assert not (s1_ckpt / "A5_seed0.pt").is_file()
+    pin = s1_ckpt / "expected_ckpt_sha256.txt"
+    pin.write_text("\n".join(lines) + "\n")
+    args = parse_args([
+        "--work", str(tmp_path / "score_work"),
+        "--scratch", str(tmp_path / "scratch"),
+        "--navtest-features", str(tmp_path / "nav"),
+        "--train-features", str(tmp_path / "train"),
+        "--checkpoint-path", str(tmp_path / "dummy.ckpt"),
+        "--checkpoint-dir", str(s1_ckpt),
+        "--expected-ckpt-sha", str(pin),
+        "--session", "score",
+        "--score-runs", "S1",
+        "--session-seconds", "3600",
+        "--reserve-seconds", "0",
+        "--score-seconds-estimate", "1",
+        "--allow-cpu",
+        "--ic041-dir", str(REPO),
+        "--skip-stream",
+        "--skip-env-gate",
+        "--skip-smoke",
+        "--epochs", "1",
+    ])
+    rc = run(args, core=_core(), check_ckpt=False, expected_scenes=16, n_v0=8,
+             scorer=_const_scorer(16, 89.0))
+    assert rc == 0
+    small = tmp_path / "score_work" / "small"
+    status = json.loads((small / "status.json").read_text())
+    assert status["final"] == "score_complete"
+    assert "train_complete" not in json.dumps(status)
+    for arm, seed in SCORE_SESSION_RUNS["S1"]:
+        assert (small / f"scores_{arm}_seed{seed}.json").is_file()
+        assert (small / f"scores_{arm}_seed{seed}.npz").is_file()
+    assert not (small / "scores_A4_seed0.json").is_file()
+    assert not (small / "scores_A5_seed0.json").is_file()
+    assert not (small / "decision.json").is_file()
+    log = (small / "log.txt").read_text()
+    assert "A4" not in log or "loaded A4" not in log
+    assert "loaded A5" not in log
+
+    # Restart: verified score tables are skipped, no A4/A5 required.
+    rc2 = run(args, core=_core(), check_ckpt=False, expected_scenes=16, n_v0=8,
+              scorer=_const_scorer(16, 12.0))
+    assert rc2 == 0
+    status2 = json.loads((small / "status.json").read_text())
+    assert status2["final"] == "score_complete"
+    resumed = status2.get("resumed_score_runs") or []
+    assert len(resumed) == len(SCORE_SESSION_RUNS["S1"])
+    log2 = (small / "log.txt").read_text()
+    assert "resumed V2 from v2.json" in log2
+    # Existing tables must not be overwritten by the new scorer value.
+    rec = json.loads((small / "scores_A0_seed0.json").read_text())
+    assert rec["overall_pdms"] == 89.0

@@ -16,7 +16,7 @@ maps as a kernel source and do not stream them again. See gpu_jobs/job3_train_ar
 """
 from __future__ import annotations
 
-import argparse, hashlib, json, os, sys, time, traceback
+import argparse, hashlib, json, os, shutil, sys, time, traceback
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
@@ -43,9 +43,13 @@ from ic041.pdm_score import (
 )
 from ic041.job3_sessions import (
     ASSET_MAPS, ASSET_TAR, SCORE_SECONDS_ESTIMATE, SCORE_SESSION_RUNS,
-    collect_scores, find_asset_bundle, find_checkpoint_dir,
-    load_run_checkpoint, parse_score_runs, prereg_runs, prior_billed_bytes,
-    save_run_checkpoint, should_stop_before_run, write_manifest, write_run_score,
+    accept_existing_checkpoint, atomic_write_text, checkpoint_name, clear_train_state,
+    collect_manifest_rows, collect_scores, existing_run_score_ok, find_asset_bundle,
+    find_checkpoint_dir, format_run_key, load_expected_ckpt_shas, load_recorded_lr,
+    load_run_checkpoint, load_train_state, merge_manifest_rows, parse_score_runs,
+    prereg_runs, prior_billed_bytes, remaining_train_runs, save_run_checkpoint,
+    save_train_state, should_stop_before_run, train_session_stop_message,
+    write_manifest, write_run_score,
 )
 
 # Byte constants (exact integers, not int(round(gb * 1e9))).
@@ -477,8 +481,7 @@ def sha256_file(path: Path, buf: int = 1 << 20) -> str:
 
 
 def write_json(path: Path, obj) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(jsonable(obj), indent=1) + "\n")
+    atomic_write_text(Path(path), json.dumps(jsonable(obj), indent=1) + "\n")
 
 
 def pack_small(small: Path, names: List[str], dest: Path) -> None:
@@ -815,6 +818,14 @@ def parse_args(argv=None):
                     help="S1, S2, all, or a comma list such as A1:0,A1:1,A2:0-4")
     ap.add_argument("--checkpoint-out", default=None, help="directory for trained arm checkpoints (session T)")
     ap.add_argument("--checkpoint-dir", default=None, help="directory or kernel output that holds those checkpoints")
+    ap.add_argument("--resume-checkpoints", action="store_true", default=True,
+                    help="session train (default): skip arm×seed runs whose checkpoint is reusable "
+                         "(expected-sha pin, matching manifest, or a complete loadable .pt); "
+                         "merge the manifest and train only the rest")
+    ap.add_argument("--no-resume-checkpoints", action="store_false", dest="resume_checkpoints",
+                    help="retrain every arm × seed even if a checkpoint already exists")
+    ap.add_argument("--expected-ckpt-sha", default=None,
+                    help="sha256sum-style file of known-good ARM_seedN.pt digests; preferred over a stale manifest")
     ap.add_argument("--assets-out", default=None, help="directory to pack metric_cache.tar and maps for later attach")
     ap.add_argument("--assets-dir", default=None, help="attached kernel output that already holds those assets")
     ap.add_argument("--assets-kernel-slug", default=None,
@@ -1366,6 +1377,17 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
             traj_a0 = predict(a0_model, navtest, cfg0)
             tokens = [str(x) for x in np.asarray(navtest["token"]).tolist()]
             official = False
+            prior_v2 = None
+            if (small / "v2.json").is_file():
+                try:
+                    prior_v2 = json.loads((small / "v2.json").read_text())
+                except json.JSONDecodeError:
+                    prior_v2 = None
+            resume_v2 = (
+                isinstance(prior_v2, dict)
+                and prior_v2.get("pass") is True
+                and int(prior_v2.get("n_scenes") or 0) == int(expected_scenes)
+            )
             if scorer is None:
                 if cache_root is None or maps_root is None or not args.drivejepa_dir:
                     return stop("stopped:scorer_paths",
@@ -1379,40 +1401,50 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
                     official = True
                 except PDMScoreError as e:
                     return stop("stopped:scorer_import", f"official PDM scorer could not be built: {e}", 1)
+                if not resume_v2:
+                    try:
+                        pre = preflight_official_scorer(
+                            traj_a0, tokens, cache_root=cache_root, maps_root=maps_root,
+                            drivejepa_dir=Path(args.drivejepa_dir), n=min(PREFLIGHT_N, expected_scenes),
+                        )
+                        write_json(small / "scorer_preflight.json", {
+                            "n_scenes": pre["n_scenes"], "overall_pdms": pre["overall_pdms"],
+                            "tokens": pre.get("tokens"),
+                        })
+                        log(f"scorer preflight pass n={pre['n_scenes']} pdms={pre['overall_pdms']}")
+                        status["phases_done"].append("scorer_preflight")
+                        flush()
+                    except PDMScoreError as e:
+                        write_json(small / "scorer_preflight.json", {"pass": False, "reason": str(e)})
+                        return stop("stopped:scorer_preflight",
+                                    f"official PDM preflight failed before V2: {e}", 1)
+            if resume_v2:
+                v2 = prior_v2
+                log(f"resumed V2 from v2.json pdms={v2.get('overall_pdms')}")
+                if "V2" not in status["phases_done"]:
+                    status["phases_done"].append("V2")
+                gate = gate_before_training(True, True)
+                write_json(small / "validity.json", {"V0": True, "V2": True, "gate": gate})
+                flush()
+            else:
                 try:
-                    pre = preflight_official_scorer(
-                        traj_a0, tokens, cache_root=cache_root, maps_root=maps_root,
-                        drivejepa_dir=Path(args.drivejepa_dir), n=min(PREFLIGHT_N, expected_scenes),
-                    )
-                    write_json(small / "scorer_preflight.json", {
-                        "n_scenes": pre["n_scenes"], "overall_pdms": pre["overall_pdms"],
-                        "tokens": pre.get("tokens"),
-                    })
-                    log(f"scorer preflight pass n={pre['n_scenes']} pdms={pre['overall_pdms']}")
-                    status["phases_done"].append("scorer_preflight")
-                    flush()
-                except PDMScoreError as e:
-                    write_json(small / "scorer_preflight.json", {"pass": False, "reason": str(e)})
-                    return stop("stopped:scorer_preflight",
-                                f"official PDM preflight failed before V2: {e}", 1)
-            try:
-                v2 = run_v2(traj_a0, scorer, expected_scenes=expected_scenes)
-            except Exception as e:
-                v2 = v2_report(float("nan"), int(traj_a0.shape[0]), expected_scenes=expected_scenes)
-                v2["reason"] = f"scorer error: {e}"
-                v2["traceback"] = traceback.format_exc()
+                    v2 = run_v2(traj_a0, scorer, expected_scenes=expected_scenes)
+                except Exception as e:
+                    v2 = v2_report(float("nan"), int(traj_a0.shape[0]), expected_scenes=expected_scenes)
+                    v2["reason"] = f"scorer error: {e}"
+                    v2["traceback"] = traceback.format_exc()
+                    write_json(small / "v2.json", v2)
+                    write_json(small / "validity.json", {"V0": True, "V2": False, "gate": gate_before_training(True, False)})
+                    return stop("stopped:V2", f"V2 scorer failed: {e}", 1)
                 write_json(small / "v2.json", v2)
-                write_json(small / "validity.json", {"V0": True, "V2": False, "gate": gate_before_training(True, False)})
-                return stop("stopped:V2", f"V2 scorer failed: {e}", 1)
-            write_json(small / "v2.json", v2)
-            status["phases_done"].append("V2")
-            log(f"V2 pass={v2['pass']} pdms={v2['overall_pdms']} abs_diff={v2['abs_diff']}")
-            flush()
-            gate = gate_before_training(True, v2["pass"])
-            write_json(small / "validity.json", {"V0": True, "V2": v2["pass"], "gate": gate})
-            if not v2["pass"]:
-                pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
-                return stop("stopped:V2", f"V2 failed: {v2['reason']}", 1)
+                status["phases_done"].append("V2")
+                log(f"V2 pass={v2['pass']} pdms={v2['overall_pdms']} abs_diff={v2['abs_diff']}")
+                flush()
+                gate = gate_before_training(True, v2["pass"])
+                write_json(small / "validity.json", {"V0": True, "V2": v2["pass"], "gate": gate})
+                if not v2["pass"]:
+                    pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+                    return stop("stopped:V2", f"V2 failed: {v2['reason']}", 1)
             if stop_after == "V2":
                 pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
                 flush(final="gates_passed")
@@ -1437,33 +1469,174 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         cfgs = {"A0": {0: cfg0}}
         ckpt_rows = []
         ckpt_out = Path(args.checkpoint_out) if getattr(args, "checkpoint_out", None) else (work / "checkpoints")
+        resume = bool(getattr(args, "resume_checkpoints", False)) and session_mode != "score"
+        resume_dirs = [ckpt_out]
+        if getattr(args, "checkpoint_dir", None):
+            try:
+                resume_dirs.append(find_checkpoint_dir(Path(args.checkpoint_dir)))
+            except FileNotFoundError:
+                resume_dirs.append(Path(args.checkpoint_dir))
+        resume_dirs.append(small)
+        # Unique, existing first, preserving order.
+        seen_dirs = set()
+        dirs_unique = []
+        for d in resume_dirs:
+            if d is None:
+                continue
+            d = Path(d)
+            key = d.resolve() if d.exists() else d
+            if key in seen_dirs:
+                continue
+            seen_dirs.add(key)
+            dirs_unique.append(d)
+        resume_dirs = dirs_unique
+        prior_rows = collect_manifest_rows(resume_dirs) if resume else []
+        prior_manifest = {"runs": prior_rows}
+        expected_shas = {}
+        if getattr(args, "expected_ckpt_sha", None):
+            expected_shas = load_expected_ckpt_shas(Path(args.expected_ckpt_sha))
+            log(f"expected-ckpt-sha {args.expected_ckpt_sha}: {len(expected_shas)} pinned arm × seed runs")
+        status["lr_selection"] = {}
+        status["resumed_runs"] = []
+        status["trained_runs"] = []
+        status["remaining_runs"] = [format_run_key(a, s) for a, s in remaining_train_runs([], SEEDS, TRAIN_ARMS)]
+
+        def _flush_train_manifest():
+            ordered = merge_manifest_rows(prior_rows, ckpt_rows, SEEDS, TRAIN_ARMS)
+            extra = {"adapter_params": adapter_params, "released_ckpt_sha256": ckpt_hash}
+            write_manifest(ckpt_out / "checkpoints_manifest.json", ordered, extra=extra)
+            write_manifest(small / "checkpoints_manifest.json", ordered, extra=extra)
+            done = [(r["arm"], int(r["seed"])) for r in ordered]
+            status["remaining_runs"] = [format_run_key(a, s) for a, s in remaining_train_runs(done, SEEDS, TRAIN_ARMS)]
+            return ordered
+
+        def _stop_train_session(arm, seed, when="before"):
+            ordered = _flush_train_manifest()
+            done = [(r["arm"], int(r["seed"])) for r in ordered]
+            remaining = remaining_train_runs(done, SEEDS, TRAIN_ARMS)
+            # Include the seed we have not started (or not finished) even if a stale file exists.
+            if (arm, int(seed)) not in remaining:
+                remaining = [(arm, int(seed))] + [r for r in remaining if r != (arm, int(seed))]
+            status["remaining_runs"] = [format_run_key(a, s) for a, s in remaining]
+            pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+            return stop("stopped:session", train_session_stop_message(arm, seed, remaining, when=when), 1)
+
+        def _persist_lr(arm, lr_rep, *, method, src=None):
+            doc = {
+                "best_lr": lr_rep["best_lr"],
+                "best_gate_lr_mult": float(lr_rep.get("best_gate_lr_mult", 1.0)),
+                "val_l1_by_lr": {str(k): v for k, v in (lr_rep.get("val_l1_by_lr") or {}).items()},
+                "val_l1_by_hparams": lr_rep.get("val_l1_by_hparams"),
+                "method": method,
+            }
+            write_json(small / f"lr_{arm}.json", doc)
+            write_json(ckpt_out / f"lr_{arm}.json", doc)
+            rec = {"method": method}
+            if src:
+                rec["path"] = str(src)
+            status["lr_selection"][arm] = rec
+            return doc
+
         if session_mode != "score":
+            if resume:
+                log(f"resume-checkpoints enabled; searching {', '.join(str(d) for d in resume_dirs)}")
             for arm in TRAIN_ARMS:
-                if time.time() - t_start > args.session_seconds - args.reserve_seconds:
-                    return stop("stopped:session",
-                                f"session budget exhausted before training {arm}; stop and report, do not silently restart", 1)
-                base = TrainConfig(arm=arm, seed=0, epochs=args.epochs, batch_size=args.batch_size,
-                                   device=device, amp_bf16=is_cuda_device(device))
-                lr_rep = select_lr(core, train_data, val_data, base, lrs=LRS, adapter_params=adapter_params)
-                best_lr = lr_rep["best_lr"]
-                best_g = float(lr_rep.get("best_gate_lr_mult", 1.0))
-                write_json(small / f"lr_{arm}.json", {
-                    "best_lr": best_lr,
-                    "best_gate_lr_mult": best_g,
-                    "val_l1_by_lr": {str(k): v for k, v in lr_rep["val_l1_by_lr"].items()},
-                    "val_l1_by_hparams": lr_rep.get("val_l1_by_hparams"),
-                })
                 histories[arm] = {}
                 cfgs[arm] = {}
                 models[arm] = {}
-                for seed in SEEDS[arm]:
+                to_resume = {}
+                to_train = []
+                if resume:
+                    for seed in SEEDS[arm]:
+                        found_path = None
+                        for d in resume_dirs:
+                            cand = Path(d) / checkpoint_name(arm, seed)
+                            if cand.is_file():
+                                found_path = cand
+                                break
+                        rec, reason = accept_existing_checkpoint(
+                            found_path if found_path is not None else (ckpt_out / checkpoint_name(arm, seed)),
+                            arm, seed, manifest=prior_manifest, expected_shas=expected_shas or None,
+                        )
+                        if rec is not None:
+                            dest = ckpt_out / checkpoint_name(arm, seed)
+                            if found_path is not None and found_path.resolve() != dest.resolve():
+                                dest.parent.mkdir(parents=True, exist_ok=True)
+                                tmp = dest.with_name(dest.name + ".tmp")
+                                shutil.copy2(found_path, tmp)
+                                os.replace(tmp, dest)
+                                rec, reason = accept_existing_checkpoint(
+                                    dest, arm, seed, manifest={"runs": [rec]},
+                                    expected_shas=expected_shas or None,
+                                )
+                            rec["path"] = dest.name
+                            to_resume[int(seed)] = (rec, reason)
+                        else:
+                            if reason == "sha256_mismatch":
+                                got = sha256_file(found_path) if found_path is not None and found_path.is_file() else None
+                                log(f"retrain {arm} seed={seed}: sha256={got} != expected or manifest pin")
+                            elif reason == "incomplete":
+                                log(f"retrain {arm} seed={seed}: checkpoint present but incomplete or unreadable")
+                            elif reason == "no_manifest_entry":
+                                log(f"retrain {arm} seed={seed}: checkpoint present but no manifest entry and not loadable")
+                            to_train.append(int(seed))
+                else:
+                    to_train = [int(s) for s in SEEDS[arm]]
+
+                # Record valid resumes immediately so a later session-cap stop keeps them.
+                for seed, (rec, reason) in to_resume.items():
+                    ckpt_rows.append(rec)
+                    status["resumed_runs"].append(format_run_key(arm, seed))
+                    log(f"resumed {arm} seed={seed} sha256={rec['sha256']} via={reason}")
+                if to_resume:
+                    _flush_train_manifest()
+                    pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+                    flush()
+
+                if not to_train:
+                    reused = load_recorded_lr(resume_dirs + [ckpt_out, small], arm) if resume else None
+                    if reused is not None:
+                        _persist_lr(arm, reused, method="reused", src=reused.get("_path"))
+                        log(f"lr {arm} reused from {reused.get('_path')} best_lr={reused['best_lr']}")
+                    else:
+                        status["lr_selection"][arm] = {"method": "not_needed_resumed"}
+                    status["phases_done"].append(f"train_{arm}")
+                    flush()
+                    continue
+
+                first_seed = to_train[0]
+                if time.time() - t_start > args.session_seconds - args.reserve_seconds:
+                    return _stop_train_session(arm, first_seed, when="before")
+
+                reused = load_recorded_lr(resume_dirs + [ckpt_out, small], arm) if resume else None
+                if reused is not None:
+                    lr_rep = reused
+                    _persist_lr(arm, lr_rep, method="reused", src=reused.get("_path"))
+                    log(f"lr {arm} reused from {reused.get('_path')} best_lr={lr_rep['best_lr']}")
+                else:
+                    base = TrainConfig(arm=arm, seed=0, epochs=args.epochs, batch_size=args.batch_size,
+                                       device=device, amp_bf16=is_cuda_device(device))
+                    lr_rep = select_lr(core, train_data, val_data, base, lrs=LRS, adapter_params=adapter_params)
+                    _persist_lr(arm, lr_rep, method="rerun")
+                    log(f"lr {arm} rerun best_lr={lr_rep['best_lr']}")
+                best_lr = lr_rep["best_lr"]
+                best_g = float(lr_rep.get("best_gate_lr_mult", 1.0))
+
+                for seed in to_train:
                     if time.time() - t_start > args.session_seconds - args.reserve_seconds:
-                        return stop("stopped:session",
-                                    f"session budget exhausted during {arm} seed {seed}; stop and report, do not silently restart", 1)
+                        return _stop_train_session(arm, seed, when="during")
                     cfg = TrainConfig(arm=arm, seed=seed, lr=best_lr, gate_lr_mult=best_g,
                                       epochs=args.epochs, batch_size=args.batch_size, device=device,
                                       amp_bf16=is_cuda_device(device))
-                    result = train(core, train_data, val_data, cfg, adapter_params=adapter_params)
+                    mid = load_train_state(ckpt_out, arm, seed) if resume else None
+                    if mid is not None:
+                        log(f"resume mid-seed {arm} seed={seed} from epoch {int(mid.get('epoch') or 0)}")
+
+                    def _after_epoch(state, _arm=arm, _seed=seed):
+                        save_train_state(ckpt_out, _arm, _seed, state)
+
+                    result = train(core, train_data, val_data, cfg, adapter_params=adapter_params,
+                                   resume_state=mid, after_epoch=_after_epoch)
                     histories[arm][seed] = result["history"]
                     models[arm][seed] = result["model"]
                     cfgs[arm][seed] = cfg
@@ -1473,50 +1646,75 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
                                "best_epoch": result.get("best_epoch"),
                                "adapter_params": adapter_params},
                     )
+                    clear_train_state(ckpt_out, arm, seed)
+                    # Per-seed checkpoint + manifest flush: a session-cap or preemption stop must not lose finished seeds.
                     ckpt_rows.append(rec)
-                    write_manifest(ckpt_out / "checkpoints_manifest.json", ckpt_rows, extra={
-                        "adapter_params": adapter_params,
-                        "released_ckpt_sha256": ckpt_hash,
-                    })
-                    write_manifest(small / "checkpoints_manifest.json", ckpt_rows, extra={
-                        "adapter_params": adapter_params,
-                        "released_ckpt_sha256": ckpt_hash,
-                    })
+                    status["trained_runs"].append(format_run_key(arm, seed))
+                    _flush_train_manifest()
                     log(f"trained {arm} seed={seed} best_epoch={result.get('best_epoch')} "
                         f"n_trainable={result['n_trainable']} ckpt={rec['path']} sha256={rec['sha256']}")
                     pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
+                    flush()
                 status["phases_done"].append(f"train_{arm}")
                 flush()
             if session_mode == "train":
-                log(f"train session complete; {len(ckpt_rows)} checkpoints under {ckpt_out}")
+                ordered = _flush_train_manifest()
+                log(f"train session complete; {len(ordered)} checkpoints under {ckpt_out}")
                 flush(final="train_complete")
                 pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
                 return 0
         else:
-            # Scoring session: load manifested checkpoints; A0 is the frozen released core.
+            # Scoring session: load only the planned trained arms. S1 must not require
+            # train_complete, A4/A5 checkpoints, or A4/A5 LR records.
+            run_spec_early = getattr(args, "score_runs", None)
+            if not run_spec_early:
+                return stop("stopped:score_runs", "--score-runs (S1, S2, all, or ARM:SEED list) is required for a scoring session", 1)
             try:
-                ckpt_dir = find_checkpoint_dir(Path(args.checkpoint_dir) if args.checkpoint_dir else ckpt_out)
-            except FileNotFoundError as e:
-                return stop("stopped:checkpoints_missing", str(e), 1)
-            manifest = {}
-            man_path = ckpt_dir / "checkpoints_manifest.json"
-            if man_path.is_file():
-                manifest = json.loads(man_path.read_text())
-                write_json(small / "checkpoints_manifest.json", manifest)
-            sha_by = {(r["arm"], int(r["seed"])): r.get("sha256") for r in manifest.get("runs", [])}
-            ap = manifest.get("adapter_params", adapter_params)
-            log(f"loading checkpoints from {ckpt_dir}")
-            for arm in TRAIN_ARMS:
-                models[arm] = {}
-                cfgs[arm] = {}
-                for seed in SEEDS[arm]:
-                    model, cfg, got = load_run_checkpoint(
-                        ckpt_dir, arm, seed, core, device,
-                        expected_sha256=sha_by.get((arm, int(seed))), adapter_params=ap,
-                    )
-                    models[arm][seed] = model
-                    cfgs[arm][seed] = cfg
-                    log(f"loaded {arm} seed={seed} sha256={got}")
+                planned_runs_early = parse_score_runs(run_spec_early, seeds=SEEDS, train_arms=TRAIN_ARMS)
+            except ValueError as e:
+                return stop("stopped:score_runs", str(e), 1)
+            need_ckpts = [(a, s) for a, s in planned_runs_early if a != "A0"]
+            already = {}
+            for arm, seed in planned_runs_early:
+                rec, ps = existing_run_score_ok(small, arm, seed, expected_scenes)
+                if rec is not None:
+                    already[(arm, int(seed))] = (rec, ps)
+            remaining_ckpts = [(a, s) for a, s in need_ckpts if (a, int(s)) not in already]
+            if remaining_ckpts:
+                try:
+                    ckpt_dir = find_checkpoint_dir(Path(args.checkpoint_dir) if args.checkpoint_dir else ckpt_out)
+                except FileNotFoundError as e:
+                    return stop("stopped:checkpoints_missing", str(e), 1)
+                manifest = {}
+                man_path = ckpt_dir / "checkpoints_manifest.json"
+                if man_path.is_file():
+                    manifest = json.loads(man_path.read_text())
+                    write_json(small / "checkpoints_manifest.json", manifest)
+                sha_by = {(r["arm"], int(r["seed"])): r.get("sha256") for r in manifest.get("runs", [])}
+                ap = manifest.get("adapter_params", adapter_params)
+                log(f"loading checkpoints from {ckpt_dir} for {len(remaining_ckpts)} remaining trained runs")
+                needed_arms = sorted({a for a, _ in remaining_ckpts}, key=lambda a: list(TRAIN_ARMS).index(a) if a in TRAIN_ARMS else 99)
+                for arm in needed_arms:
+                    models.setdefault(arm, {})
+                    cfgs.setdefault(arm, {})
+                    for seed in [s for a, s in remaining_ckpts if a == arm]:
+                        want_sha = None
+                        if expected_shas and (arm, int(seed)) in expected_shas:
+                            want_sha = expected_shas[(arm, int(seed))]
+                        else:
+                            want_sha = sha_by.get((arm, int(seed)))
+                        try:
+                            model, cfg, got = load_run_checkpoint(
+                                ckpt_dir, arm, seed, core, device,
+                                expected_sha256=want_sha, adapter_params=ap,
+                            )
+                        except (FileNotFoundError, ValueError) as e:
+                            return stop("stopped:checkpoints_missing", str(e), 1)
+                        models[arm][seed] = model
+                        cfgs[arm][seed] = cfg
+                        log(f"loaded {arm} seed={seed} sha256={got}")
+            else:
+                log("all planned score tables already present; no checkpoints loaded")
 
         # ----- Score listed arm x seed runs; flush each result before the session limit -----
         if labels is None:
@@ -1549,7 +1747,20 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         scores = {}
         metrics = {}
         scored_runs = []
+        skipped_runs = []
         for arm, seed in planned_runs:
+            rec, ps = existing_run_score_ok(small, arm, seed, expected_scenes)
+            if rec is not None:
+                scores.setdefault(arm, {})[int(seed)] = np.asarray(ps, dtype=np.float64)
+                metrics.setdefault(arm, {})[str(int(seed))] = {
+                    "overall_pdms": rec["overall_pdms"],
+                    "n_scenes": expected_scenes,
+                    "components": rec.get("components"),
+                }
+                scored_runs.append((arm, int(seed)))
+                skipped_runs.append(format_run_key(arm, seed))
+                log(f"resumed score {arm} seed={seed} n_scenes={expected_scenes}")
+                continue
             elapsed = time.time() - t_start
             if should_stop_before_run(elapsed, args.session_seconds, args.reserve_seconds, estimate):
                 return stop("stopped:session",
@@ -1584,6 +1795,8 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
             flush()
             pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
             log(f"scored {arm} seed={seed} n_scenes={expected_scenes}")
+        if skipped_runs:
+            status["resumed_score_runs"] = skipped_runs
         have = set(scored_runs)
         need_all = set(prereg_runs(SEEDS, TRAIN_ARMS))
         if have != need_all:

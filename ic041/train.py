@@ -163,8 +163,15 @@ def eval_loss(model, data, cfg: TrainConfig) -> float:
 
 
 def train(core: PlannerCore, train_data: Dict[str, np.ndarray], val_data: Dict[str, np.ndarray], cfg: TrainConfig,
-          adapter_params: Optional[int] = None) -> Dict:
-    """Train one arm/seed. Returns dict with model, history, trainable parameter count and best-epoch state."""
+          adapter_params: Optional[int] = None, *,
+          resume_state: Optional[Dict] = None,
+          after_epoch: Optional[Callable] = None) -> Dict:
+    """Train one arm/seed. Returns dict with model, history, trainable parameter count and best-epoch state.
+
+    ``resume_state`` continues a seed interrupted mid-arm (opt / scheduler / generator /
+    history / best weights). ``after_epoch(state)`` is called after each finished epoch
+    so the caller can atomically persist that state.
+    """
     cfg.device = normalize_device(cfg.device)
     model, params = build_model(core, cfg, adapter_params)
     # Adapter, LoRA, gate and any new buffers must follow the planner after wrapping.
@@ -175,6 +182,13 @@ def train(core: PlannerCore, train_data: Dict[str, np.ndarray], val_data: Dict[s
     if not params:  # A0: nothing to train
         hist.append({"epoch": 0, "val_l1": eval_loss(model, val_data, cfg)})
         return {"model": model, "history": hist, "n_trainable": 0, "cfg": train_config_dict(cfg)}
+    if resume_state:
+        sd = resume_state.get("model_state") or resume_state.get("state_dict")
+        if sd:
+            model.load_state_dict(sd)
+            model.to(cfg.device)
+            assert_on_device(model, cfg.device)
+        hist = list(resume_state.get("history") or [])
     gate = [p for n_, p in model.named_parameters() if n_.endswith("adapter.gate")]
     gate_ids = {id(p) for p in gate}
     rest = [p for p in params if id(p) not in gate_ids]
@@ -184,13 +198,25 @@ def train(core: PlannerCore, train_data: Dict[str, np.ndarray], val_data: Dict[s
     steps_per_epoch = max(1, math.ceil(n / cfg.batch_size))
     total = steps_per_epoch * cfg.epochs
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=total)
+    if resume_state and resume_state.get("opt_state") is not None:
+        opt.load_state_dict(resume_state["opt_state"])
+    if resume_state and resume_state.get("sched_state") is not None:
+        sched.load_state_dict(resume_state["sched_state"])
     tok, st, gt = _to_t(train_data, cfg.device)
     partner = None
     if cfg.arm == "A4":
         partner = torch.from_numpy(shuffled_partner(train_data["log_name"], driving_command_index(train_data["status"]), cfg.seed))
     g = torch.Generator().manual_seed(cfg.seed)
-    best = (float("inf"), None, -1)
-    for ep in range(cfg.epochs):
+    if resume_state and resume_state.get("generator_state") is not None:
+        g.set_state(resume_state["generator_state"])
+    start_ep = int(resume_state.get("epoch", 0)) if resume_state else 0  # finished epoch count
+    if resume_state and "best_state" in resume_state and resume_state["best_state"] is not None:
+        best = (float(resume_state.get("best_val", float("inf"))),
+                resume_state["best_state"],
+                int(resume_state.get("best_epoch", -1)))
+    else:
+        best = (float("inf"), None, -1)
+    for ep in range(start_ep, cfg.epochs):
         model.train()
         perm = torch.randperm(n, generator=g)
         t0, run = time.time(), 0.0
@@ -211,6 +237,22 @@ def train(core: PlannerCore, train_data: Dict[str, np.ndarray], val_data: Dict[s
         hist.append({"epoch": ep + 1, "train_l1": run / n, "val_l1": v, "sec": time.time() - t0})
         if v < best[0]:
             best = (v, {k: x.detach().cpu().clone() for k, x in model.state_dict().items()}, ep + 1)
+        if after_epoch is not None:
+            after_epoch({
+                "arm": cfg.arm,
+                "seed": int(cfg.seed),
+                "epoch": ep + 1,
+                "history": list(hist),
+                "model_state": {k: x.detach().cpu().clone() for k, x in model.state_dict().items()},
+                "best_state": best[1],
+                "best_val": best[0],
+                "best_epoch": best[2],
+                "opt_state": opt.state_dict(),
+                "sched_state": sched.state_dict(),
+                "generator_state": g.get_state(),
+                "adapter_params": adapter_params,
+                "cfg": train_config_dict(cfg),
+            })
     if best[1] is not None:
         model.load_state_dict(best[1])  # best validation epoch (L1 only); tensors were stored on CPU
         model.to(cfg.device)

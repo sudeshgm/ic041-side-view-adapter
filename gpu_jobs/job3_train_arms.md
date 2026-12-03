@@ -90,11 +90,14 @@ The job is therefore split into sessions that each fit 8.5 h usable (`SESSION_SE
 | Session | What it does | T4-h (measured / conservative) | Stream |
 | C (cache-prep) | Stream metric cache + maps, pack tars and extract under `/kaggle/working/job3/scoring_assets` | 0.05–0.15 (CPU kernel preferred) | 4,153,507,771 B once |
 | T (train) | Env, smoke, V0, train every adapter, write sha256-manifested checkpoints | ~7.75 (7.18 train + 0.1 setup/save; no V2) | 0 B |
-| S1 | Attach C + T; preflight + V2; score A0 and A1, A1b, A2, A3 (17 runs) | ~6.9 (17 × 0.390 + 0.25 overhead) | 0 B |
-| S2 | Attach C + T; score A4 and A5 (8 runs) | ~3.4 (8 × 0.390 + 0.25 overhead) | 0 B |
+| S1 | Attach C + A1/A1b/A2/A3 checkpoints; preflight + V2; score A0 and A1, A1b, A2, A3 (17 runs). Restartable. Does not need `final=train_complete` or A4/A5. | ~6.9 (V2 + 17 × 0.390 + 0.25 overhead) | 0 B |
+| T-resume | Default resume: accept A1–A4 checkpoints whose sha256 matches `evidence/job3_v6_train/expected_ckpt_sha256.txt`, then train A5 seeds 0–2 only | ~1.5 h if `lr_A5.json` is reused; ~2.9 h if A5 LR is rerun (v5 T4: 1,769 s/seed after LR, 5,285 s LR) | 0 B |
+| S2 | Attach C + T (including A5); score A4 and A5 (8 runs). Restartable. | ~3.4 (8 × 0.390 + 0.25 overhead) | 0 B |
 | merge (CPU) | Union of flushed per-run scores + labels; frozen decision rule | none (CPU) | 0 B |
 
-Session C fits a short remaining GPU (or, better, a CPU) window. Sessions T, S1 and S2 do **not** fit a 2.3 h remainder. After a quota refresh they fit in one 30 h period (~7.75 + 6.9 + 3.4 ≈ 18 T4-h). Do not enable a paid accelerator.
+Session C is already packed; do not launch another session C. Remaining work is launched in this order: **S1, then T-resume (A5 only), then S2**, then the CPU merge. S1 can run first because every S1 trained checkpoint already exists and is pinned in `evidence/job3_v6_train/expected_ckpt_sha256.txt`. A5 is trained only in T-resume; S2 waits until those A5 files are present (A4 already is). Session T-resume, S1 and S2 do **not** fit a 2.3 h remainder. Serial S1 + A5 + S2 is about 6.9 + 2.9 + 3.4 ≈ 13.2 T4-h if workers do not help and A5 LR is rerun; a tight remaining compute budget should treat that serial total as the conservative bound. Do not enable a paid accelerator.
+
+v6 train volume times for later seeds (IST, intervals between flushed `.pt` files) match the v5 T4 measurements: A1 about 8 min 40 s–9 min, A1b about 8 min 44 s–8 min 48 s, A2 about 4 min 35 s, A4 about 4 min 28 s–4.5 min. Implied A5 later-seed time on the same host is about 26–30 min (v5 ratio 1,769 / 302 ≈ 5.9 × ~4.5 min), well under 2.5 h.
 
 **Disk plan.** `/kaggle/working` (20 GB kernel output limit): session C writes `scoring_assets/` (compressed 4,153,507,771 B plus the extract, well under 20 GB). Session T writes `checkpoints/` (24 full planner state dicts, about 0.6–0.8 GB total, each with a sha256 in `checkpoints_manifest.json`) and small outputs. Scoring sessions write flushed `scores_ARM_seedN.json/.npz` (per-scene PDMS only) into `small/` and pack `small_outputs.tar.gz` after every run. Scratch may still hold a temporary extract if a session attaches only the compressed tars. Attached feature shards and the released checkpoint stay under `/kaggle/input`.
 
@@ -151,7 +154,9 @@ pip -q install -r /kaggle/working/code/ic041/gpu_jobs/requirements-job3-scorer.t
 
 ## Run commands
 
-`--assert-head` is passed at launch and must be the final pushed cpu-agent tip of the checkout (40-character `git rev-parse HEAD`). It is not a constant filled in an earlier commit, so the placeholder below is replaced at launch. Session C may be a CPU notebook and still needs the pin. Sessions C, T, S1 and S2 run the env gate and therefore need `--drivejepa-dir` and `--navsim-dir`; a missing or non-directory path stops with `stopped:env` and 0 bytes billed. Merge does not run the env gate. Scoring sessions set `--score-workers 8`; this only parallelises official PDM rows and gathers them in token order, so PDMS is unchanged. If a worker path errors, rerun with `--score-workers 0` (serial, 1,405 s/run).
+`--assert-head` is passed at launch and must be the final pushed cpu-agent tip of the checkout (40-character `git rev-parse HEAD`). It is not a constant filled in an earlier commit, so the placeholder below is replaced at launch. Session C may be a CPU notebook and still needs the pin. Sessions C, T, S1, T-resume and S2 run the env gate and therefore need `--drivejepa-dir` and `--navsim-dir`; a missing or non-directory path stops with `stopped:env` and 0 bytes billed. Merge does not run the env gate. Scoring sessions set `--score-workers 8`; this only parallelises official PDM rows and gathers them in token order, so PDMS is unchanged. If a worker path errors, rerun with `--score-workers 0` (serial, 1,405 s/run). Checkpoint and score files are written atomically (tmp then rename). Train sessions resume finished seeds by default (`--no-resume-checkpoints` disables that). Mid-seed progress is also flushed to `ARM_seedN.train_state.pt` after each epoch and used if a later start finds no finished `.pt`.
+
+**Remaining launch order:** S1 (restartable), then T-resume for A5 only, then S2 (restartable). Exact commands for those three sessions follow Session C / Session T (already run; Session T is kept as the reference train command).
 
 ### Session C — cache-prep (CPU preferred; 4,153,507,771 B once)
 
@@ -194,12 +199,15 @@ python /kaggle/working/code/ic041/tools/run_job3.py \
   --assert-head <FINAL_PUSHED_CPU_AGENT_TIP>
 ```
 
-### Session S1 — score A0 and A1, A1b, A2, A3 (T4, 0 B; attach C and T)
+### Session S1 — score A0 and A1, A1b, A2, A3 (T4, 0 B; attach C + S1 checkpoints). Run this first.
+
+S1 is restartable: each `scores_ARM_seedN.json/.npz` pair is written atomically and is skipped on a later start when both files exist and the per-scene length matches. A passing `v2.json` already in the work directory is reused, so V2 is not scored a second time. `--session score` does **not** require the train session `status.json` to have `final=train_complete`. It loads only the planned S1 trained checkpoints (A1, A1b, A2, A3), verifies each sha256 against `evidence/job3_v6_train/expected_ckpt_sha256.txt`, and does not read A4 or A5 checkpoints or A4/A5 learning-rate records. V2 and scorer preflight use only A0 and the packed scoring assets. `--assert-head` is passed at launch (placeholder below). Conservative wall: ~6.9 T4-h at the serial V2 rate (1,405 s/table).
 
 ```
 python /kaggle/working/code/ic041/tools/run_job3.py \
   --session score \
   --score-runs S1 \
+  --expected-ckpt-sha /kaggle/working/code/ic041/evidence/job3_v6_train/expected_ckpt_sha256.txt \
   --work /kaggle/working/job3 \
   --assets-dir /kaggle/input/notebooks/hiddenslave/ic041-job3-cache \
   --assets-kernel-slug hiddenslave/ic041-job3-cache \
@@ -219,9 +227,63 @@ python /kaggle/working/code/ic041/tools/run_job3.py \
   --assert-head <FINAL_PUSHED_CPU_AGENT_TIP>
 ```
 
-### Session S2 — score A4 and A5 (T4, 0 B; attach C and T)
+### Session T-resume — train A5 only from the pinned A1–A4 checkpoints (T4, 0 B). Run this after S1.
 
-Same as S1 with `--score-runs S2` and a distinct kernel / version (for example `hiddenslave/ic041-job3-score-s2`) so S1's flushed scores remain attachable for the merge.
+Checkpoint resume is the default for `--session train` (`--no-resume-checkpoints` retrains every seed). A file is reused when its sha256 matches `--expected-ckpt-sha` (preferred, and the right pin when `checkpoints_manifest.json` is stale), or when it matches the manifest, or when it loads as a complete checkpoint (non-empty `state_dict`) if neither pin covers it. The merged manifest keeps old rows and records the accepted sha256 values. Learning-rate selections are reused from a recorded `lr_ARM.json` beside the checkpoints or in `small/` when present; otherwise they are rerun (deterministic, validation L1 only). The method is unchanged. With the v6 pin file, the 21 A1–A4 checkpoints are accepted and the remaining work is A5 seeds 0–2, plus A5 LR selection if `lr_A5.json` is absent.
+
+A checkpoint and the merged manifest are flushed after every finished seed, including resumed ones. Mid-seed epoch state is written to `ARM_seedN.train_state.pt` so an interruption during A5 can continue from the last finished epoch. `stopped:session` names the remaining arm × seeds. `--assert-head` is passed at launch (placeholder below).
+
+```
+python /kaggle/working/code/ic041/tools/run_job3.py \
+  --session train \
+  --expected-ckpt-sha /kaggle/working/code/ic041/evidence/job3_v6_train/expected_ckpt_sha256.txt \
+  --work /kaggle/working/job3 \
+  --checkpoint-out /kaggle/working/job3/checkpoints \
+  --checkpoint-dir /kaggle/input/notebooks/hiddenslave/ic041-job3-train-arms \
+  --assets-dir /kaggle/input/notebooks/hiddenslave/ic041-job3-cache \
+  --assets-kernel-slug hiddenslave/ic041-job3-cache \
+  --drivejepa-dir /kaggle/working/code/Drive-JEPA \
+  --navsim-dir /kaggle/working/code/navsim \
+  --navtest-features /kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5 \
+  --train-features /kaggle/input/notebooks/hiddenslave/ic041-job1-extract \
+  --navtest-kernel-slug hiddenslave/ic041-job2-extract-v5 \
+  --train-kernel-slug hiddenslave/ic041-job1-extract \
+  --checkpoint-path /kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt \
+  --session-seconds 32400 \
+  --reserve-seconds 600 \
+  --scratch /tmp/ic041_scratch \
+  --assert-head <FINAL_PUSHED_CPU_AGENT_TIP>
+```
+
+A5 is the upper-bound arm (`MultiCameraPlanner`, 20 epochs, batch 128, bf16 on CUDA). On the Job 3 v5 T4, one A5 seed after LR selection took 1,769 s (29 min 29 s). LR selection for A5 took 5,285 s (1 h 28 min). One A5 seed is well under 2.5 h on a T4 (the v6 A4 later-seed interval of ~4.5 min scales to about 26–30 min per A5 seed). All three remaining seeds are about 1.5 h if a recorded A5 LR is reused, or about 2.9 h if LR is rerun; both fit in a 9 h session. If the expected-sha file is omitted and the 21 files are not accepted (stale or missing manifest and an unreadable `.pt`), the session would retrain every arm (~7.2–7.8 T4-h).
+
+### Session S2 — score A4 and A5 (T4, 0 B; attach C and T including A5). Run this after T-resume.
+
+Same as S1 with `--score-runs S2` and a distinct kernel / version (for example `hiddenslave/ic041-job3-score-s2`) so S1's flushed scores remain attachable for the merge. Restartable in the same way as S1. A4 is verified against the expected-sha file; A5 is not in that pin file and is accepted from the T-resume manifest or a complete loadable checkpoint. Conservative wall: ~3.4 T4-h at the serial V2 rate.
+
+```
+python /kaggle/working/code/ic041/tools/run_job3.py \
+  --session score \
+  --score-runs S2 \
+  --expected-ckpt-sha /kaggle/working/code/ic041/evidence/job3_v6_train/expected_ckpt_sha256.txt \
+  --work /kaggle/working/job3 \
+  --assets-dir /kaggle/input/notebooks/hiddenslave/ic041-job3-cache \
+  --assets-kernel-slug hiddenslave/ic041-job3-cache \
+  --checkpoint-dir /kaggle/input/notebooks/hiddenslave/ic041-job3-train-arms \
+  --drivejepa-dir /kaggle/working/code/Drive-JEPA \
+  --navsim-dir /kaggle/working/code/navsim \
+  --navtest-features /kaggle/input/notebooks/hiddenslave/ic041-job2-extract-v5 \
+  --train-features /kaggle/input/notebooks/hiddenslave/ic041-job1-extract \
+  --navtest-kernel-slug hiddenslave/ic041-job2-extract-v5 \
+  --train-kernel-slug hiddenslave/ic041-job1-extract \
+  --checkpoint-path /kaggle/input/notebooks/hiddenslave/ic041-job2-ckpt/drive_jepa_perception_free_agent_vitl.ckpt \
+  --score-workers 8 \
+  --score-seconds-estimate 1405 \
+  --session-seconds 32400 \
+  --reserve-seconds 300 \
+  --scratch /tmp/ic041_scratch \
+  --assert-head <FINAL_PUSHED_CPU_AGENT_TIP>
+```
 
 ### CPU merge — decision.json from flushed S1 + S2 scores
 
@@ -246,4 +308,4 @@ A planned stop (`stopped:env`, `stopped:smoke`, `stopped:V0`, `stopped:V2`, `sto
 
 `status.json` / `status.txt`, `run_meta.json`, `log.txt`, `ckpt_sha256.txt`, `maps_sha256.txt`, `env_gate.json`, `training_smoke.json`, `scorer_preflight.json`, `v0.json`, `v2.json`, `validity.json`, `metrics.json`, `decision.json`, `scores_pdms.npz` (per-scene PDMS only, not features), `scores_ARM_seedN.json` / `scores_ARM_seedN.npz` (one flushed official table per arm × seed), `checkpoints_manifest.json`, `assets_manifest.json`, `lr_*.json`, `bootstrap_G.json`, `stratified.json`, `predicted_effects.json`, `navtest_stratum_labels.csv` (token, kinematic label, map, distance, near/far; no features), `navtest_label_counts.json`. `small_outputs.tar.gz` also contains `SHA256SUMS.txt` computed over the other members of that archive. **No per-scene features, no raw images, no metric-cache extract, no maps.** Per-scene labels are metadata of the same kind as the existing token manifests; DATA.md and PREREG forbid raw images and derived per-scene features, not these labels.
 
-Session C completes with `final=cache_complete`. Session T completes with `final=train_complete` and a sha256 manifest of 24 checkpoints (V0 must have passed; V2 is scored in S1). A scoring session completes with `final=score_complete` when every run on its pre-listed set has been flushed, or `stopped:session` if the time guard fires after writing the finished runs. The study **completes** when the CPU merge writes `decision.json` and `status.json` has `final=complete` with a KILL, GO or INCONCLUSIVE verdict under the pre-registered rule (or INVALID if a validity check could not be kept). If V0 or V2 fails, stop; do not use trained-arm PDMS for the decision; do not change the eval set; do not raise the stream cap; do not restart.
+Session C completes with `final=cache_complete`. Session T (or T-resume) completes with `final=train_complete` and a sha256 manifest of 24 checkpoints once A5 is trained (V0 must have passed; V2 is scored in S1). S1 may run before that `final=train_complete` as long as the planned S1 checkpoints verify against the expected-sha file. A scoring session completes with `final=score_complete` when every run on its pre-listed set has been flushed, or `stopped:session` if the time guard fires after writing the finished runs; a later start of the same `--score-runs` set skips already-verified tables. The study **completes** when the CPU merge writes `decision.json` and `status.json` has `final=complete` with a KILL, GO or INCONCLUSIVE verdict under the pre-registered rule (or INVALID if a validity check could not be kept). If V0 or V2 fails, stop; do not use trained-arm PDMS for the decision; do not change the eval set; do not raise the stream cap; do not restart.

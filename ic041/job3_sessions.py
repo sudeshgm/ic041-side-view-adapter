@@ -11,6 +11,7 @@ those tables. Scene set, seeds, grid and precision are unchanged.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -137,9 +138,41 @@ def sha256_file(path: Path, buf: int = 1 << 20) -> str:
     return h.hexdigest()
 
 
-def write_json(path: Path, obj) -> None:
+def atomic_replace(tmp: Path, dest: Path) -> None:
+    """Replace ``dest`` with ``tmp`` in one directory-entry update (POSIX rename)."""
+    dest = Path(dest)
+    tmp = Path(tmp)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    os.replace(tmp, dest)
+
+
+def atomic_write_text(path: Path, text: str) -> None:
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=1) + "\n")
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    atomic_replace(tmp, path)
+
+
+def atomic_write_bytes(path: Path, data: bytes) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(data)
+    atomic_replace(tmp, path)
+
+
+def atomic_torch_save(obj, path: Path) -> None:
+    """torch.save to a sibling .tmp, then rename over ``path``."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    torch.save(obj, tmp)
+    atomic_replace(tmp, path)
+
+
+def write_json(path: Path, obj) -> None:
+    atomic_write_text(Path(path), json.dumps(obj, indent=1) + "\n")
 
 
 def save_run_checkpoint(out_dir: Path, arm: str, seed: int, model, cfg: TrainConfig,
@@ -156,7 +189,7 @@ def save_run_checkpoint(out_dir: Path, arm: str, seed: int, model, cfg: TrainCon
     }
     if extra:
         payload.update(extra)
-    torch.save(payload, path)
+    atomic_torch_save(payload, path)
     rec = {
         "arm": arm,
         "seed": int(seed),
@@ -211,8 +244,16 @@ def write_run_score(small: Path, arm: str, seed: int, raw: dict, expected_scenes
         "overall_pdms": float(np.mean(ps)),
         "components": raw.get("components"),
     }
-    write_json(small / score_json_name(arm, seed), rec)
-    np.savez(small / score_npz_name(arm, seed), per_scene=ps.astype(np.float32))
+    json_path = small / score_json_name(arm, seed)
+    npz_path = small / score_npz_name(arm, seed)
+    json_tmp = json_path.with_name(json_path.name + ".tmp")
+    # numpy appends .npz unless the path already ends in .npz, so the tmp must too.
+    npz_tmp = npz_path.with_name(npz_path.stem + ".tmp.npz")
+    json_tmp.write_text(json.dumps(rec, indent=1) + "\n")
+    np.savez(npz_tmp, per_scene=ps.astype(np.float32))
+    # npz first, then json: a reader requires both, so a mid-rename pair is not treated as complete.
+    atomic_replace(npz_tmp, npz_path)
+    atomic_replace(json_tmp, json_path)
     return rec
 
 
@@ -279,6 +320,337 @@ def write_manifest(path: Path, rows: Sequence[dict], extra: Optional[dict] = Non
 
 def load_manifest(path: Path) -> dict:
     return json.loads(Path(path).read_text())
+
+
+def format_run_key(arm: str, seed: int) -> str:
+    return f"{arm}:{int(seed)}"
+
+
+def remaining_train_runs(done, seeds: dict, train_arms: Sequence[str]) -> List[Tuple[str, int]]:
+    """PREREG arm × seed runs not yet in ``done`` (pairs or 'ARM:N' strings), in train order."""
+    have = set()
+    for item in done or []:
+        if isinstance(item, str) and ":" in item:
+            arm, seed = item.split(":", 1)
+            have.add((arm, int(seed)))
+        else:
+            have.add((item[0], int(item[1])))
+    return [(arm, int(seed)) for arm in train_arms for seed in seeds[arm] if (arm, int(seed)) not in have]
+
+
+def format_run_list(runs: Sequence[Tuple[str, int]]) -> str:
+    return ", ".join(format_run_key(arm, seed) for arm, seed in runs) if runs else "(none)"
+
+
+def train_session_stop_message(arm: str, seed: int, remaining: Sequence[Tuple[str, int]],
+                               *, when: str = "before") -> str:
+    """stopped:session message for a train session, including the unfinished arm × seeds."""
+    where = "before training" if when == "before" else "during"
+    return (
+        f"session budget exhausted {where} {arm} seed {seed}; "
+        f"remaining {format_run_list(remaining)}"
+    )
+
+
+def manifest_entry(manifest, arm: str, seed: int) -> Optional[dict]:
+    if not manifest:
+        return None
+    rows = manifest.get("runs", manifest) if isinstance(manifest, dict) else manifest
+    seed = int(seed)
+    for row in rows or []:
+        if row.get("arm") == arm and int(row.get("seed")) == seed:
+            return row
+    return None
+
+
+def merge_manifest_rows(old_rows: Sequence[dict], new_rows: Sequence[dict],
+                        seeds: dict, train_arms: Sequence[str]) -> List[dict]:
+    """Keep earlier entries, overwrite or append with ``new_rows``, emit in train order."""
+    by_key = {}
+    for row in list(old_rows or []) + list(new_rows or []):
+        if not row:
+            continue
+        by_key[(row["arm"], int(row["seed"]))] = dict(row)
+    out = []
+    for arm in train_arms:
+        for seed in seeds[arm]:
+            rec = by_key.get((arm, int(seed)))
+            if rec is not None:
+                out.append(rec)
+    # Any unexpected extra rows (should not happen) stay at the end.
+    known = {(arm, int(seed)) for arm in train_arms for seed in seeds[arm]}
+    for key, rec in by_key.items():
+        if key not in known:
+            out.append(rec)
+    return out
+
+
+def matching_resume_record(path: Path, arm: str, seed: int, manifest) -> Tuple[Optional[dict], str]:
+    """Return (manifest_row, 'match') when the file exists and sha256 matches the manifest.
+
+    Otherwise return (None, reason) with one of: missing, no_manifest_entry, sha256_mismatch.
+    """
+    path = Path(path)
+    if not path.is_file():
+        return None, "missing"
+    got = sha256_file(path)
+    row = manifest_entry(manifest, arm, seed)
+    if row is None:
+        return None, "no_manifest_entry"
+    want = str(row.get("sha256") or "")
+    if not want or got != want:
+        return None, "sha256_mismatch"
+    rec = dict(row)
+    rec["arm"] = arm
+    rec["seed"] = int(seed)
+    rec["path"] = path.name
+    rec["sha256"] = got
+    rec["bytes"] = int(path.stat().st_size)
+    return rec, "match"
+
+
+def collect_manifest_rows(dirs: Sequence[Path]) -> List[dict]:
+    """First-seen manifest row for each arm × seed, searching each dir and its small/."""
+    rows: List[dict] = []
+    seen = set()
+    for d in dirs:
+        if d is None:
+            continue
+        d = Path(d)
+        for cand in (d / "checkpoints_manifest.json", d / "small" / "checkpoints_manifest.json", d):
+            path = cand if cand.suffix == ".json" else cand
+            if cand.is_dir():
+                path = cand / "checkpoints_manifest.json"
+            if not path.is_file():
+                continue
+            try:
+                doc = load_manifest(path)
+            except (OSError, json.JSONDecodeError):
+                continue
+            for row in doc.get("runs") or []:
+                key = (row.get("arm"), int(row.get("seed", -1)))
+                if key in seen or key[0] is None:
+                    continue
+                seen.add(key)
+                rows.append(dict(row))
+    return rows
+
+
+def recorded_lr_path(dirs: Sequence[Path], arm: str) -> Optional[Path]:
+    for d in dirs:
+        if d is None:
+            continue
+        d = Path(d)
+        for cand in (d / f"lr_{arm}.json", d / "small" / f"lr_{arm}.json"):
+            if cand.is_file():
+                return cand
+    return None
+
+
+def load_recorded_lr(dirs: Sequence[Path], arm: str) -> Optional[dict]:
+    path = recorded_lr_path(dirs, arm)
+    if path is None:
+        return None
+    try:
+        doc = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return None
+    if not isinstance(doc, dict) or "best_lr" not in doc:
+        return None
+    doc = dict(doc)
+    doc["_path"] = str(path)
+    return doc
+def load_recorded_lr(dirs: Sequence[Path], arm: str) -> Optional[dict]:
+    path = recorded_lr_path(dirs, arm)
+    if path is None:
+        return None
+    try:
+        doc = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return None
+    if not isinstance(doc, dict) or "best_lr" not in doc:
+        return None
+    doc = dict(doc)
+    doc["_path"] = str(path)
+    return doc
+
+
+
+def parse_checkpoint_name(name: str):
+    """Parse ``A1_seed0.pt`` or ``A1:0`` into (arm, seed) or None."""
+    name = Path(str(name)).name
+    if name.endswith(".pt"):
+        name = name[:-3]
+    if name.endswith(".train_state"):
+        name = name[: -len(".train_state")]
+    if ":" in name and "_seed" not in name:
+        arm, seed = name.split(":", 1)
+        try:
+            return arm, int(seed)
+        except ValueError:
+            return None
+    if "_seed" in name:
+        arm, _, seed = name.partition("_seed")
+        try:
+            return arm, int(seed)
+        except ValueError:
+            return None
+    return None
+
+
+def load_expected_ckpt_shas(path: Path) -> dict:
+    """Map (arm, seed) -> sha256 from a sha256sum-style file or a JSON object."""
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(f"expected checkpoint sha file missing: {path}")
+    text = path.read_text()
+    out = {}
+    stripped = text.lstrip()
+    if stripped.startswith("{") or stripped.startswith("["):
+        doc = json.loads(text)
+        rows = doc
+        if isinstance(doc, dict):
+            if "runs" in doc:
+                rows = doc["runs"]
+            else:
+                rows = [{"path": k, "sha256": v} for k, v in doc.items()]
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            parsed = parse_checkpoint_name(row.get("path") or row.get("name") or "")
+            if parsed is None and row.get("arm") is not None:
+                parsed = (row["arm"], int(row["seed"]))
+            sha = row.get("sha256") or row.get("hash")
+            if parsed and sha:
+                out[parsed] = str(sha).lower()
+        return out
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        sha, name = parts[0], parts[1]
+        if name.startswith("*"):
+            name = name[1:]
+        parsed = parse_checkpoint_name(name)
+        if parsed and len(sha) == 64:
+            out[parsed] = sha.lower()
+    return out
+
+
+def checkpoint_is_complete(path: Path) -> tuple:
+    """Return (True, sha256) if ``path`` loads as a complete Job 3 checkpoint, else (False, reason)."""
+    path = Path(path)
+    if not path.is_file() or path.stat().st_size < 64:
+        return False, "missing_or_truncated"
+    try:
+        blob = torch.load(str(path), map_location="cpu", weights_only=False)
+    except Exception as e:
+        return False, f"load_failed:{type(e).__name__}"
+    if not isinstance(blob, dict) or "state_dict" not in blob:
+        return False, "incomplete_no_state_dict"
+    sd = blob.get("state_dict") or {}
+    if not isinstance(sd, dict) or not sd:
+        return False, "incomplete_empty_state_dict"
+    if any(v is None for v in sd.values()):
+        return False, "incomplete_null_tensor"
+    return True, sha256_file(path)
+
+
+def accept_existing_checkpoint(path: Path, arm: str, seed: int, *,
+                               manifest=None, expected_shas=None) -> tuple:
+    """Decide whether an on-disk ``.pt`` can be reused.
+
+    Preference: ``expected_shas`` (a known-good pin) over a possibly stale
+    manifest, then a complete load if neither pin covers this run.
+    Returns (record, reason) with reason one of: match_expected, match_manifest,
+    loaded_complete, missing, sha256_mismatch, incomplete.
+    """
+    path = Path(path)
+    seed = int(seed)
+    expected = None
+    if expected_shas:
+        expected = expected_shas.get((arm, seed))
+    if not path.is_file():
+        return None, "missing"
+    got = sha256_file(path)
+    if expected:
+        if got != expected:
+            return None, "sha256_mismatch"
+        ok, detail = checkpoint_is_complete(path)
+        if not ok:
+            return None, "incomplete"
+        rec = {"arm": arm, "seed": seed, "path": path.name, "sha256": got,
+               "bytes": int(path.stat().st_size)}
+        row = manifest_entry(manifest, arm, seed) if manifest is not None else None
+        if row:
+            for k in ("n_trainable", "best_epoch", "adapter_params"):
+                if k in row:
+                    rec[k] = row[k]
+        return rec, "match_expected"
+    rec, reason = matching_resume_record(path, arm, seed, manifest)
+    if rec is not None:
+        return rec, "match_manifest"
+    if reason == "sha256_mismatch":
+        return None, "sha256_mismatch"
+    # Stale or missing manifest entry: accept a complete, loadable file and record its sha.
+    ok, detail = checkpoint_is_complete(path)
+    if not ok:
+        return None, "incomplete" if reason != "missing" else reason
+    rec = {"arm": arm, "seed": seed, "path": path.name, "sha256": detail,
+           "bytes": int(path.stat().st_size)}
+    return rec, "loaded_complete"
+
+
+def train_state_name(arm: str, seed: int) -> str:
+    return f"{run_key(arm, seed)}.train_state.pt"
+
+
+def save_train_state(out_dir: Path, arm: str, seed: int, state: dict) -> Path:
+    path = Path(out_dir) / train_state_name(arm, seed)
+    payload = dict(state)
+    payload["arm"] = arm
+    payload["seed"] = int(seed)
+    payload["complete"] = False
+    atomic_torch_save(payload, path)
+    return path
+
+
+def load_train_state(out_dir: Path, arm: str, seed: int) -> Optional[dict]:
+    path = Path(out_dir) / train_state_name(arm, seed)
+    if not path.is_file() or path.stat().st_size < 64:
+        return None
+    try:
+        blob = torch.load(str(path), map_location="cpu", weights_only=False)
+    except Exception:
+        return None
+    if not isinstance(blob, dict) or blob.get("arm") not in (None, arm):
+        return None
+    if "model_state" not in blob and "state_dict" not in blob:
+        return None
+    return blob
+
+
+def clear_train_state(out_dir: Path, arm: str, seed: int) -> None:
+    path = Path(out_dir) / train_state_name(arm, seed)
+    if path.is_file():
+        path.unlink()
+    tmp = path.with_name(path.name + ".tmp")
+    if tmp.is_file():
+        tmp.unlink()
+
+
+def existing_run_score_ok(src: Path, arm: str, seed: int, expected_scenes: int):
+    """Return (rec, per_scene) if a flushed score pair is complete and the right length."""
+    try:
+        rec, ps = load_run_score(src, arm, seed)
+    except (FileNotFoundError, ValueError, OSError, KeyError):
+        return None, None
+    if len(ps) != int(expected_scenes):
+        return None, None
+    return rec, ps
 
 
 def find_asset_bundle(root: Path) -> dict:

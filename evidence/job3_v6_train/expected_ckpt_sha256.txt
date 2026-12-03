@@ -1,0 +1,28 @@
+# Job 3 v6 train checkpoints (A1–A4).
+# SHA-256 values are taken from the orchestrator lines `trained ARM seed=N ... sha256=`
+# logged during the v6 train sessions. The same arm × seed produced the same digest
+# every time that seed completed (training is deterministic). The on-disk
+# checkpoints_manifest.json may lag behind the .pt files; this list is the pin.
+# Format: sha256  filename, one record per completed arm × seed. No A5 entry.
+
+97ce2e0f0769864848e7ada41967ea51400fd2f0cac420056d1f1cf4889ebbbc  A1_seed0.pt
+67ff7dae1db6a74757cbb28a5514c1067f17cd98cd761fa11d99a034771b98de  A1_seed1.pt
+019c37f1960b89712688819e43945f2cdf48d4ed426461f0cd02150a7a56bdbe  A1_seed2.pt
+be1afd0b3db6fe81e9926f81ebff3f2ca44e5e980809c798eb261932e10b4001  A1_seed3.pt
+87ccc9935b04bdaa7db1a60da6c4976abfe64ad813552543e79b7d4b5d1075e4  A1_seed4.pt
+bacaaa3a608ca5171b9bafd27b7c9a7d383be1042dc1ad297a0c22b98848b9e8  A1b_seed0.pt
+ffb83e6728e49030afc98c5617f22be8b74c6a2a05e82846f668eb47bcf7a883  A1b_seed1.pt
+c7a91f1d309297605117566607a9756d8f9fe77dd24d017706ff4ddc384326fd  A1b_seed2.pt
+c2b6ad113e6f5e017e4349a14b813dcfd0c96b6f9410b9df61e8efe303a32712  A2_seed0.pt
+062d6cf3d310d8d388498c0f51792e7d1d4b1a281c665c27ffa6a3d2325834ee  A2_seed1.pt
+f5cc65748da4c3e618d80fbbd398aac10262f478fd5491f14527b36124113189  A2_seed2.pt
+0ac77bee60a030529271bfe4df87d2cfae30efb283f7bb3690d35422c4e2f9df  A2_seed3.pt
+f7eae5dfd91764bef32085a165373de1875cdb48cd0dbee8293495933b6e7943  A2_seed4.pt
+0ce92e37aa3a6c9488e0f9012e8ddac97595b5cace16027713852879747a5413  A3_seed0.pt
+32f31e17d4d127b7f5edb7eb151cba8feb3e068c2f071bb26f66f39af59bfce5  A3_seed1.pt
+a288be42eebc933d45e9d5d06585a9ac3c525048d184cd1432c9ac1fed4aadbe  A3_seed2.pt
+9f2b579821b4a3537d15e6ab9010b2d8fc398ebd7696b7b346eab99253853846  A4_seed0.pt
+19babca98e990234fe1aad18013f55154e4ff8411b0922daf0fee487f0223ba9  A4_seed1.pt
+c4c7e925beb60adfc682bc663d40bd50ab5a5bd83e9f759439bbd48ecde48c81  A4_seed2.pt
+700410451e0688ac7bcd263a2ae9acde7a04e52019a1454c732d39c0a0d6490d  A4_seed3.pt
+fe64fbd47487a555c26bd3713fba9bbbe60cfda5662c984347bd8b40e33d5f19  A4_seed4.pt
