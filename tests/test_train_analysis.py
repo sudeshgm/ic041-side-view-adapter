@@ -166,3 +166,14 @@ def test_select_lr_grids_gate_multiplier_for_a2_a3_a4_only(monkeypatch):
         assert all(g == 1.0 for _arm, lr, g in seen)
         assert r["best_gate_lr_mult"] == 1.0
         assert len(r["val_l1_by_hparams"]) == 3
+
+
+def test_decide_without_a5_leaves_p4_unevaluated():
+    sc, lab = make_scores(gain_a2=2.0, a4_gain=0.0, a1_gain=0.0)
+    del sc["A5"]
+    d = A.annotate_a5_status(A.decide(sc, lab, {"V0": True, "V2": True}), sc)
+    assert d["verdict"] in ("KILL", "GO", "INCONCLUSIVE")
+    assert d["A5_run"] is False and d["A5_status"] == "not_run"
+    pe = A.predicted_effects(sc, lab)
+    assert pe["P4_subset_A5_minus_A2_ge_0.5"] is None
+    assert pe["P3_subset_A2_minus_A4_ge_0.5"] is True

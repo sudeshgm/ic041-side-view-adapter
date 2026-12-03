@@ -12,7 +12,7 @@ import torch
 from ic041.job3_sessions import (
     SCORE_SECONDS_ESTIMATE, SCORE_SESSION_RUNS, accept_existing_checkpoint,
     atomic_torch_save, atomic_write_text, checkpoint_is_complete, collect_scores,
-    existing_run_score_ok, find_asset_bundle, load_expected_ckpt_shas,
+    decision_runs, existing_run_score_ok, find_asset_bundle, load_expected_ckpt_shas,
     load_run_checkpoint, load_train_state, map_ordered, matching_resume_record,
     merge_manifest_rows, parse_score_runs, prereg_runs, remaining_train_runs,
     save_run_checkpoint, save_train_state, should_stop_before_run,
@@ -36,9 +36,14 @@ def test_score_session_lists_partition_every_prereg_run():
     assert s1 + s2 == all_runs
     assert parse_score_runs("S1") == s1
     assert parse_score_runs("S2") == s2
+    s2a4 = list(SCORE_SESSION_RUNS["S2A4"])
+    assert s2a4 == s2[:5] and len(s2a4) == 5
+    assert parse_score_runs("S2A4") == s2a4
     assert parse_score_runs("all", seeds=SEEDS, train_arms=TRAIN_ARMS) == all_runs
     assert parse_score_runs("A4:0-4,A5:0-2") == s2
     assert parse_score_runs("A1:0,A1:1") == [("A1", 0), ("A1", 1)]
+    assert decision_runs(SEEDS) == [r for r in all_runs if r[0] != "A5"]
+    assert len(decision_runs(SEEDS)) == 22
 
 
 def test_time_guard_uses_estimate_plus_reserve():
@@ -1003,3 +1008,57 @@ def test_s1_scores_without_a4_a5_or_train_complete(tmp_path):
     # Existing tables must not be overwritten by the new scorer value.
     rec = json.loads((small / "scores_A0_seed0.json").read_text())
     assert rec["overall_pdms"] == 89.0
+
+
+def test_merge_builds_decision_from_a0_a4_without_a5(tmp_path):
+    """CPU merge smoke: A0–A4 synthetic official tables, A5 absent, decision.json written."""
+    n = 16
+    labels = ["TURN"] * 8 + ["OTHER"] * 8
+    s1, s2a4 = tmp_path / "m1" / "small", tmp_path / "m2" / "small"
+    s1.mkdir(parents=True)
+    s2a4.mkdir(parents=True)
+    required = decision_runs(SEEDS)
+    assert all(arm != "A5" for arm, _ in required)
+    for i, (arm, seed) in enumerate(required):
+        dest = s1 if arm != "A4" else s2a4
+        base = 90.0 if arm == "A2" else 80.0
+        write_run_score(dest, arm, seed, {"per_scene": np.full(n, base), "components": {"NC": 1.0}}, n)
+    assert not (s1 / "scores_A5_seed0.json").is_file()
+    assert not (s2a4 / "scores_A5_seed0.json").is_file()
+    import csv
+    with open(s1 / "navtest_stratum_labels.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["token", "label", "map_location", "dist_m", "stratum"])
+        w.writeheader()
+        for i, lab in enumerate(labels):
+            w.writerow({"token": f"t{i}", "label": lab, "map_location": "sg-one-north",
+                        "dist_m": 5.0 if i < 8 else 50.0, "stratum": "near" if i < 8 else "far"})
+    (s1 / "validity.json").write_text(json.dumps({"V0": True, "V2": True}) + "\n")
+    (s1 / "v2.json").write_text(json.dumps({"pass": True, "overall_pdms": 89.0, "n_scenes": n}) + "\n")
+    args = parse_args([
+        "--work", str(tmp_path / "merge_work"),
+        "--session", "merge",
+        "--score-inputs", f"{tmp_path / 'm1'},{tmp_path / 'm2'}",
+        "--allow-cpu",
+        "--ic041-dir", str(REPO),
+        "--skip-stream",
+        "--skip-env-gate",
+        "--skip-smoke",
+        "--session-seconds", "3600",
+        "--reserve-seconds", "0",
+    ])
+    rc = run(args, check_ckpt=False)
+    assert rc == 0
+    dest = tmp_path / "merge_work" / "small" / "decision.json"
+    assert dest.is_file()
+    decision = json.loads(dest.read_text())
+    assert decision["verdict"] in ("KILL", "GO", "INCONCLUSIVE")
+    assert decision["A5_run"] is False
+    assert decision["A5_status"] == "not_run"
+    assert "does not use A5" in decision["A5_note"]
+    assert decision["predicted_effects"]["P4_subset_A5_minus_A2_ge_0.5"] is None
+    # The rule itself still ran: A2 vs A1best, A4, and A0 are present.
+    assert "G" in decision and "m_A4" in decision and "overall_A0" in decision
+    status = json.loads((tmp_path / "merge_work" / "small" / "status.json").read_text())
+    assert status["final"] == "complete"
+    log = (tmp_path / "merge_work" / "small" / "log.txt").read_text()
+    assert "A5 not run" in log

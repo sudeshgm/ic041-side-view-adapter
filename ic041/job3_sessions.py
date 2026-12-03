@@ -24,6 +24,7 @@ from .train import TrainConfig, assert_on_device, build_model, normalize_device,
 SCORE_SECONDS_ESTIMATE = 1405
 
 # S1: A0 plus A1, A1b, A2, A3 (17 runs). S2: A4 and A5 (8 runs).
+# S2A4: A4 seeds 0–4 only (5 runs), used when A5 is not trained.
 # Sized so each session finishes inside 8.5 h at the measured serial V2 rate.
 SCORE_SESSION_RUNS = {
     "S1": (
@@ -37,7 +38,14 @@ SCORE_SESSION_RUNS = {
         ("A4", 0), ("A4", 1), ("A4", 2), ("A4", 3), ("A4", 4),
         ("A5", 0), ("A5", 1), ("A5", 2),
     ),
+    "S2A4": (
+        ("A4", 0), ("A4", 1), ("A4", 2), ("A4", 3), ("A4", 4),
+    ),
 }
+
+# Arms required for the section 10 rule and for P1–P3, P5. A0 is added by decision_runs.
+# A5 is the upper-bound arm (P4 only) and is not required for KILL / GO / INCONCLUSIVE.
+DECISION_TRAIN_ARMS = ("A1", "A1b", "A2", "A3", "A4")
 
 ASSET_TAR = "metric_cache.tar"
 ASSET_MAPS = "nuplan-maps-v1.1.zip"
@@ -52,9 +60,15 @@ def prereg_runs(seeds: Dict[str, Sequence[int]], train_arms: Sequence[str]) -> L
     return out
 
 
+def decision_runs(seeds: Dict[str, Sequence[int]],
+                  train_arms: Sequence[str] = DECISION_TRAIN_ARMS) -> List[Tuple[str, int]]:
+    """A0 plus every trained arm × seed needed for the section 10 rule and P1–P3, P5 (no A5)."""
+    return prereg_runs(seeds, train_arms)
+
+
 def parse_score_runs(spec: str, seeds: Optional[Dict[str, Sequence[int]]] = None,
                      train_arms: Optional[Sequence[str]] = None) -> List[Tuple[str, int]]:
-    """Parse 'S1', 'S2', 'all', or a comma list 'A1:0,A1:1,A2:0-4'."""
+    """Parse 'S1', 'S2', 'S2A4', 'all', or a comma list 'A1:0,A1:1,A2:0-4'."""
     spec = (spec or "").strip()
     if not spec:
         raise ValueError("score-runs is empty")

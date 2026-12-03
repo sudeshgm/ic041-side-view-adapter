@@ -75,6 +75,26 @@ def decide(scores: Scores, labels: np.ndarray, validity: Optional[Mapping[str, O
     return out
 
 
+A5_NOT_RUN_NOTE = (
+    "A5 (planner-only multi-camera upper bound) was not trained. "
+    "The section 10 KILL / GO / INCONCLUSIVE rule uses A0, A1/A1b, A2 and A4 only; "
+    "it does not use A5. Predicted effect P4 (subset PDMS, A5 − A2 ≥ +0.5) is not evaluated."
+)
+
+
+def annotate_a5_status(decision: Dict, scores: Scores) -> Dict:
+    """Record whether the upper-bound arm was scored. The section 10 verdict is unchanged."""
+    decision = dict(decision)
+    ran = "A5" in scores and len(scores["A5"]) > 0
+    decision["A5_run"] = bool(ran)
+    if ran:
+        decision["A5_status"] = "run"
+    else:
+        decision["A5_status"] = "not_run"
+        decision["A5_note"] = A5_NOT_RUN_NOTE
+    return decision
+
+
 def paired_bootstrap_G(scores: Scores, labels: np.ndarray, n_boot: int = 10_000, seed: int = 0, best: Optional[str] = None):
     """Scene-level paired bootstrap 95% CI of G = m(A2) - m(A1best), seeds averaged (reported, not part of the rule)."""
     prim = subset_mask(labels, "primary")

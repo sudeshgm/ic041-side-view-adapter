@@ -26,7 +26,7 @@ import torch
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from ic041.analysis import decide, nearest_train_distance, paired_bootstrap_G, predicted_effects, stratified_report
+from ic041.analysis import annotate_a5_status, decide, nearest_train_distance, paired_bootstrap_G, predicted_effects, stratified_report
 from ic041.subsets import label_scenes
 from ic041.data import SHARD_KEYS, load_shards
 from ic041.netstream import CurlError, StreamLimitExceeded, download_verified
@@ -44,12 +44,13 @@ from ic041.pdm_score import (
 from ic041.job3_sessions import (
     ASSET_MAPS, ASSET_TAR, SCORE_SECONDS_ESTIMATE, SCORE_SESSION_RUNS,
     accept_existing_checkpoint, atomic_write_text, checkpoint_name, clear_train_state,
-    collect_manifest_rows, collect_scores, existing_run_score_ok, find_asset_bundle,
-    find_checkpoint_dir, format_run_key, load_expected_ckpt_shas, load_recorded_lr,
-    load_run_checkpoint, load_train_state, merge_manifest_rows, parse_score_runs,
-    prereg_runs, prior_billed_bytes, remaining_train_runs, save_run_checkpoint,
-    save_train_state, should_stop_before_run, train_session_stop_message,
-    write_manifest, write_run_score,
+    collect_manifest_rows, collect_scores, decision_runs, existing_run_score_ok,
+    find_asset_bundle, find_checkpoint_dir, format_run_key, load_expected_ckpt_shas,
+    load_recorded_lr, load_run_checkpoint, load_run_score, load_train_state,
+    merge_manifest_rows, parse_score_runs, prereg_runs, prior_billed_bytes,
+    remaining_train_runs, save_run_checkpoint, save_train_state,
+    should_stop_before_run, train_session_stop_message, write_manifest,
+    write_run_score,
 )
 
 # Byte constants (exact integers, not int(round(gb * 1e9))).
@@ -739,7 +740,8 @@ def run_training_smoke(core: PlannerCore, *, device: str, work: Path,
     labels = label_scenes(navtest["gt"])
     decision = decide(scores, np.asarray(labels), validity={"V0": True, "V2": True})
     analysis = attach_analysis(scores, np.asarray(labels), navtest, train_data, decision)
-    decision = analysis["decision"]
+    decision = annotate_a5_status(analysis["decision"], scores)
+    analysis["decision"] = decision
     write_label_outputs(small, analysis)
     write_json(small / "predicted_effects.json", decision["predicted_effects"])
     write_json(small / "bootstrap_G.json", decision["bootstrap_G"])
@@ -815,7 +817,7 @@ def parse_args(argv=None):
                     help="all=legacy one-shot; cache=pack scoring assets; train=adapters only; "
                          "score=score a fixed run list from saved checkpoints; merge=CPU decision")
     ap.add_argument("--score-runs", default=None,
-                    help="S1, S2, all, or a comma list such as A1:0,A1:1,A2:0-4")
+                    help="S1, S2, S2A4, all, or a comma list such as A1:0,A1:1,A2:0-4")
     ap.add_argument("--checkpoint-out", default=None, help="directory for trained arm checkpoints (session T)")
     ap.add_argument("--checkpoint-dir", default=None, help="directory or kernel output that holds those checkpoints")
     ap.add_argument("--resume-checkpoints", action="store_true", default=True,
@@ -951,11 +953,39 @@ def _run_merge_session(args, *, work, small, status, streamed, cap, stop, log, f
     if not dirs:
         return stop("stopped:merge_inputs", "--score-inputs must name directories of flushed Job 3 scores", 1)
     log(f"merge inputs: {', '.join(str(d) for d in dirs)}")
-    runs = prereg_runs(SEEDS, TRAIN_ARMS)
+    # Section 10 needs A0, A1/A1b, A2 and A4 (A3 is scored for P5). A5 is optional (P4 only).
+    runs = decision_runs(SEEDS)
     try:
         scores, metrics, found = collect_scores(dirs, runs)
     except FileNotFoundError as e:
         return stop("stopped:merge_incomplete", str(e), 1)
+    a5_runs = [("A5", int(s)) for s in SEEDS["A5"]]
+    a5_ok = []
+    a5_partial = []
+    for arm, seed in a5_runs:
+        rec = ps = None
+        for d in dirs:
+            try:
+                rec, ps = load_run_score(d, arm, seed)
+                break
+            except FileNotFoundError:
+                continue
+        if rec is None or ps is None:
+            a5_partial.append((arm, seed))
+            continue
+        a5_ok.append((arm, seed, rec, ps))
+    if a5_ok and not a5_partial:
+        for arm, seed, rec, ps in a5_ok:
+            scores.setdefault(arm, {})[int(seed)] = ps
+            metrics.setdefault(arm, {})[str(int(seed))] = {
+                "overall_pdms": float(rec.get("overall_pdms", float(np.mean(ps)))),
+                "n_scenes": int(rec.get("n_scenes", len(ps))),
+                "components": rec.get("components"),
+            }
+            found.append((arm, seed))
+        log(f"merge includes A5 ({len(a5_ok)} seeds)")
+    else:
+        log("merge: A5 not run; section 10 rule does not use A5; P4 is not evaluated")
     try:
         label_rows, label_path = load_label_rows(dirs[0] if len(dirs) == 1 else Path("."))
     except FileNotFoundError:
@@ -992,7 +1022,8 @@ def _run_merge_session(args, *, work, small, status, streamed, cap, stop, log, f
                     f"label rows {len(labels)} != A0 scores {len(scores['A0'][0])}", 1)
     decision = decide(scores, labels, validity={"V0": v0_pass, "V2": v2_pass})
     analysis = attach_analysis_from_label_rows(scores, label_rows, decision)
-    decision = analysis["decision"]
+    decision = annotate_a5_status(analysis["decision"], scores)
+    analysis["decision"] = decision
     write_label_outputs(small, analysis)
     write_json(small / "predicted_effects.json", decision["predicted_effects"])
     write_json(small / "bootstrap_G.json", decision["bootstrap_G"])
@@ -1005,7 +1036,8 @@ def _run_merge_session(args, *, work, small, status, streamed, cap, stop, log, f
     write_json(small / "validity.json", {"V0": v0_pass, "V2": v2_pass,
                                          "gate": gate_before_training(v0_pass, v2_pass)})
     status["phases_done"].append("decide")
-    log(f"merge complete verdict={decision.get('verdict')} n_runs={len(found)}")
+    log(f"merge complete verdict={decision.get('verdict')} n_runs={len(found)} "
+        f"A5={decision.get('A5_status')}")
     flush(final="complete")
     pack()
     return 0
@@ -1668,7 +1700,7 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
             # train_complete, A4/A5 checkpoints, or A4/A5 LR records.
             run_spec_early = getattr(args, "score_runs", None)
             if not run_spec_early:
-                return stop("stopped:score_runs", "--score-runs (S1, S2, all, or ARM:SEED list) is required for a scoring session", 1)
+                return stop("stopped:score_runs", "--score-runs (S1, S2, S2A4, all, or ARM:SEED list) is required for a scoring session", 1)
             try:
                 planned_runs_early = parse_score_runs(run_spec_early, seeds=SEEDS, train_arms=TRAIN_ARMS)
             except ValueError as e:
@@ -1736,7 +1768,7 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
 
         run_spec = getattr(args, "score_runs", None) or ("all" if session_mode != "score" else None)
         if session_mode == "score" and not run_spec:
-            return stop("stopped:score_runs", "--score-runs (S1, S2, all, or ARM:SEED list) is required for a scoring session", 1)
+            return stop("stopped:score_runs", "--score-runs (S1, S2, S2A4, all, or ARM:SEED list) is required for a scoring session", 1)
         try:
             planned_runs = parse_score_runs(run_spec, seeds=SEEDS, train_arms=TRAIN_ARMS)
         except ValueError as e:
@@ -1801,14 +1833,15 @@ def run(args, *, scorer: Optional[Callable] = None, stream_hook: Optional[Callab
         need_all = set(prereg_runs(SEEDS, TRAIN_ARMS))
         if have != need_all:
             log(f"score session flushed {len(scored_runs)} of {len(planned_runs)} listed runs; "
-                "decision waits for a merge of every PREREG arm x seed")
+                "decision waits for a merge of A0–A4 (A5 is optional)")
             flush(final="score_complete")
             pack_small(small, [p.name for p in small.iterdir() if p.is_file()], work / "small_outputs.tar.gz")
             return 0
 
         decision = decide(scores, np.asarray(labels), validity={"V0": True, "V2": True})
         analysis = attach_analysis(scores, np.asarray(labels), navtest, train_data, decision)
-        decision = analysis["decision"]
+        decision = annotate_a5_status(analysis["decision"], scores)
+        analysis["decision"] = decision
         write_label_outputs(small, analysis)
         write_json(small / "predicted_effects.json", decision["predicted_effects"])
         write_json(small / "bootstrap_G.json", decision["bootstrap_G"])
