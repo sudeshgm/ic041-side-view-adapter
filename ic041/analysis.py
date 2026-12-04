@@ -82,6 +82,39 @@ A5_NOT_RUN_NOTE = (
 )
 
 
+def annotate_a3_status(decision: Dict, scores: Scores, expected_seeds: Sequence[int] = (0, 1, 2)) -> Dict:
+    """Record A3 seed coverage. A3 is not part of the section 10 verdict.
+
+    A partial A3 (some but not all pre-registered seeds) is used for P5 and marked provisional.
+    """
+    decision = dict(decision)
+    scored = sorted(int(s) for s in scores.get("A3", {}))
+    expected = [int(s) for s in expected_seeds]
+    decision["A3_seeds_scored"] = scored
+    decision["A3_n_seeds"] = len(scored)
+    decision["A3_seeds_expected"] = expected
+    if not scored:
+        decision["A3_status"] = "not_scored"
+        decision["P5_provisional"] = False
+        decision["A3_note"] = (
+            "A3 was not scored. Predicted effect P5 (|A3 − A2| ≤ 0.5 on the primary subset) "
+            "is not evaluated. The section 10 rule does not use A3."
+        )
+    elif len(scored) < len(expected):
+        decision["A3_status"] = "partial"
+        decision["P5_provisional"] = True
+        decision["A3_note"] = (
+            f"A3 is seed-{','.join(str(s) for s in scored)} only "
+            f"(n={len(scored)} of {len(expected)} pre-registered seeds). "
+            "P5 is provisional pending the remaining A3 seeds. "
+            "The section 10 rule does not use A3."
+        )
+    else:
+        decision["A3_status"] = "complete"
+        decision["P5_provisional"] = False
+    return decision
+
+
 def annotate_a5_status(decision: Dict, scores: Scores) -> Dict:
     """Record whether the upper-bound arm was scored. The section 10 verdict is unchanged."""
     decision = dict(decision)

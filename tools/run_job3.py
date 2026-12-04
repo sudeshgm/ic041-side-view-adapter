@@ -26,7 +26,7 @@ import torch
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from ic041.analysis import annotate_a5_status, decide, nearest_train_distance, paired_bootstrap_G, predicted_effects, stratified_report
+from ic041.analysis import annotate_a3_status, annotate_a5_status, decide, nearest_train_distance, paired_bootstrap_G, predicted_effects, stratified_report
 from ic041.subsets import label_scenes
 from ic041.data import SHARD_KEYS, load_shards
 from ic041.netstream import CurlError, StreamLimitExceeded, download_verified
@@ -953,12 +953,40 @@ def _run_merge_session(args, *, work, small, status, streamed, cap, stop, log, f
     if not dirs:
         return stop("stopped:merge_inputs", "--score-inputs must name directories of flushed Job 3 scores", 1)
     log(f"merge inputs: {', '.join(str(d) for d in dirs)}")
-    # Section 10 needs A0, A1/A1b, A2 and A4 (A3 is scored for P5). A5 is optional (P4 only).
-    runs = decision_runs(SEEDS)
+    # Section 10 needs A0, A1/A1b, A2 and A4. A3 feeds only P5 and may be partial.
+    # A5 is optional (P4 only).
+    runs = [r for r in decision_runs(SEEDS) if r[0] != "A3"]
     try:
         scores, metrics, found = collect_scores(dirs, runs)
     except FileNotFoundError as e:
         return stop("stopped:merge_incomplete", str(e), 1)
+    a3_expected = [("A3", int(s)) for s in SEEDS["A3"]]
+    a3_scored = []
+    for arm, seed in a3_expected:
+        rec = ps = None
+        for d in dirs:
+            try:
+                rec, ps = load_run_score(d, arm, seed)
+                break
+            except FileNotFoundError:
+                continue
+        if rec is None or ps is None:
+            continue
+        scores.setdefault(arm, {})[int(seed)] = ps
+        metrics.setdefault(arm, {})[str(int(seed))] = {
+            "overall_pdms": float(rec.get("overall_pdms", float(np.mean(ps)))),
+            "n_scenes": int(rec.get("n_scenes", len(ps))),
+            "components": rec.get("components"),
+        }
+        found.append((arm, seed))
+        a3_scored.append(int(seed))
+    if len(a3_scored) == len(a3_expected):
+        log(f"merge includes A3 seeds {a3_scored}")
+    elif a3_scored:
+        log(f"merge includes partial A3 seeds {a3_scored} of {[s for _, s in a3_expected]}; "
+            "P5 is provisional; section 10 rule does not use A3")
+    else:
+        log("merge: A3 not scored; P5 is not evaluated; section 10 rule does not use A3")
     a5_runs = [("A5", int(s)) for s in SEEDS["A5"]]
     a5_ok = []
     a5_partial = []
@@ -1023,6 +1051,7 @@ def _run_merge_session(args, *, work, small, status, streamed, cap, stop, log, f
     decision = decide(scores, labels, validity={"V0": v0_pass, "V2": v2_pass})
     analysis = attach_analysis_from_label_rows(scores, label_rows, decision)
     decision = annotate_a5_status(analysis["decision"], scores)
+    decision = annotate_a3_status(decision, scores, expected_seeds=SEEDS["A3"])
     analysis["decision"] = decision
     write_label_outputs(small, analysis)
     write_json(small / "predicted_effects.json", decision["predicted_effects"])

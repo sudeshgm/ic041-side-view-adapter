@@ -1,0 +1,94 @@
+{
+ "A1best": "A1",
+ "G": -0.6537154506671641,
+ "s_star": 0.1597825394376909,
+ "m_A2": 87.1611235862209,
+ "s_A2": 0.1597825394376909,
+ "m_A1best": 87.81483903688806,
+ "s_A1best": 0.1399897839455,
+ "m_A4": 86.90061809593271,
+ "s_A4": 0.2186757710435074,
+ "A2_minus_A4": 0.2605054902881818,
+ "overall_A2": 89.96736705609803,
+ "overall_A0": 89.2165799484052,
+ "kill_condition": true,
+ "attribution_condition": false,
+ "no_regression_condition": true,
+ "verdict": "KILL",
+ "bootstrap_G": {
+  "G_point": -0.6537154506671468,
+  "ci95": [
+   -1.0218823543367357,
+   -0.2987453163152915
+  ],
+  "n_scenes": 2568,
+  "n_boot": 10000
+ },
+ "stratified": {
+  "A1best": "A1",
+  "near": {
+   "n": 1392,
+   "A2": [
+    85.68254583731465,
+    0.40332781007921154
+   ],
+   "A1": [
+    86.66283164627251,
+    0.24794366700023154
+   ],
+   "A4": [
+    85.61905940428547,
+    0.23515083126254607
+   ],
+   "G": -0.9802858089578592,
+   "A2_minus_A4": 0.06348643302918333,
+   "s_star": 0.40332781007921154
+  },
+  "far": {
+   "n": 1176,
+   "A2": [
+    88.91127684002831,
+    0.29336347158287884
+   ],
+   "A1": [
+    89.17843962169829,
+    0.10213441037195312
+   ],
+   "A4": [
+    88.41756511869883,
+    0.3608955603304634
+   ],
+   "G": -0.2671627816699811,
+   "A2_minus_A4": 0.4937117213294755,
+   "s_star": 0.29336347158287884
+  },
+  "gain_not_shown_to_survive_far": false,
+  "P6_far_ge_half_near": true
+ },
+ "predicted_effects": {
+  "P1_overall_A2_minus_best_in_[0,0.8]": false,
+  "P2_subset_A2_minus_best_in_[0.3,2.5]": false,
+  "P3_subset_A2_minus_A4_ge_0.5": false,
+  "P4_subset_A5_minus_A2_ge_0.5": null,
+  "P5_abs_A3_minus_A2_le_0.5": true,
+  "P6_far_gain_ge_half_near_gain": true
+ },
+ "reading_rule": "if the A2 \u2212 A1best gain is \u2265 2\u00d7 SD overall in the subset but < 1\u00d7 SD in the far stratum, the verdict text must say the gain is not shown to survive away from training roads.",
+ "reading_rule_applies": false,
+ "verdict_text": "KILL",
+ "A5_run": false,
+ "A5_status": "not_run",
+ "A5_note": "A5 (planner-only multi-camera upper bound) was not trained. The section 10 KILL / GO / INCONCLUSIVE rule uses A0, A1/A1b, A2 and A4 only; it does not use A5. Predicted effect P4 (subset PDMS, A5 \u2212 A2 \u2265 +0.5) is not evaluated.",
+ "A3_seeds_scored": [
+  0
+ ],
+ "A3_n_seeds": 1,
+ "A3_seeds_expected": [
+  0,
+  1,
+  2
+ ],
+ "A3_status": "partial",
+ "P5_provisional": true,
+ "A3_note": "A3 is seed-0 only (n=1 of 3 pre-registered seeds). P5 is provisional pending the remaining A3 seeds. The section 10 rule does not use A3."
+}

@@ -1062,3 +1062,55 @@ def test_merge_builds_decision_from_a0_a4_without_a5(tmp_path):
     assert status["final"] == "complete"
     log = (tmp_path / "merge_work" / "small" / "log.txt").read_text()
     assert "A5 not run" in log
+
+
+def test_merge_accepts_partial_a3_and_marks_p5_provisional(tmp_path):
+    """A3 seeds 1–2 missing must not block the section 10 decision; P5 is provisional."""
+    n = 16
+    labels = ["TURN"] * 8 + ["OTHER"] * 8
+    s1 = tmp_path / "m1" / "small"
+    s2 = tmp_path / "m2" / "small"
+    s1.mkdir(parents=True)
+    s2.mkdir(parents=True)
+    required = [r for r in decision_runs(SEEDS) if r[0] != "A3"]
+    required.append(("A3", 0))
+    for arm, seed in required:
+        dest = s2 if arm == "A4" else s1
+        base = 90.0 if arm == "A2" else 80.0
+        write_run_score(dest, arm, seed, {"per_scene": np.full(n, base), "components": {"NC": 1.0}}, n)
+    assert not (s1 / "scores_A3_seed1.json").is_file()
+    assert not (s1 / "scores_A3_seed2.json").is_file()
+    import csv
+    with open(s1 / "navtest_stratum_labels.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["token", "label", "map_location", "dist_m", "stratum"])
+        w.writeheader()
+        for i, lab in enumerate(labels):
+            w.writerow({"token": f"t{i}", "label": lab, "map_location": "sg-one-north",
+                        "dist_m": 5.0 if i < 8 else 50.0, "stratum": "near" if i < 8 else "far"})
+    (s1 / "validity.json").write_text(json.dumps({"V0": True, "V2": True}) + "\n")
+    (s1 / "v2.json").write_text(json.dumps({"pass": True, "overall_pdms": 89.0, "n_scenes": n}) + "\n")
+    args = parse_args([
+        "--work", str(tmp_path / "merge_work"),
+        "--session", "merge",
+        "--score-inputs", f"{tmp_path / 'm1'},{tmp_path / 'm2'}",
+        "--allow-cpu",
+        "--ic041-dir", str(REPO),
+        "--skip-stream",
+        "--skip-env-gate",
+        "--skip-smoke",
+        "--session-seconds", "3600",
+        "--reserve-seconds", "0",
+    ])
+    rc = run(args, check_ckpt=False)
+    assert rc == 0
+    decision = json.loads((tmp_path / "merge_work" / "small" / "decision.json").read_text())
+    assert decision["verdict"] in ("KILL", "GO", "INCONCLUSIVE")
+    assert decision["A3_status"] == "partial"
+    assert decision["A3_n_seeds"] == 1
+    assert decision["A3_seeds_scored"] == [0]
+    assert decision["P5_provisional"] is True
+    assert "provisional" in decision["A3_note"]
+    # Rule inputs remain present.
+    assert "G" in decision and "s_star" in decision and "m_A4" in decision
+    status = json.loads((tmp_path / "merge_work" / "small" / "status.json").read_text())
+    assert status["final"] == "complete"

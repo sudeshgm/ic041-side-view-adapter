@@ -1,0 +1,8 @@
+{
+ "P1_overall_A2_minus_best_in_[0,0.8]": false,
+ "P2_subset_A2_minus_best_in_[0.3,2.5]": false,
+ "P3_subset_A2_minus_A4_ge_0.5": false,
+ "P4_subset_A5_minus_A2_ge_0.5": null,
+ "P5_abs_A3_minus_A2_le_0.5": true,
+ "P6_far_gain_ge_half_near_gain": true
+}

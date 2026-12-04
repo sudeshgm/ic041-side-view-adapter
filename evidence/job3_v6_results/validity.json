@@ -1,0 +1,9 @@
+{
+ "V0": true,
+ "V2": true,
+ "gate": {
+  "proceed": true,
+  "verdict": null,
+  "reason": "V0 and V2 passed"
+ }
+}
